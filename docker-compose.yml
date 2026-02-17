@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # Передаем переменные для сборки, если они нужны Vite
+      args:
+        - VITE_API_URL=http://твой-бэкенд.com/api 
+    container_name: university-frontend
+    restart: always
+    ports:
+      - "80:80" # Открываем 80 порт наружу
