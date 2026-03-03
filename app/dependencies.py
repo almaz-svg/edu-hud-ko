@@ -1,4 +1,4 @@
-from typing import Optional
+п»їfrom typing import Optional
 
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -36,7 +36,7 @@ async def get_current_user(
     """Get the current authenticated user from JWT token."""
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Невалидный токен или истек срок действия",
+        detail="РќРµРІР°Р»РёРґРЅС‹Р№ С‚РѕРєРµРЅ РёР»Рё РёСЃС‚РµРє СЃСЂРѕРє РґРµР№СЃС‚РІРёСЏ",
         headers={"WWW-Authenticate": "Bearer"},
     )
 

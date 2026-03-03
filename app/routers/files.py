@@ -30,6 +30,19 @@ class FileUploadResponse(BaseModel):
     uploaded_at: str
 
 
+class MultiFileUploadResponse(BaseModel):
+    """Результат загрузки одного файла в batch-режиме."""
+    filename: str
+    success: bool
+    error: str | None = None
+    url: str | None = None
+    original_filename: str | None = None
+    size: int | None = None
+    content_type: str | None = None
+    folder: str | None = None
+    uploaded_at: str | None = None
+
+
 class FileDeleteRequest(BaseModel):
     """Запрос на удаление файла"""
     file_url: str
@@ -236,7 +249,7 @@ async def upload_archive(
     return FileUploadResponse(**result)
 
 
-@router.post("/upload/multiple", response_model=List[FileUploadResponse])
+@router.post("/upload/multiple", response_model=List[MultiFileUploadResponse])
 async def upload_multiple_files(
     files: List[UploadFile] = File(...),
     folder: str = Query("general"),
@@ -267,6 +280,7 @@ async def upload_multiple_files(
         
         if not validation["valid"]:
             results.append({
+                "success": False,
                 "error": validation["error"],
                 "filename": file.filename
             })
@@ -280,9 +294,14 @@ async def upload_multiple_files(
                 folder=folder,
                 content_type=file.content_type
             )
-            results.append(result)
+            results.append({
+                "filename": file.filename,
+                "success": True,
+                **result
+            })
         except Exception as e:
             results.append({
+                "success": False,
                 "error": str(e),
                 "filename": file.filename
             })

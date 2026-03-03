@@ -35,6 +35,13 @@ from app.dependencies import get_current_user
 router = APIRouter(prefix="/universities", tags=["Universities"])
 
 
+async def _ensure_university_exists(university_id: int, db: AsyncSession) -> University:
+    university = await db.get(University, university_id)
+    if not university:
+        raise HTTPException(status_code=404, detail="Университет не найден")
+    return university
+
+
 # ============= СТАТИСТИКА =============
 
 @router.get("/stats", response_model=UniversityStatsResponse)
@@ -275,7 +282,11 @@ async def add_program(
     if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Недостаточно прав")
 
-    new_program = Program(**program_data.model_dump())
+    await _ensure_university_exists(university_id, db)
+
+    payload = program_data.model_dump()
+    payload["university_id"] = university_id
+    new_program = Program(**payload)
     db.add(new_program)
     await db.commit()
     await db.refresh(new_program)
@@ -343,7 +354,11 @@ async def add_faculty(
     if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Недостаточно прав")
 
-    new_faculty = Faculty(**faculty_data.model_dump())
+    await _ensure_university_exists(university_id, db)
+
+    payload = faculty_data.model_dump()
+    payload["university_id"] = university_id
+    new_faculty = Faculty(**payload)
     db.add(new_faculty)
     await db.commit()
     await db.refresh(new_faculty)
@@ -364,7 +379,11 @@ async def add_grant(
     if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Недостаточно прав")
 
-    new_grant = Grant(**grant_data.model_dump())
+    await _ensure_university_exists(university_id, db)
+
+    payload = grant_data.model_dump()
+    payload["university_id"] = university_id
+    new_grant = Grant(**payload)
     db.add(new_grant)
     await db.commit()
     await db.refresh(new_grant)
@@ -398,7 +417,11 @@ async def add_dormitory(
     if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Недостаточно прав")
 
-    new_dormitory = Dormitory(**dormitory_data.model_dump())
+    await _ensure_university_exists(university_id, db)
+
+    payload = dormitory_data.model_dump()
+    payload["university_id"] = university_id
+    new_dormitory = Dormitory(**payload)
     db.add(new_dormitory)
     await db.commit()
     await db.refresh(new_dormitory)
@@ -419,7 +442,11 @@ async def add_admission_info(
     if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Недостаточно прав")
 
-    new_admission = Admission(**admission_data.model_dump())
+    await _ensure_university_exists(university_id, db)
+
+    payload = admission_data.model_dump()
+    payload["university_id"] = university_id
+    new_admission = Admission(**payload)
     db.add(new_admission)
     await db.commit()
     await db.refresh(new_admission)

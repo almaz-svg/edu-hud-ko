@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
-from app.routers import auth, universities, admin, ai, catalog, career, resume_validator, skill_tree, gamification
+from app.routers import auth, universities, admin, ai, catalog, career, resume_validator, skill_tree, gamification, files
 from app.routers.favorites import router as favorites_router
 
 app = FastAPI(
@@ -52,6 +52,7 @@ app.include_router(career.router)
 app.include_router(resume_validator.router)
 app.include_router(skill_tree.router)
 app.include_router(gamification.router)
+app.include_router(files.router)
 
 @app.get("/")
 async def root():
