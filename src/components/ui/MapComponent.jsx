@@ -160,18 +160,6 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
     });
   };
 
-  const handleMouseMove = (e) => {
-    if (!isDragging) return;
-    setPosition({
-      x: e.clientX - dragStart.x,
-      y: e.clientY - dragStart.y
-    });
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
   const handleRegionClick = (region) => {
     setSelectedRegion(region);
     if (onRegionSelect) {
@@ -180,6 +168,18 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
   };
 
   useEffect(() => {
+    const handleMouseMove = (e) => {
+      if (!isDragging) return;
+      setPosition({
+        x: e.clientX - dragStart.x,
+        y: e.clientY - dragStart.y
+      });
+    };
+
+    const handleMouseUp = () => {
+      setIsDragging(false);
+    };
+
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
     
@@ -187,7 +187,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [handleMouseMove, handleMouseUp]);
+  }, [isDragging, dragStart]);
 
   // Картаны SVG түрінде салу
   const renderMapSVG = () => (

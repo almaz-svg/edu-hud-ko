@@ -33,7 +33,7 @@ const Home = () => {
   // eslint-disable-next-line no-unused-vars
   const [selectedRegion, setSelectedRegion] = useState(null);
 
-  const { data: stats, isLoading } = useQuery({
+  const { data: stats } = useQuery({
     queryKey: ["stats"],
     queryFn: () => universitiesAPI.getStats().then((res) => res.data),
   });
@@ -397,6 +397,7 @@ const Home = () => {
                       percent: 20,
                       color: "bg-gradient-to-r from-blue-500 to-blue-600",
                       students: "185,000",
+                      growth: "+3.8%",
                       showIcon: true,
                     },
                     {
@@ -405,6 +406,7 @@ const Home = () => {
                       percent: 11,
                       color: "bg-gradient-to-r from-emerald-500 to-emerald-600",
                       students: "120,000",
+                      growth: "+4.2%",
                       showIcon: true,
                     },
                     {
@@ -413,6 +415,7 @@ const Home = () => {
                       percent: 6,
                       color: "bg-gradient-to-r from-amber-500 to-amber-600",
                       students: "45,000",
+                      growth: "+2.7%",
                       showIcon: true,
                     },
                     {
@@ -421,6 +424,7 @@ const Home = () => {
                       percent: 5,
                       color: "bg-gradient-to-r from-purple-500 to-purple-600",
                       students: "38,000",
+                      growth: "+3.1%",
                       showIcon: true,
                     },
                     {
@@ -429,6 +433,7 @@ const Home = () => {
                       percent: 58,
                       color: "bg-gradient-to-r from-slate-500 to-slate-600",
                       students: "162,000",
+                      growth: "+1.9%",
                       showIcon: true,
                     },
                   ].map((item) => (
@@ -464,10 +469,7 @@ const Home = () => {
                       </div>
                       <div className="flex justify-between text-xs text-slate-600">
                         <span>Студентов: {item.students}</span>
-                        <span className="text-emerald-600 font-medium">
-                          +{Math.floor(Math.random() * 5) + 1}.
-                          {Math.floor(Math.random() * 9)}% рост
-                        </span>
+                        <span className="text-emerald-600 font-medium">{item.growth} рост</span>
                       </div>
                     </div>
                   ))}
@@ -517,7 +519,7 @@ const Home = () => {
                       programs: 860,
                       showIcon: true,
                     },
-                  ].map((item, idx) => (
+                  ].map((item) => (
                     <div
                       key={item.year}
                       className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-slate-50 to-blue-50 hover:from-blue-50 hover:to-cyan-50 transition-all cursor-pointer group/year"
@@ -639,6 +641,7 @@ const Home = () => {
                 rating: 9.8,
                 students: "4,500",
                 color: "from-amber-500 to-orange-500",
+                trend: "11%",
                 showIcon: true,
               },
               {
@@ -647,6 +650,7 @@ const Home = () => {
                 rating: 9.5,
                 students: "25,000",
                 color: "from-slate-500 to-slate-600",
+                trend: "9%",
                 showIcon: true,
               },
               {
@@ -655,6 +659,7 @@ const Home = () => {
                 rating: 9.3,
                 students: "12,000",
                 color: "from-emerald-500 to-green-500",
+                trend: "8%",
                 showIcon: true,
               },
               {
@@ -663,6 +668,7 @@ const Home = () => {
                 rating: 9.1,
                 students: "18,000",
                 color: "from-blue-500 to-cyan-500",
+                trend: "7%",
                 showIcon: true,
               },
               {
@@ -671,6 +677,7 @@ const Home = () => {
                 rating: 8.9,
                 students: "8,500",
                 color: "from-purple-500 to-violet-500",
+                trend: "6%",
                 showIcon: true,
               },
             ].map((uni, index) => (
@@ -709,8 +716,7 @@ const Home = () => {
                   </div>
                   <div className="text-xs text-slate-500">рейтинг</div>
                   <div className="text-xs text-emerald-600 flex items-center gap-1 mt-1">
-                    <TrendingUp className="h-3 w-3" />+
-                    {Math.floor(Math.random() * 15) + 5}%
+                    <TrendingUp className="h-3 w-3" />+{uni.trend}
                   </div>
                 </div>
               </div>
@@ -844,43 +850,47 @@ const Home = () => {
 const StatCard = ({
   title,
   value,
-  icon: Icon,
+  icon,
   color,
   trend,
   showGraduationCap,
-}) => (
-  <Card className="group hover:shadow-2xl transition-all duration-500 hover:-translate-y-1">
-    <div className="flex items-start justify-between">
-      <div>
-        <p className="text-slate-500 text-sm font-medium mb-2">{title}</p>
-        <h3 className="text-3xl font-bold text-slate-900">{value}</h3>
-        {trend && (
-          <div className="mt-3 text-xs font-medium text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full inline-flex items-center gap-1">
-            <TrendingUp className="h-3 w-3" />
-            {trend}
-          </div>
-        )}
-      </div>
-      <div
-        className={`p-3 rounded-2xl bg-gradient-to-br ${color} text-white shadow-lg group-hover:rotate-12 transition-transform relative`}
-      >
-        {showGraduationCap && (
-          <div className="absolute -top-1 -right-1 bg-gradient-to-br from-primary-500 to-primary-600 p-1 rounded-full">
-            <GraduationCap className="h-3 w-3 text-white" />
-          </div>
-        )}
-        <Icon className="h-6 w-6" />
-      </div>
-    </div>
-    <div className="mt-6 pt-4 border-t border-slate-100">
-      <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden">
+}) => {
+  const IconComponent = icon;
+
+  return (
+    <Card className="group hover:shadow-2xl transition-all duration-500 hover:-translate-y-1">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-slate-500 text-sm font-medium mb-2">{title}</p>
+          <h3 className="text-3xl font-bold text-slate-900">{value}</h3>
+          {trend && (
+            <div className="mt-3 text-xs font-medium text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full inline-flex items-center gap-1">
+              <TrendingUp className="h-3 w-3" />
+              {trend}
+            </div>
+          )}
+        </div>
         <div
-          className={`h-full bg-gradient-to-r ${color} rounded-full transition-all duration-1000 group-hover:w-full`}
-          style={{ width: "75%" }}
-        ></div>
+          className={`p-3 rounded-2xl bg-gradient-to-br ${color} text-white shadow-lg group-hover:rotate-12 transition-transform relative`}
+        >
+          {showGraduationCap && (
+            <div className="absolute -top-1 -right-1 bg-gradient-to-br from-primary-500 to-primary-600 p-1 rounded-full">
+              <GraduationCap className="h-3 w-3 text-white" />
+            </div>
+          )}
+          {IconComponent ? <IconComponent className="h-6 w-6" /> : null}
+        </div>
       </div>
-    </div>
-  </Card>
-);
+      <div className="mt-6 pt-4 border-t border-slate-100">
+        <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden">
+          <div
+            className={`h-full bg-gradient-to-r ${color} rounded-full transition-all duration-1000 group-hover:w-full`}
+            style={{ width: "75%" }}
+          ></div>
+        </div>
+      </div>
+    </Card>
+  );
+};
 
 export default Home;

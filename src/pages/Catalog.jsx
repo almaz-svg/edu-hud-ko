@@ -366,7 +366,7 @@ const Catalog = () => {
       if (value) params[key] = value.toString();
     });
     setSearchParams(params);
-  }, [filters]);
+  }, [filters, setSearchParams]);
 
   // Сравнениеге қосу функциясы
   const handleAddToCompare = (universityId) => {
@@ -1020,6 +1020,20 @@ const UniversityCard = ({
             Подробнее
           </button>
           
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleFavorite();
+            }}
+            className={cn(
+              "px-2.5 py-1.5 bg-white border border-slate-200 text-slate-700 rounded hover:bg-slate-50 hover:border-slate-300 transition-all duration-300 text-xs font-medium flex items-center justify-center",
+              isFavorite && "bg-rose-100 text-rose-700 border-rose-200"
+            )}
+            title={isFavorite ? "Remove from favorites" : "Add to favorites"}
+          >
+            <Heart className={cn("h-3 w-3", isFavorite && "fill-current")} />
+          </button>
+
           <button
             onClick={(e) => {
               e.stopPropagation();

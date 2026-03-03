@@ -58,10 +58,6 @@ const AiChatPage = () => {
 
       // ИЗМЕНЕНИЕ 3: Новая логика обработки результатов для длинного текста
       recognitionRef.current.onresult = (event) => {
-        let transcript = '';
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          transcript += event.results[i][0].transcript;
-        }
 
         // Мы берем весь накопленный текст из сессии
         const fullTranscript = Array.from(event.results)
@@ -101,8 +97,10 @@ const AiChatPage = () => {
       handleSendMessage(initialMessage);
     }
 
+    const synthesis = synthesisRef.current;
+
     return () => {
-      if (synthesisRef.current) synthesisRef.current.cancel();
+      if (synthesis) synthesis.cancel();
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop();

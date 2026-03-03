@@ -381,6 +381,16 @@ const Compare = () => {
     }).filter(Boolean);
   };
 
+  const getDeterministicValue = (uniId, metric, min, max) => {
+    const seed = `${uniId}-${metric}`;
+    let hash = 0;
+    for (let i = 0; i < seed.length; i += 1) {
+      hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+    }
+    const range = max - min + 1;
+    return min + (hash % range);
+  };
+
   if (compareIds.length === 0) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center p-4">
@@ -721,19 +731,19 @@ const Compare = () => {
                         <div className="grid grid-cols-2 gap-3 text-sm">
                           <div className="space-y-1">
                             <div className="text-slate-500">Преподаватели с PhD</div>
-                            <div className="font-semibold text-slate-900">{Math.floor(Math.random() * 60) + 40}%</div>
+                            <div className="font-semibold text-slate-900">{getDeterministicValue(uni.id, 'phd', 40, 99)}%</div>
                           </div>
                           <div className="space-y-1">
                             <div className="text-slate-500">Научные публикации</div>
-                            <div className="font-semibold text-slate-900">{Math.floor(Math.random() * 500) + 100}</div>
+                            <div className="font-semibold text-slate-900">{getDeterministicValue(uni.id, 'publications', 100, 599)}</div>
                           </div>
                           <div className="space-y-1">
                             <div className="text-slate-500">Лаборатории</div>
-                            <div className="font-semibold text-slate-900">{Math.floor(Math.random() * 20) + 5}</div>
+                            <div className="font-semibold text-slate-900">{getDeterministicValue(uni.id, 'labs', 5, 24)}</div>
                           </div>
                           <div className="space-y-1">
                             <div className="text-slate-500">Гранты</div>
-                            <div className="font-semibold text-slate-900">{Math.floor(Math.random() * 50) + 10}</div>
+                            <div className="font-semibold text-slate-900">{getDeterministicValue(uni.id, 'grants', 10, 59)}</div>
                           </div>
                         </div>
                       </div>
@@ -757,15 +767,15 @@ const Compare = () => {
                         <div className="grid grid-cols-2 gap-3 text-sm">
                           <div className="space-y-1">
                             <div className="text-slate-500">Площадь кампуса</div>
-                            <div className="font-semibold text-slate-900">{Math.floor(Math.random() * 50) + 10} га</div>
+                            <div className="font-semibold text-slate-900">{getDeterministicValue(uni.id, 'campus-area', 10, 59)} га</div>
                           </div>
                           <div className="space-y-1">
                             <div className="text-slate-500">Спортивные объекты</div>
-                            <div className="font-semibold text-slate-900">{Math.floor(Math.random() * 10) + 3}</div>
+                            <div className="font-semibold text-slate-900">{getDeterministicValue(uni.id, 'sports', 3, 12)}</div>
                           </div>
                           <div className="space-y-1">
                             <div className="text-slate-500">Студенческие клубы</div>
-                            <div className="font-semibold text-slate-900">{Math.floor(Math.random() * 30) + 5}</div>
+                            <div className="font-semibold text-slate-900">{getDeterministicValue(uni.id, 'clubs', 5, 34)}</div>
                           </div>
                           <div className="space-y-1">
                             <div className="text-slate-500">Wi-Fi покрытие</div>
