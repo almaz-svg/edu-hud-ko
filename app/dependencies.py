@@ -1,7 +1,9 @@
+from typing import Optional
+
+import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-import jwt  # <-- ИЗМЕНЕНО
-from jwt.exceptions import PyJWTError  # <-- ИЗМЕНЕНО: новый класс ошибки
+from jwt.exceptions import PyJWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
@@ -10,32 +12,45 @@ from app.db.database import get_db
 from app.db.models import User
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+oauth2_scheme_optional = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
 
-async def get_current_user(
-    token: str = Depends(oauth2_scheme),
-    db: AsyncSession = Depends(get_db)
-) -> User:
-    """Получить текущего пользователя из JWT токена"""
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Невалидный токен или истек срок действия",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
 
+async def _decode_user_by_token(token: str, db: AsyncSession) -> User | None:
     try:
-        # ИЗМЕНЕНО: decode теперь из модуля jwt
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-        email: str = payload.get("sub")
-        if email is None:
-            raise credentials_exception
-    except PyJWTError:  # <-- ИЗМЕНЕНО: ловим ошибку PyJWT
-        raise credentials_exception
+        email: str | None = payload.get("sub")
+        if not email:
+            return None
+    except PyJWTError:
+        return None
 
     query = select(User).where(User.email == email)
     result = await db.execute(query)
-    user = result.scalar_one_or_none()
+    return result.scalar_one_or_none()
 
+
+async def get_current_user(
+    token: str = Depends(oauth2_scheme),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    """Get the current authenticated user from JWT token."""
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="���������� ����� ��� ����� ���� ��������",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+    user = await _decode_user_by_token(token, db)
     if user is None:
         raise credentials_exception
 
     return user
+
+
+async def get_current_user_optional(
+    token: Optional[str] = Depends(oauth2_scheme_optional),
+    db: AsyncSession = Depends(get_db),
+) -> User | None:
+    if not token:
+        return None
+    return await _decode_user_by_token(token, db)

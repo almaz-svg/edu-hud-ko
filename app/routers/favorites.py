@@ -315,7 +315,9 @@ async def compare_my_favorites(
 
     # Используем обычное сравнение
     return await compare_universities(
-        university_ids=fav_ids,
-        include_ai_analysis=include_ai_analysis,
+        request=CompareRequest(
+            university_ids=fav_ids,
+            include_ai_analysis=include_ai_analysis
+        ),
         db=db
     )

@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Union
 
 from app.db.database import get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user_optional
 from app.db.models import User
 from app.schemas.career import (
     TestStartRequest, 
@@ -21,11 +21,11 @@ async def start_career_test(
     request: TestStartRequest,
     db: AsyncSession = Depends(get_db),
     # Пользователь может быть не авторизован (опционально), но пока оставим
-    current_user: User = Depends(get_current_user) 
+    current_user: User | None = Depends(get_current_user_optional)
 ):
     """Начать новый тест"""
     return await CareerService.start_test(
-        user_id=current_user.id,
+        user_id=current_user.id if current_user else None,
         difficulty=request.difficulty,
         count=request.questions_count,
         db=db

@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.db.database import get_db
 from app.db.models import University, Program, Grant, Favorite
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user_optional
 from app.db.models import User
 
 router = APIRouter(prefix="/catalog", tags=["Catalog"])
@@ -80,7 +80,7 @@ async def get_catalog(
         page: int = Query(1, ge=1),
         per_page: int = Query(20, ge=1, le=100),
         db: AsyncSession = Depends(get_db),
-        current_user: Optional[User] = Depends(get_current_user)
+        current_user: Optional[User] = Depends(get_current_user_optional)
 ):
     """
     Каталог университетов с расширенными фильтрами

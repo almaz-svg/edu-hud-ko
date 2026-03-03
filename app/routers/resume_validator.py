@@ -6,7 +6,7 @@ from typing import Optional
 
 from app.db.database import get_db
 from app.db.models import User, CareerTestSession, CareerTestAnswer
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, get_current_user_optional
 from app.schemas.resume_validator import (
     StartInterviewRequest,
     ResumeUploadResponse,
@@ -32,7 +32,7 @@ router = APIRouter(prefix="/resume-validator", tags=["Resume Validator"])
 async def start_validation_interview(
     request: StartInterviewRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user)
+    current_user: Optional[User] = Depends(get_current_user_optional)
 ):
     """
     Начать интервью для проверки навыков
