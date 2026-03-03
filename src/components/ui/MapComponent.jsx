@@ -6,7 +6,7 @@ import {
   Target, Download, Settings, Layers, Navigation,
   BarChart2, PieChart, TrendingUp, Globe
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 
 const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
   const [zoom, setZoom] = useState(1);
@@ -15,11 +15,6 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [selectedRegion, setSelectedRegion] = useState(null);
   const [viewMode, setViewMode] = useState('map'); // map, stats, compare
-  const [activeFilters, setActiveFilters] = useState({
-    type: 'all',
-    language: 'all',
-    funding: 'all'
-  });
   const [showFilters, setShowFilters] = useState(false);
   const [hoveredRegion, setHoveredRegion] = useState(null);
   
@@ -192,11 +187,11 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [isDragging]);
+  }, [handleMouseMove, handleMouseUp]);
 
   // Картаны SVG түрінде салу
   const renderMapSVG = () => (
-    <motion.svg
+    <Motion.svg
       className="absolute inset-0 w-full h-full"
       viewBox="0 0 800 600"
       preserveAspectRatio="xMidYMid meet"
@@ -223,7 +218,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
         return (
           <g key={region.id}>
             {/* Облыс ауданы */}
-            <motion.circle
+            <Motion.circle
               cx={x}
               cy={y}
               r={isSelected ? 30 : isHovered ? 25 : 20}
@@ -239,7 +234,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
             />
             
             {/* Орталық нүкте */}
-            <motion.circle
+            <Motion.circle
               cx={x}
               cy={y}
               r={8}
@@ -252,7 +247,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
             
             {/* Атауы */}
             {(isHovered || isSelected) && (
-              <motion.g
+              <Motion.g
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2 }}
@@ -278,7 +273,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
                 >
                   {region.name}
                 </text>
-              </motion.g>
+              </Motion.g>
             )}
             
             {/* Университеттер нүктелері */}
@@ -288,7 +283,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
               const markerY = y + Math.sin(angle) * 40;
               
               return (
-                <motion.circle
+                <Motion.circle
                   key={i}
                   cx={markerX}
                   cy={markerY}
@@ -317,13 +312,13 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
           <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.3" />
         </linearGradient>
       </defs>
-    </motion.svg>
+    </Motion.svg>
   );
 
   if (!isOpen) return null;
 
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0, y: 20, scale: 0.95 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 20, scale: 0.95 }}
@@ -331,7 +326,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
       className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm ${className}`}
       onClick={onClose}
     >
-      <motion.div
+      <Motion.div
         initial={{ scale: 0.9 }}
         animate={{ scale: 1 }}
         onClick={(e) => e.stopPropagation()}
@@ -378,7 +373,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
           {/* Сол жақ панель - Фильтрлер */}
           <AnimatePresence>
             {showFilters && (
-              <motion.div
+              <Motion.div
                 initial={{ x: -300, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
                 exit={{ x: -300, opacity: 0 }}
@@ -411,7 +406,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
                     </div>
                   </div>
                 </div>
-              </motion.div>
+              </Motion.div>
             )}
           </AnimatePresence>
 
@@ -434,7 +429,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
             
             {/* Карта бақылау элементтері */}
             <div className="absolute top-6 left-6 flex flex-col gap-3">
-              <motion.div 
+              <Motion.div 
                 className="flex flex-col gap-2 bg-white/90 backdrop-blur-sm rounded-2xl p-3 shadow-xl border border-slate-200"
                 whileHover={{ scale: 1.05 }}
               >
@@ -457,7 +452,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
                 >
                   <Target className="h-5 w-5 text-slate-700" />
                 </button>
-              </motion.div>
+              </Motion.div>
             </div>
             
             {/* Масштаб көрсеткіші */}
@@ -496,7 +491,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
           </div>
 
           {/* Оң жақ панель - Статистика */}
-          <motion.div 
+          <Motion.div 
             className="w-96 border-l border-slate-200 bg-white/95 backdrop-blur-sm overflow-y-auto"
             initial={{ x: 100, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
@@ -507,7 +502,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
               
               {/* Таңдалған аймақ */}
               {selectedRegion ? (
-                <motion.div
+                <Motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   className="mb-8"
@@ -548,7 +543,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
                       </div>
                     </div>
                   </div>
-                </motion.div>
+                </Motion.div>
               ) : (
                 <div className="text-center py-12 text-slate-500">
                   <MapPin className="h-12 w-12 mx-auto mb-4 opacity-50" />
@@ -567,7 +562,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
                     { label: 'Халықаралық ВУЗ', value: '23', change: '+3', color: 'bg-amber-500' },
                     { label: 'Орташа рейтинг', value: '8.1', change: '+0.2', color: 'bg-purple-500' },
                   ].map((stat, idx) => (
-                    <motion.div
+                    <Motion.div
                       key={stat.label}
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
@@ -585,7 +580,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
                         <div className="text-lg font-bold text-slate-900">{stat.value}</div>
                         <div className="text-xs text-emerald-600">{stat.change}</div>
                       </div>
-                    </motion.div>
+                    </Motion.div>
                   ))}
                 </div>
               </div>
@@ -623,7 +618,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
                 </div>
               </div>
             </div>
-          </motion.div>
+          </Motion.div>
         </div>
 
         {/* Төменгі панель - Экспорт батырмалары */}
@@ -643,8 +638,8 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
             </div>
           </div>
         </div>
-      </motion.div>
-    </motion.div>
+      </Motion.div>
+    </Motion.div>
   );
 };
 

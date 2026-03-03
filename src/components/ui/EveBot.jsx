@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 
 const EveBot = ({ state = 'idle' }) => {
   // state: 'idle', 'listening', 'processing', 'speaking'
@@ -84,7 +84,7 @@ const EveBot = ({ state = 'idle' }) => {
     <div className="relative w-64 h-80 flex flex-col items-center justify-center pointer-events-none">
 
       {/* 1. Аура (Свечение) - Отдельный слой, чтобы не грузить GPU */}
-      <motion.div
+      <Motion.div
         animate={{
           scale: state === 'speaking' ? [1, 1.1, 1] : [1, 1.05, 1],
           opacity: state === 'speaking' ? [0.2, 0.4, 0.2] : [0.1, 0.2, 0.1]
@@ -99,7 +99,7 @@ const EveBot = ({ state = 'idle' }) => {
       />
 
       {/* Контейнер для левитации всего бота */}
-      <motion.div
+      <Motion.div
         animate={{ y: [0, -10, 0] }}
         transition={{
           repeat: Infinity,
@@ -110,7 +110,7 @@ const EveBot = ({ state = 'idle' }) => {
       >
 
         {/* 2. ГОЛОВА */}
-        <motion.div
+        <Motion.div
           animate={{
             rotate: headRotation,
             y: verticalOffset * 0.2 // Небольшой параллакс эффект
@@ -131,7 +131,7 @@ const EveBot = ({ state = 'idle' }) => {
             <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-gray-700 to-black"></div>
 
             {/* Левый глаз */}
-            <motion.div
+            <Motion.div
               variants={eyeVariants}
               animate={currentEyeVariant}
               className="w-9 bg-white shadow-[0_0_15px_rgba(255,255,255,0.6)] relative z-10"
@@ -143,7 +143,7 @@ const EveBot = ({ state = 'idle' }) => {
             />
 
             {/* Правый глаз */}
-            <motion.div
+            <Motion.div
               variants={eyeVariants}
               animate={currentEyeVariant}
               className="w-9 bg-white shadow-[0_0_15px_rgba(255,255,255,0.6)] relative z-10"
@@ -158,10 +158,10 @@ const EveBot = ({ state = 'idle' }) => {
             <div className="absolute top-3 right-8 w-6 h-3 bg-white/10 rounded-full rotate-[-15deg] blur-[2px]"></div>
             <div className="absolute bottom-3 left-8 w-4 h-2 bg-white/5 rounded-full rotate-[-15deg] blur-[1px]"></div>
           </div>
-        </motion.div>
+        </Motion.div>
 
         {/* 3. КОРПУС */}
-        <motion.div
+        <Motion.div
           animate={{
             y: -10, // Подтягиваем к голове
             rotate: headRotation * 0.2 // Корпус поворачивается слабее головы
@@ -176,7 +176,7 @@ const EveBot = ({ state = 'idle' }) => {
         >
           {/* Индикатор на груди */}
           <div className="absolute top-10">
-              <motion.div
+              <Motion.div
                   animate={{
                     opacity: [0.3, 1, 0.3],
                     scale: state === 'processing' ? [1, 1.2, 1] : 1
@@ -192,7 +192,7 @@ const EveBot = ({ state = 'idle' }) => {
           </div>
 
           {/* Левая рука */}
-          <motion.div
+          <Motion.div
               animate={{
                   rotate: state === 'speaking' ? [0, 15, 0] : [0, 5, 0],
                   y: state === 'speaking' ? [0, -5, 0] : [0, 2, 0]
@@ -206,7 +206,7 @@ const EveBot = ({ state = 'idle' }) => {
           />
 
           {/* Правая рука */}
-          <motion.div
+          <Motion.div
               animate={{
                   rotate: state === 'speaking' ? [0, -15, 0] : [0, -5, 0],
                   y: state === 'speaking' ? [0, -5, 0] : [0, 2, 0]
@@ -219,12 +219,12 @@ const EveBot = ({ state = 'idle' }) => {
               }}
               className="absolute -right-6 top-6 w-8 h-28 bg-white rounded-full origin-top transform rotate-12 shadow-md border-l border-slate-100"
           />
-        </motion.div>
+        </Motion.div>
 
-      </motion.div>
+      </Motion.div>
 
       {/* 4. Тень на земле */}
-      <motion.div
+      <Motion.div
         animate={{
           scaleX: [1, 0.8, 1],
           opacity: [0.2, 0.1, 0.2]

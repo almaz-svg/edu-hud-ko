@@ -47,6 +47,8 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
   
   const mapRef = useRef(null);
   const containerRef = useRef(null);
+  const markersRef = useRef([]);
+  const infoWindowsRef = useRef([]);
 
   // Университеттер деректері
   const universities = [
@@ -236,19 +238,20 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
 
     return () => {
       // Clean up markers
-      markers.forEach(marker => {
+      markersRef.current.forEach(marker => {
         if (marker) {
           marker.setMap(null);
         }
       });
       
       // Clean up info windows
-      infoWindows.forEach(infoWindow => {
+      infoWindowsRef.current.forEach(infoWindow => {
         if (infoWindow) {
           infoWindow.close();
         }
       });
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   const initMap = () => {
@@ -402,6 +405,14 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
         newInfoWindows.forEach(iw => iw.close());
         
         setSelectedUniversity(uni);
+        if (onRegionSelect) {
+          onRegionSelect({
+            id: `uni-${uni.id}`,
+            name: uni.name,
+            city: uni.city,
+            coordinates: uni.coordinates,
+          });
+        }
         infoWindow.open(mapInstance, marker);
         mapInstance.panTo(uni.coordinates);
         mapInstance.setZoom(12);
@@ -438,6 +449,13 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
 
       cityMarker.addListener('click', () => {
         newInfoWindows.forEach(iw => iw.close());
+        if (onRegionSelect) {
+          onRegionSelect({
+            id: `city-${city.name}`,
+            name: city.name,
+            coordinates: city.coordinates,
+          });
+        }
         cityInfo.open(mapInstance, cityMarker);
         mapInstance.panTo(city.coordinates);
         mapInstance.setZoom(8);
@@ -449,6 +467,8 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
 
     setMarkers(newMarkers);
     setInfoWindows(newInfoWindows);
+    markersRef.current = newMarkers;
+    infoWindowsRef.current = newInfoWindows;
   };
 
   const handleFilterChange = (filter) => {
