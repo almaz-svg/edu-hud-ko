@@ -30,7 +30,7 @@ const Register = () => {
     }
 
     setLoading(true);
-    const { confirm_password, ...registerData } = formData;
+    const { confirm_password: _confirm_password, ...registerData } = formData;
     const result = await register({ ...registerData, role: "user" });
 
     if (result.success) navigate("/home");
