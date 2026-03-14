@@ -35,6 +35,42 @@ from app.dependencies import get_current_user
 router = APIRouter(prefix="/universities", tags=["Universities"])
 
 
+def _history_json(university: University) -> dict:
+    return dict(university.history_json or {})
+
+
+def _sync_meta(university: University) -> dict:
+    return dict(_history_json(university).get("sync_meta") or {})
+
+
+def _etl_meta(university: University) -> dict:
+    return dict(_history_json(university).get("etl_meta") or {})
+
+
+def _institution_kind(university: University) -> str:
+    return _sync_meta(university).get("institution_kind") or "university"
+
+
+def _detail_payload(university: University) -> dict:
+    etl_meta = _etl_meta(university)
+    payload = UniversityDetailResponse.model_validate(university, from_attributes=True).model_dump()
+    payload.update({
+        "institution_kind": _institution_kind(university),
+        "last_synced_at": _sync_meta(university).get("last_synced_at"),
+        "last_enriched_at": etl_meta.get("last_enriched_at"),
+        "etl_preview": {
+            "source_pages": etl_meta.get("source_pages") or [],
+            "programs_preview": etl_meta.get("programs_preview") or [],
+            "tuition_min": etl_meta.get("tuition_min"),
+            "tuition_max": etl_meta.get("tuition_max"),
+            "tuition_mentions": etl_meta.get("tuition_mentions") or [],
+            "grants_preview": etl_meta.get("grants_preview") or [],
+            "dormitory_summary": etl_meta.get("dormitory_summary"),
+        } if etl_meta else None,
+    })
+    return payload
+
+
 async def _ensure_university_exists(university_id: int, db: AsyncSession) -> University:
     university = await db.get(University, university_id)
     if not university:
@@ -198,7 +234,7 @@ async def get_university(
     if not university:
         raise HTTPException(status_code=404, detail="Университет не найден")
 
-    return university
+    return _detail_payload(university)
 
 
 @router.post("/", response_model=UniversityDetailResponse)
@@ -216,7 +252,7 @@ async def create_university(
     await db.commit()
     await db.refresh(new_university)
 
-    return new_university
+    return _detail_payload(new_university)
 
 
 @router.patch("/{university_id}", response_model=UniversityDetailResponse)
@@ -243,7 +279,7 @@ async def update_university(
     await db.commit()
     await db.refresh(university)
 
-    return university
+    return _detail_payload(university)
 
 
 @router.delete("/{university_id}")

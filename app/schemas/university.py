@@ -295,6 +295,10 @@ class UniversityListResponse(BaseModel):
 
 class UniversityDetailResponse(UniversityBase):
     id: int
+    institution_kind: str = "university"
+    last_synced_at: Optional[str] = None
+    last_enriched_at: Optional[str] = None
+    etl_preview: Optional[dict] = None
     programs: List[ProgramResponse] = []
     faculties: List[FacultyResponse] = []
     grants: List[GrantResponse] = []
