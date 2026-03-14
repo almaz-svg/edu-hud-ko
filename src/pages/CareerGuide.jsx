@@ -1,218 +1,322 @@
-// src/pages/CareerGuide.jsx
-import { useState, useRef } from 'react';
+﻿import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { 
-  Compass, Brain, ArrowRight, Sparkles, 
-  Briefcase, GraduationCap, CheckCircle, Send, AlertCircle
+import {
+  ArrowRight,
+  Brain,
+  Briefcase,
+  Compass,
+  GraduationCap,
+  Loader2,
+  MapPin,
+  Send,
+  Sparkles,
+  Star,
 } from 'lucide-react';
 import { Card } from '../components/ui/Card';
-import { careerAPI } from '../api/axios';
 import { cn } from '../utils/cn';
+import { careerAPI } from '../api/axios';
+
+const initialProfile = {
+  interests: '',
+  strengths: '',
+  work_values: '',
+  preferred_environment: '',
+  constraints: '',
+  notes: '',
+};
+
+const difficultyOptions = [
+  { value: 'easy', label: 'Easy' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'hard', label: 'Deep' },
+];
+
+function splitTags(value) {
+  return value
+    .split(/[,;\n]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
 
 const CareerGuide = () => {
   const navigate = useNavigate();
-  const [gameState, setGameState] = useState('intro'); // intro, quiz, loading, results
+  const [screen, setScreen] = useState('intro');
+  const [difficulty, setDifficulty] = useState('medium');
+  const [questionCount, setQuestionCount] = useState(8);
+  const [profile, setProfile] = useState(initialProfile);
   const [session, setSession] = useState(null);
-  const [currentQuestion, setCurrentQuestion] = useState(null);
-  const [answerText, setAnswerText] = useState('');
+  const [question, setQuestion] = useState('');
+  const [answer, setAnswer] = useState('');
   const [history, setHistory] = useState([]);
   const [results, setResults] = useState(null);
-  
-  const textareaRef = useRef(null);
 
-  // 1. Мутация для старта
   const startMutation = useMutation({
-    mutationFn: (difficulty) => careerAPI.start({ difficulty, questions_count: 10 }),
+    mutationFn: (payload) => careerAPI.start(payload),
     onSuccess: (response) => {
       const data = response.data;
       setSession(data);
-      setCurrentQuestion(data.question);
-      setGameState('quiz');
+      setQuestion(data.question);
+      setHistory([]);
+      setAnswer('');
+      setScreen('quiz');
     },
-    onError: (err) => {
-      console.error(err);
-      alert("Не удалось начать тест. Проверьте соединение.");
-    }
   });
 
-  // 2. Мутация для отправки ответа
   const answerMutation = useMutation({
-    mutationFn: (data) => careerAPI.answer(data),
+    mutationFn: (payload) => careerAPI.answer(payload),
     onSuccess: (response) => {
       const data = response.data;
-      
-      // Сохраняем историю для UI
-      setHistory(prev => [...prev, { q: currentQuestion, a: answerText }]);
-      setAnswerText('');
+      setHistory((prev) => [...prev, { question, answer }]);
+      setAnswer('');
 
       if (data.is_finished) {
         setResults(data);
-        setGameState('results');
-      } else {
-        // Обновляем сессию и вопрос
-        setSession(prev => ({ ...prev, ...data }));
-        setCurrentQuestion(data.question);
+        setScreen('results');
+        return;
       }
+
+      setSession((prev) => ({ ...prev, ...data }));
+      setQuestion(data.question);
     },
-    onError: (err) => {
-      console.error(err);
-      alert("Ошибка при отправке ответа.");
-    }
   });
 
-  const handleStart = () => {
-    startMutation.mutate('medium');
+  const handleProfileChange = (key, value) => {
+    setProfile((prev) => ({ ...prev, [key]: value }));
   };
 
-  const handleSendAnswer = () => {
-    if (!answerText.trim()) return;
-    
-    answerMutation.mutate({
-      session_id: session.session_id,
-      answer_text: answerText
+  const startGuide = () => {
+    startMutation.mutate({
+      difficulty,
+      questions_count: questionCount,
+      profile: {
+        interests: splitTags(profile.interests),
+        strengths: splitTags(profile.strengths),
+        work_values: splitTags(profile.work_values),
+        preferred_environment: profile.preferred_environment || null,
+        constraints: profile.constraints || null,
+        notes: profile.notes || null,
+      },
     });
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSendAnswer();
+  const submitAnswer = () => {
+    if (!answer.trim() || !session?.session_id) {
+      return;
     }
+
+    answerMutation.mutate({
+      session_id: session.session_id,
+      answer_text: answer,
+    });
   };
 
-  // --- RENDER: INTRO ---
-  if (gameState === 'intro') {
+  if (screen === 'intro') {
     return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center p-4 animate-fade-in">
-        <div className="text-center max-w-2xl space-y-6">
-          <div className="w-24 h-24 bg-gradient-to-br from-violet-500 to-fuchsia-500 rounded-3xl mx-auto flex items-center justify-center shadow-xl shadow-violet-500/30 mb-8">
-            <Compass className="w-12 h-12 text-white" />
+      <div className="mx-auto max-w-6xl space-y-8 py-8 animate-fade-in">
+        <section className="rounded-3xl bg-linear-to-br from-violet-700 via-fuchsia-700 to-pink-600 px-6 py-8 text-white shadow-xl shadow-fuchsia-900/20">
+          <div className="max-w-3xl space-y-4">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-medium backdrop-blur-sm">
+              <Compass className="h-4 w-4" />
+              Adaptive career guide
+            </div>
+            <h1 className="text-4xl font-bold tracking-tight">AI Career Guide</h1>
+            <p className="text-base text-fuchsia-50">
+              The guide now adapts to your interests, strengths, work values, limits, and answers instead of forcing everyone through one rigid path.
+            </p>
           </div>
-          
-          <h1 className="text-4xl md:text-5xl font-bold text-slate-900">
-            AI Профориентатор
-          </h1>
-          
-          <p className="text-lg text-slate-600 leading-relaxed">
-            Пройдите интерактивное интервью с искусственным интеллектом. 
-            Мы проанализируем ваши интересы, навыки и характер, чтобы подобрать 
-            идеальную профессию и подходящий университет.
-          </p>
+        </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left py-6">
-            {[
-              { icon: Brain, title: "Умный анализ", desc: "AI адаптирует вопросы под ваши ответы" },
-              { icon: Briefcase, title: "Профессии", desc: "Актуальные специальности рынка" },
-              { icon: GraduationCap, title: "Университеты", desc: "Подбор ВУЗов из базы" },
-            ].map((item, i) => (
-              <Card key={i} className="p-4 border border-slate-100 bg-white/50">
-                <div className="bg-slate-100 w-10 h-10 rounded-lg flex items-center justify-center mb-3 text-slate-600">
-                  <item.icon className="w-5 h-5" />
+        <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+          <Card className="space-y-5 border-slate-200 p-6 shadow-sm">
+            <div>
+              <h2 className="text-2xl font-semibold text-slate-900">Build your profile</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Add a bit of context so the questions reflect your actual situation.
+              </p>
+            </div>
+
+            <ProfileField
+              label="Interests"
+              placeholder="analytics, biology, design, robotics"
+              value={profile.interests}
+              onChange={(value) => handleProfileChange('interests', value)}
+            />
+            <ProfileField
+              label="Strengths"
+              placeholder="communication, logic, discipline, empathy"
+              value={profile.strengths}
+              onChange={(value) => handleProfileChange('strengths', value)}
+            />
+            <ProfileField
+              label="Work values"
+              placeholder="stability, income, creativity, impact"
+              value={profile.work_values}
+              onChange={(value) => handleProfileChange('work_values', value)}
+            />
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-slate-700">Preferred environment</label>
+                <select
+                  value={profile.preferred_environment}
+                  onChange={(event) => handleProfileChange('preferred_environment', event.target.value)}
+                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+                >
+                  <option value="">Not selected</option>
+                  <option value="deep focus">Deep focus</option>
+                  <option value="team collaboration">Team collaboration</option>
+                  <option value="public communication">Public communication</option>
+                  <option value="hands-on practice">Hands-on practice</option>
+                  <option value="research">Research</option>
+                </select>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-slate-700">Difficulty</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {difficultyOptions.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setDifficulty(option.value)}
+                      className={cn(
+                        'rounded-2xl px-3 py-3 text-sm font-medium transition',
+                        difficulty === option.value
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
                 </div>
-                <h3 className="font-bold text-slate-900 mb-1">{item.title}</h3>
-                <p className="text-xs text-slate-500">{item.desc}</p>
+              </div>
+            </div>
+
+            <ProfileField
+              label="Constraints or risks"
+              placeholder="I want to stay in Almaty, I need a scholarship, I want an international track"
+              value={profile.constraints}
+              onChange={(value) => handleProfileChange('constraints', value)}
+              multiline
+            />
+            <ProfileField
+              label="Anything unique about you"
+              placeholder="Personal story, extracurricular work, long-term goal"
+              value={profile.notes}
+              onChange={(value) => handleProfileChange('notes', value)}
+              multiline
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-slate-50 px-4 py-4">
+              <div>
+                <div className="text-sm font-medium text-slate-900">Question depth</div>
+                <div className="mt-1 text-xs text-slate-500">Choose how deep the interview should go.</div>
+              </div>
+
+              <select
+                value={questionCount}
+                onChange={(event) => setQuestionCount(Number(event.target.value))}
+                className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+              >
+                <option value={6}>6 questions</option>
+                <option value={8}>8 questions</option>
+                <option value={10}>10 questions</option>
+                <option value={12}>12 questions</option>
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={startGuide}
+              disabled={startMutation.isPending}
+              className="inline-flex items-center justify-center gap-3 rounded-2xl bg-linear-to-r from-violet-600 to-fuchsia-600 px-6 py-4 text-base font-semibold text-white transition hover:from-violet-700 hover:to-fuchsia-700 disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {startMutation.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowRight className="h-5 w-5" />}
+              Start personalized guide
+            </button>
+          </Card>
+
+          <div className="space-y-4">
+            {[
+              { icon: Brain, title: 'Adaptive questions', text: 'Each new question takes your previous answers into account.' },
+              { icon: Briefcase, title: 'Flexible recommendations', text: 'Recommendations are based on profile, motives, and constraints.' },
+              { icon: GraduationCap, title: 'Linked institutions', text: 'The result maps professions to real programs from the catalog.' },
+            ].map((item) => (
+              <Card key={item.title} className="border-slate-200 p-5 shadow-sm">
+                <div className="mb-3 inline-flex rounded-2xl bg-violet-50 p-3 text-violet-600">
+                  <item.icon className="h-5 w-5" />
+                </div>
+                <h3 className="font-semibold text-slate-900">{item.title}</h3>
+                <p className="mt-2 text-sm text-slate-500">{item.text}</p>
               </Card>
             ))}
           </div>
-
-          <button
-            onClick={handleStart}
-            disabled={startMutation.isPending}
-            className="px-10 py-4 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-2xl text-lg font-bold hover:shadow-xl hover:scale-105 transition-all flex items-center gap-3 mx-auto"
-          >
-            {startMutation.isPending ? (
-              "Запуск..."
-            ) : (
-              <>
-                Начать тестирование <ArrowRight className="w-5 h-5" />
-              </>
-            )}
-          </button>
         </div>
       </div>
     );
   }
 
-  // --- RENDER: QUIZ & LOADING ---
-  if (gameState === 'quiz') {
+  if (screen === 'quiz') {
+    const currentStep = session?.current_step || 1;
+    const totalSteps = session?.total_steps || questionCount;
+    const progress = Math.min(100, Math.round((currentStep / totalSteps) * 100));
+
     return (
-      <div className="max-w-3xl mx-auto py-8 animate-fade-in">
-        {/* Progress */}
-        <div className="mb-8 flex items-center justify-between text-sm text-slate-500 font-medium">
-          <span>Вопрос {session?.current_step || 1} из 10</span>
-          <span>{Math.round(((session?.current_step || 1) / 10) * 100)}%</span>
-        </div>
-        <div className="w-full bg-slate-100 h-2 rounded-full mb-8 overflow-hidden">
-          <div 
-            className="bg-gradient-to-r from-violet-500 to-fuchsia-500 h-full transition-all duration-500 ease-out"
-            style={{ width: `${((session?.current_step || 1) / 10) * 100}%` }}
-          />
+      <div className="mx-auto max-w-4xl space-y-6 py-8 animate-fade-in">
+        <div className="flex items-center justify-between text-sm text-slate-500">
+          <span>
+            Question <span className="font-semibold text-slate-900">{currentStep}</span> / {totalSteps}
+          </span>
+          <span>{progress}%</span>
         </div>
 
-        {/* Question Card */}
-        <Card className="p-8 mb-6 border-violet-100 shadow-lg relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-10">
-            <Sparkles className="w-24 h-24 text-violet-600" />
+        <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+          <div className="h-full bg-linear-to-r from-violet-500 to-fuchsia-500 transition-all duration-500" style={{ width: `${progress}%` }} />
+        </div>
+
+        <Card className="border-slate-200 p-8 shadow-sm">
+          <div className="mb-6 flex items-start gap-4">
+            <div className="rounded-2xl bg-violet-50 p-3 text-violet-600">
+              <Sparkles className="h-6 w-6" />
+            </div>
+            <div>
+              <div className="text-xs font-semibold uppercase tracking-[0.22em] text-violet-500">Current prompt</div>
+              <h2 className="mt-2 text-2xl font-semibold leading-snug text-slate-900">{question}</h2>
+            </div>
           </div>
-          
-          <div className="relative z-10">
-            <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mb-6 leading-tight">
-              {currentQuestion}
-            </h2>
-            
-            <div className="relative">
-              <textarea
-                ref={textareaRef}
-                value={answerText}
-                onChange={(e) => setAnswerText(e.target.value)}
-                onKeyDown={handleKeyDown}
-                disabled={answerMutation.isPending}
-                placeholder="Напишите ваш ответ здесь..."
-                className="w-full bg-slate-50 border-2 border-slate-200 rounded-xl p-4 text-lg focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10 outline-none transition-all min-h-[150px] resize-none"
-                autoFocus
-              />
-              {answerMutation.isPending && (
-                <div className="absolute inset-0 bg-white/60 backdrop-blur-sm rounded-xl flex items-center justify-center">
-                  <div className="flex flex-col items-center gap-3">
-                    <div className="w-8 h-8 border-4 border-violet-500 border-t-transparent rounded-full animate-spin" />
-                    <span className="text-sm font-medium text-violet-700 animate-pulse">
-                      AI анализирует ответ...
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
 
-            <div className="flex justify-between items-center mt-4">
-              <p className="text-xs text-slate-400">
-                Shift + Enter для переноса строки
-              </p>
-              <button
-                onClick={handleSendAnswer}
-                disabled={!answerText.trim() || answerMutation.isPending}
-                className={cn(
-                  "px-6 py-3 rounded-xl font-bold flex items-center gap-2 transition-all",
-                  !answerText.trim() || answerMutation.isPending
-                    ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                    : "bg-violet-600 text-white hover:bg-violet-700 hover:shadow-lg hover:-translate-y-0.5"
-                )}
-              >
-                Ответить <Send className="w-4 h-4" />
-              </button>
-            </div>
+          <textarea
+            value={answer}
+            onChange={(event) => setAnswer(event.target.value)}
+            placeholder="Write your answer in detail. The more specific you are, the stronger the recommendation will be."
+            disabled={answerMutation.isPending}
+            className="min-h-[180px] w-full rounded-3xl border border-slate-200 px-5 py-4 text-sm text-slate-800 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10 disabled:bg-slate-50"
+          />
+
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <div className="text-xs text-slate-400">Answer with concrete examples when possible.</div>
+            <button
+              type="button"
+              onClick={submitAnswer}
+              disabled={!answer.trim() || answerMutation.isPending}
+              className="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {answerMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              Send answer
+            </button>
           </div>
         </Card>
 
-        {/* History Preview (Optional) */}
         {history.length > 0 && (
-          <div className="space-y-4 opacity-60 hover:opacity-100 transition-opacity">
-            <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider pl-2">История ответов</h3>
-            {history.slice().reverse().map((item, idx) => (
-              <div key={idx} className="bg-white p-4 rounded-xl border border-slate-100">
-                <div className="text-sm font-medium text-slate-700 mb-1">Q: {item.q}</div>
-                <div className="text-sm text-slate-500 italic">A: {item.a}</div>
-              </div>
+          <div className="space-y-3">
+            <div className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Previous answers</div>
+            {history.slice(-3).reverse().map((item, index) => (
+              <Card key={`${item.question}-${index}`} className="border-slate-200 p-4 shadow-sm">
+                <div className="text-sm font-medium text-slate-800">Q: {item.question}</div>
+                <div className="mt-2 text-sm text-slate-500">A: {item.answer}</div>
+              </Card>
             ))}
           </div>
         )}
@@ -220,102 +324,111 @@ const CareerGuide = () => {
     );
   }
 
-  // --- RENDER: RESULTS ---
-  if (gameState === 'results' && results) {
+  if (screen === 'results' && results) {
     return (
-      <div className="max-w-5xl mx-auto py-8 animate-fade-in space-y-8">
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-green-100 text-green-700 rounded-full font-bold text-sm mb-4">
-            <CheckCircle className="w-4 h-4" /> Тест завершен
+      <div className="mx-auto max-w-6xl space-y-8 py-8 animate-fade-in">
+        <section className="rounded-3xl bg-white px-6 py-8 shadow-sm ring-1 ring-slate-200">
+          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-700">
+            <Star className="h-4 w-4" />
+            Personalized recommendation ready
           </div>
-          <h1 className="text-4xl font-bold text-slate-900 mb-4">Ваша персональная стратегия</h1>
-          <p className="text-slate-600 max-w-2xl mx-auto">
-            На основе ваших ответов AI подобрал оптимальные направления и учебные заведения.
-          </p>
-        </div>
+          <h1 className="mt-4 text-4xl font-bold text-slate-900">Your career map</h1>
+          <p className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-7 text-slate-600">{results.analysis}</p>
+        </section>
 
-        {/* Analysis Block */}
-        <Card className="p-8 bg-gradient-to-br from-violet-50 to-indigo-50 border-violet-100">
-          <h3 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-            <Brain className="w-6 h-6 text-violet-600" />
-            Анализ профиля
-          </h3>
-          <p className="text-slate-700 leading-relaxed whitespace-pre-wrap">
-            {results.analysis}
-          </p>
-        </Card>
+        {results.profile_summary && (
+          <div className="grid gap-4 md:grid-cols-3">
+            <SummaryCard title="Dominant traits" items={results.profile_summary.dominant_traits || []} />
+            <SummaryCard title="Motivators" items={results.profile_summary.motivators || []} />
+            <SummaryCard title="Watchouts" items={results.profile_summary.watchouts || []} />
+          </div>
+        )}
 
-        <div className="grid md:grid-cols-2 gap-8">
-          {/* Professions - ИСПРАВЛЕННАЯ СЕКЦИЯ */}
-          <div>
-            <h3 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-              <Briefcase className="w-5 h-5 text-blue-500" />
-              Рекомендуемые профессии
-            </h3>
-            <div className="space-y-3">
-              {results.suggested_professions?.map((prof, idx) => (
-                <Card key={idx} className="p-4 flex items-center justify-between group hover:border-blue-300 transition-colors cursor-default">
-                  <div className="flex flex-col">
-                    {/* Используем поля объекта, а не сам объект */}
-                    <span className="font-medium text-slate-800">{prof.name}</span>
-                    {/* Если есть описание/причина - выводим */}
-                    {prof.reason && (
-                      <span className="text-xs text-slate-500 mt-1">{prof.reason}</span>
+        <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+          <Card className="border-slate-200 p-6 shadow-sm">
+            <div className="mb-4 flex items-center gap-2 text-slate-900">
+              <Briefcase className="h-5 w-5 text-violet-600" />
+              <h2 className="text-xl font-semibold">Recommended professions</h2>
+            </div>
+
+            <div className="space-y-4">
+              {results.suggested_professions?.map((profession) => (
+                <div key={profession.name} className="rounded-3xl border border-slate-200 p-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h3 className="text-lg font-semibold text-slate-900">{profession.name}</h3>
+                      <p className="mt-2 text-sm leading-6 text-slate-500">{profession.reason}</p>
+                    </div>
+                    {profession.fit_score != null && (
+                      <div className="rounded-2xl bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-700">
+                        {profession.fit_score}% fit
+                      </div>
                     )}
                   </div>
-                  <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-xs font-bold shrink-0 ml-3">
-                    {idx + 1}
-                  </div>
-                </Card>
+
+                  {profession.next_steps?.length > 0 && (
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {profession.next_steps.map((step) => (
+                        <span key={step} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+                          {step}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
-          </div>
+          </Card>
 
-          {/* Universities */}
-          <div>
-            <h3 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-emerald-500" />
-              Подходящие ВУЗы
-            </h3>
+          <Card className="border-slate-200 p-6 shadow-sm">
+            <div className="mb-4 flex items-center gap-2 text-slate-900">
+              <GraduationCap className="h-5 w-5 text-emerald-600" />
+              <h2 className="text-xl font-semibold">Matching institutions</h2>
+            </div>
+
             <div className="space-y-4">
-              {results.recommended_universities?.map((uni, idx) => (
-                <Card 
-                  key={uni.id || idx} 
-                  className="p-0 overflow-hidden hover:shadow-lg transition-all cursor-pointer"
+              {results.recommended_universities?.map((uni) => (
+                <button
+                  key={uni.id}
+                  type="button"
                   onClick={() => navigate(`/university/${uni.id}`)}
+                  className="w-full rounded-3xl border border-slate-200 p-4 text-left transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-sm"
                 >
-                  <div className="p-4">
-                    <h4 className="font-bold text-slate-900 mb-1">{uni.name_ru || uni.name}</h4>
-                    <div className="flex items-center gap-3 text-sm text-slate-500">
-                      <span>{uni.city}</span>
-                      {uni.rating && (
-                        <span className="flex items-center gap-1 text-amber-600 bg-amber-50 px-1.5 rounded">
-                          ★ {uni.rating}
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h3 className="text-lg font-semibold text-slate-900">{uni.name_ru || uni.name}</h3>
+                      <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-500">
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-4 w-4" />
+                          {uni.city}
                         </span>
-                      )}
+                        <span>{uni.programs_count || 0} programs</span>
+                      </div>
+                    </div>
+                    <div className="rounded-2xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700">
+                      {uni.rating ? `${uni.rating}/10` : 'Catalog'}
                     </div>
                   </div>
-                  <div className="bg-slate-50 p-3 text-center border-t border-slate-100">
-                    <span className="text-sm font-medium text-emerald-600">Подходит на 9{9 - idx}%</span>
-                  </div>
-                </Card>
+                </button>
               ))}
-              {(!results.recommended_universities || results.recommended_universities.length === 0) && (
-                <div className="p-6 bg-slate-50 rounded-xl text-center text-slate-500">
-                  <AlertCircle className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                  ВУЗы не найдены или список формируется
-                </div>
-              )}
             </div>
-          </div>
+          </Card>
         </div>
 
-        <div className="flex justify-center pt-8">
+        <div className="flex flex-wrap gap-3">
           <button
-            onClick={() => setGameState('intro')}
-            className="text-slate-500 hover:text-slate-800 font-medium underline"
+            type="button"
+            onClick={() => {
+              setScreen('intro');
+              setSession(null);
+              setQuestion('');
+              setAnswer('');
+              setHistory([]);
+              setResults(null);
+            }}
+            className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
           >
-            Пройти тест заново
+            Restart guide
           </button>
         </div>
       </div>
@@ -324,5 +437,39 @@ const CareerGuide = () => {
 
   return null;
 };
+
+const ProfileField = ({ label, value, onChange, placeholder, multiline = false }) => {
+  const sharedProps = {
+    value,
+    onChange: (event) => onChange(event.target.value),
+    placeholder,
+    className:
+      'w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10',
+  };
+
+  return (
+    <div className="space-y-2">
+      <label className="text-sm font-medium text-slate-700">{label}</label>
+      {multiline ? <textarea {...sharedProps} rows={4} /> : <input {...sharedProps} type="text" />}
+    </div>
+  );
+};
+
+const SummaryCard = ({ title, items }) => (
+  <Card className="border-slate-200 p-5 shadow-sm">
+    <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+    <div className="mt-4 flex flex-wrap gap-2">
+      {items.length > 0 ? (
+        items.map((item) => (
+          <span key={item} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+            {item}
+          </span>
+        ))
+      ) : (
+        <span className="text-sm text-slate-400">No data</span>
+      )}
+    </div>
+  </Card>
+);
 
 export default CareerGuide;

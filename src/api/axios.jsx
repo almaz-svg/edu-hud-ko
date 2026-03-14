@@ -1,6 +1,6 @@
-import axios from 'axios';
+﻿import axios from 'axios';
 
-// Используем переменную окружения или localhost по умолчанию
+// РСЃРїРѕР»СЊР·СѓРµРј РїРµСЂРµРјРµРЅРЅСѓСЋ РѕРєСЂСѓР¶РµРЅРёСЏ РёР»Рё localhost РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 const apiClient = axios.create({
@@ -10,7 +10,7 @@ const apiClient = axios.create({
   },
 });
 
-// Интерцептор для добавления токена к каждому запросу
+// РРЅС‚РµСЂС†РµРїС‚РѕСЂ РґР»СЏ РґРѕР±Р°РІР»РµРЅРёСЏ С‚РѕРєРµРЅР° Рє РєР°Р¶РґРѕРјСѓ Р·Р°РїСЂРѕСЃСѓ
 apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
@@ -22,9 +22,9 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// --- API AUTH (Соответствует v2) ---
+// --- API AUTH (РЎРѕРѕС‚РІРµС‚СЃС‚РІСѓРµС‚ v2) ---
 export const authAPI = {
-  // FastAPI ожидает x-www-form-urlencoded для OAuth2 формы
+  // FastAPI РѕР¶РёРґР°РµС‚ x-www-form-urlencoded РґР»СЏ OAuth2 С„РѕСЂРјС‹
   login: (credentials) =>
     apiClient.post('/auth/login', new URLSearchParams(credentials), {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
@@ -33,72 +33,73 @@ export const authAPI = {
   getMe: () => apiClient.get('/auth/me'),
 };
 
-// --- API UNIVERSITIES & CATALOG (Исправлено под v2) ---
+// --- API UNIVERSITIES & CATALOG (РСЃРїСЂР°РІР»РµРЅРѕ РїРѕРґ v2) ---
 export const universitiesAPI = {
-  // ОБНОВЛЕНО: Теперь используем роутер /catalog для поиска и фильтрации
+  // РћР‘РќРћР’Р›Р•РќРћ: РўРµРїРµСЂСЊ РёСЃРїРѕР»СЊР·СѓРµРј СЂРѕСѓС‚РµСЂ /catalog РґР»СЏ РїРѕРёСЃРєР° Рё С„РёР»СЊС‚СЂР°С†РёРё
   getAll: (params = {}) => apiClient.get('/catalog/universities', { params }),
+  getCities: () => apiClient.get('/catalog/cities'),
 
-  // Детальная страница скорее всего осталась на базовом роутере или переехала в catalog
-  // Обычно ID доступен напрямую, оставим совместимость, если бэкенд поддерживает
+  // Р”РµС‚Р°Р»СЊРЅР°СЏ СЃС‚СЂР°РЅРёС†Р° СЃРєРѕСЂРµРµ РІСЃРµРіРѕ РѕСЃС‚Р°Р»Р°СЃСЊ РЅР° Р±Р°Р·РѕРІРѕРј СЂРѕСѓС‚РµСЂРµ РёР»Рё РїРµСЂРµРµС…Р°Р»Р° РІ catalog
+  // РћР±С‹С‡РЅРѕ ID РґРѕСЃС‚СѓРїРµРЅ РЅР°РїСЂСЏРјСѓСЋ, РѕСЃС‚Р°РІРёРј СЃРѕРІРјРµСЃС‚РёРјРѕСЃС‚СЊ, РµСЃР»Рё Р±СЌРєРµРЅРґ РїРѕРґРґРµСЂР¶РёРІР°РµС‚
   getById: (id) => apiClient.get(`/universities/${id}`),
 
   getStats: () => apiClient.get('/universities/stats'),
 
-  // Сравнение обычное (по характеристикам)
+  // РЎСЂР°РІРЅРµРЅРёРµ РѕР±С‹С‡РЅРѕРµ (РїРѕ С…Р°СЂР°РєС‚РµСЂРёСЃС‚РёРєР°Рј)
   compare: (ids) => apiClient.post('/favorites/compare', { 
-  university_ids: ids,  // Бэкенд ждет поле "university_ids", а не "ids"
+  university_ids: ids,  // Р‘СЌРєРµРЅРґ Р¶РґРµС‚ РїРѕР»Рµ "university_ids", Р° РЅРµ "ids"
   include_ai_analysis: false 
 }),
 };
 
-// --- API FAVORITES (Исправлено под v2 - новый роутер) ---
+// --- API FAVORITES (РСЃРїСЂР°РІР»РµРЅРѕ РїРѕРґ v2 - РЅРѕРІС‹Р№ СЂРѕСѓС‚РµСЂ) ---
 export const favoritesAPI = {
-  // В v2 избранное вынесено в отдельный роутер /favorites
+  // Р’ v2 РёР·Р±СЂР°РЅРЅРѕРµ РІС‹РЅРµСЃРµРЅРѕ РІ РѕС‚РґРµР»СЊРЅС‹Р№ СЂРѕСѓС‚РµСЂ /favorites
   addToFavorites: (id) => apiClient.post(`/favorites/add/${id}`),
-  removeFromFavorites: (id) => apiClient.delete(`/favorites/remove/${id}`), // Предполагаемый путь для v2
+  removeFromFavorites: (id) => apiClient.delete(`/favorites/remove/${id}`), // РџСЂРµРґРїРѕР»Р°РіР°РµРјС‹Р№ РїСѓС‚СЊ РґР»СЏ v2
   getFavorites: () => apiClient.get('/favorites/my'),
   checkIsFavorite: (id) => apiClient.get(`/favorites/check/${id}`),
 };
 
-// --- API AI (Соответствует v2) ---
+// --- API AI (РЎРѕРѕС‚РІРµС‚СЃС‚РІСѓРµС‚ v2) ---
 export const aiAPI = {
-  // Чат с RAG
+  // Р§Р°С‚ СЃ RAG
   chat: (question) => apiClient.post('/ai/chat', { question }),
 
-  // Персональные рекомендации
+  // РџРµСЂСЃРѕРЅР°Р»СЊРЅС‹Рµ СЂРµРєРѕРјРµРЅРґР°С†РёРё
   recommend: (data) => apiClient.post('/ai/recommend', data),
 
-  // AI Сравнение
+  // AI РЎСЂР°РІРЅРµРЅРёРµ
   compare: (ids) => apiClient.post('/ai/compare', { university_ids: ids }),
 
-  // Синхронизация (для админки)
+  // РЎРёРЅС…СЂРѕРЅРёР·Р°С†РёСЏ (РґР»СЏ Р°РґРјРёРЅРєРё)
   sync: () => apiClient.post('/ai/sync'),
 };
 
-// --- API CAREER (Проф Гид) ---
+// --- API CAREER (РџСЂРѕС„ Р“РёРґ) ---
 export const careerAPI = {
-  // Старт сессии
+  // РЎС‚Р°СЂС‚ СЃРµСЃСЃРёРё
   start: (data) => apiClient.post('/career/start', data),
   
-  // Отправка ответа и получение следующего вопроса или результата
+  // РћС‚РїСЂР°РІРєР° РѕС‚РІРµС‚Р° Рё РїРѕР»СѓС‡РµРЅРёРµ СЃР»РµРґСѓСЋС‰РµРіРѕ РІРѕРїСЂРѕСЃР° РёР»Рё СЂРµР·СѓР»СЊС‚Р°С‚Р°
   answer: (data) => apiClient.post('/career/answer', data),
 };
 
 // --- API CAREER VALIDATOR (Resume Verification) ---
 export const careerValidatorAPI = {
-  // Начать интервью (загрузить резюме)
+  // РќР°С‡Р°С‚СЊ РёРЅС‚РµСЂРІСЊСЋ (Р·Р°РіСЂСѓР·РёС‚СЊ СЂРµР·СЋРјРµ)
   start: (data) => apiClient.post('/resume-validator/start', data),
   
-  // Отправить ответ на вопрос
+  // РћС‚РїСЂР°РІРёС‚СЊ РѕС‚РІРµС‚ РЅР° РІРѕРїСЂРѕСЃ
   answer: (data) => apiClient.post('/resume-validator/answer', data),
   
-  // Получить финальный вердикт
+  // РџРѕР»СѓС‡РёС‚СЊ С„РёРЅР°Р»СЊРЅС‹Р№ РІРµСЂРґРёРєС‚
   getVerdict: (sessionId) => apiClient.get(`/resume-validator/verdict/${sessionId}`),
   
-  // История прохождений
+  // РСЃС‚РѕСЂРёСЏ РїСЂРѕС…РѕР¶РґРµРЅРёР№
   getHistory: () => apiClient.get('/resume-validator/history'),
   
-  // Экспорт результатов в PDF
+  // Р­РєСЃРїРѕСЂС‚ СЂРµР·СѓР»СЊС‚Р°С‚РѕРІ РІ PDF
   exportPDF: (sessionId) => apiClient.get(`/resume-validator/export/${sessionId}`, {
     responseType: 'blob'
   }),

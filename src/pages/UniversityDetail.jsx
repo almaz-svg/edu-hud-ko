@@ -1,4 +1,4 @@
-// src/pages/UniversityDetail.jsx
+﻿// src/pages/UniversityDetail.jsx
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MapPin, Star, Share2, Globe, Phone, Layers, CheckCircle, Clock, BookOpen, Heart } from 'lucide-react';
@@ -13,13 +13,13 @@ const UniversityDetail = () => {
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
 
-  // 1. РџРѕР»СѓС‡РµРЅРёРµ РґР°РЅРЅС‹С… СѓРЅРёРІРµСЂСЃРёС‚РµС‚Р°
+  // 1. Р СџР С•Р В»РЎС“РЎвЂЎР ВµР Р…Р С‘Р Вµ Р Т‘Р В°Р Р…Р Р…РЎвЂ№РЎвЂ¦ РЎС“Р Р…Р С‘Р Р†Р ВµРЎР‚РЎРѓР С‘РЎвЂљР ВµРЎвЂљР В°
   const { data: uni, isLoading } = useQuery({
     queryKey: ['university', id],
     queryFn: () => universitiesAPI.getById(id).then(res => res.data),
   });
 
-  // 2. РџСЂРѕРІРµСЂРєР°, РЅР°С…РѕРґРёС‚СЃСЏ Р»Рё РІ РёР·Р±СЂР°РЅРЅРѕРј
+  // 2. Р СџРЎР‚Р С•Р Р†Р ВµРЎР‚Р С”Р В°, Р Р…Р В°РЎвЂ¦Р С•Р Т‘Р С‘РЎвЂљРЎРѓРЎРЏ Р В»Р С‘ Р Р† Р С‘Р В·Р В±РЎР‚Р В°Р Р…Р Р…Р С•Р С
   const { data: isFavorite } = useQuery({
     queryKey: ['isFavorite', id],
     queryFn: () => favoritesAPI.checkIsFavorite(id).then(res => res.data.is_favorite),
@@ -27,7 +27,7 @@ const UniversityDetail = () => {
     retry: false,
   });
 
-  // 3. РњСѓС‚Р°С†РёСЏ РґР»СЏ РґРѕР±Р°РІР»РµРЅРёСЏ/СѓРґР°Р»РµРЅРёСЏ РёР· РёР·Р±СЂР°РЅРЅРѕРіРѕ
+  // 3. Р СљРЎС“РЎвЂљР В°РЎвЂ Р С‘РЎРЏ Р Т‘Р В»РЎРЏ Р Т‘Р С•Р В±Р В°Р Р†Р В»Р ВµР Р…Р С‘РЎРЏ/РЎС“Р Т‘Р В°Р В»Р ВµР Р…Р С‘РЎРЏ Р С‘Р В· Р С‘Р В·Р В±РЎР‚Р В°Р Р…Р Р…Р С•Р С–Р С•
   const { mutate: toggleFavorite, isPending: isFavLoading } = useMutation({
     mutationFn: async () => {
       if (!isAuthenticated) throw new Error('Unauthorized');
@@ -37,8 +37,8 @@ const UniversityDetail = () => {
         : favoritesAPI.addToFavorites(id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['isFavorite', id]);
-      queryClient.invalidateQueries(['favorites']);
+      queryClient.invalidateQueries({ queryKey: ['isFavorite', id] });
+      queryClient.invalidateQueries({ queryKey: ['favorites'] });
     },
     onError: (error) => {
       if (error.message === 'Unauthorized') {
@@ -47,8 +47,8 @@ const UniversityDetail = () => {
     }
   });
 
-  if (isLoading) return <div className="text-center mt-20 text-slate-400 animate-pulse">Р—Р°РіСЂСѓР·РєР° РґР°РЅРЅС‹С…...</div>;
-  if (!uni) return <div className="text-center mt-20 text-slate-800">РЈРЅРёРІРµСЂСЃРёС‚РµС‚ РЅРµ РЅР°Р№РґРµРЅ</div>;
+  if (isLoading) return <div className="text-center mt-20 text-slate-400 animate-pulse">Р вЂ”Р В°Р С–РЎР‚РЎС“Р В·Р С”Р В° Р Т‘Р В°Р Р…Р Р…РЎвЂ№РЎвЂ¦...</div>;
+  if (!uni) return <div className="text-center mt-20 text-slate-800">Р Р€Р Р…Р С‘Р Р†Р ВµРЎР‚РЎРѓР С‘РЎвЂљР ВµРЎвЂљ Р Р…Р Вµ Р Р…Р В°Р в„–Р Т‘Р ВµР Р…</div>;
 
   return (
     <div className="space-y-8 pb-12 animate-fade-in">
@@ -79,13 +79,13 @@ const UniversityDetail = () => {
                     </div>
                     <div className="flex flex-col sm:flex-row sm:items-center gap-4 text-slate-500 text-sm">
                         <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4"/> {uni.city}</span>
-                        <span className="hidden sm:inline">вЂў</span>
-                        <span className="flex items-center gap-1.5"><Globe className="w-4 h-4"/> {uni.type === 'private' ? 'Р§Р°СЃС‚РЅС‹Р№' : 'Р“РѕСЃСѓРґР°СЂСЃС‚РІРµРЅРЅС‹Р№'}</span>
+                        <span className="hidden sm:inline">РІР‚Сћ</span>
+                        <span className="flex items-center gap-1.5"><Globe className="w-4 h-4"/> {uni.type === 'private' ? 'Р В§Р В°РЎРѓРЎвЂљР Р…РЎвЂ№Р в„–' : 'Р вЂњР С•РЎРѓРЎС“Р Т‘Р В°РЎР‚РЎРѓРЎвЂљР Р†Р ВµР Р…Р Р…РЎвЂ№Р в„–'}</span>
                     </div>
                 </div>
 
                 <div className="pt-2 md:pt-14 flex gap-3 w-full md:w-auto">
-                    {/* РљРЅРѕРїРєР° РёР·Р±СЂР°РЅРЅРѕРіРѕ */}
+                    {/* Р С™Р Р…Р С•Р С—Р С”Р В° Р С‘Р В·Р В±РЎР‚Р В°Р Р…Р Р…Р С•Р С–Р С• */}
                     <button
                         onClick={() => toggleFavorite()}
                         disabled={isFavLoading}
@@ -95,7 +95,7 @@ const UniversityDetail = () => {
                                 ? "bg-red-50 border-red-200 text-red-500 hover:bg-red-100"
                                 : "border-slate-200 text-slate-600 hover:bg-slate-50"
                         )}
-                        title={isFavorite ? "РЈР±СЂР°С‚СЊ РёР· РёР·Р±СЂР°РЅРЅРѕРіРѕ" : "Р”РѕР±Р°РІРёС‚СЊ РІ РёР·Р±СЂР°РЅРЅРѕРµ"}
+                        title={isFavorite ? "Р Р€Р В±РЎР‚Р В°РЎвЂљРЎРЉ Р С‘Р В· Р С‘Р В·Р В±РЎР‚Р В°Р Р…Р Р…Р С•Р С–Р С•" : "Р вЂќР С•Р В±Р В°Р Р†Р С‘РЎвЂљРЎРЉ Р Р† Р С‘Р В·Р В±РЎР‚Р В°Р Р…Р Р…Р С•Р Вµ"}
                     >
                         <Heart className={cn("w-4 h-4", isFavorite && "fill-current")} />
                     </button>
@@ -109,7 +109,7 @@ const UniversityDetail = () => {
                         rel="noreferrer"
                         className="flex-1 md:flex-none py-2.5 px-6 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg shadow-md transition flex justify-center items-center gap-2"
                     >
-                        РџРѕСЃРµС‚РёС‚СЊ СЃР°Р№С‚
+                        Р СџР С•РЎРѓР ВµРЎвЂљР С‘РЎвЂљРЎРЉ РЎРѓР В°Р в„–РЎвЂљ
                     </a>
                 </div>
             </div>
@@ -124,7 +124,7 @@ const UniversityDetail = () => {
           <section>
             <h3 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
               <Layers className="text-primary-600 h-5 w-5" />
-              Рћ Р’РЈР—Рµ
+              Р С› Р вЂ™Р Р€Р вЂ”Р Вµ
             </h3>
             <Card>
                 <p className="text-slate-600 leading-relaxed whitespace-pre-line">
@@ -135,14 +135,14 @@ const UniversityDetail = () => {
 
           {/* Stats Grid */}
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <StatBox label="РЎС‚СѓРґРµРЅС‚РѕРІ" value={uni.total_students ? (uni.total_students/1000).toFixed(1) + 'k' : 'вЂ”'} />
-            <StatBox label="РћСЃРЅРѕРІР°РЅ" value={uni.founded_year} />
-            <StatBox label="РўСЂСѓРґРѕСѓСЃС‚СЂРѕР№СЃС‚РІРѕ" value={uni.employment_rate ? uni.employment_rate + '%' : 'вЂ”'} highlight />
+            <StatBox label="Р РЋРЎвЂљРЎС“Р Т‘Р ВµР Р…РЎвЂљР С•Р Р†" value={uni.total_students ? (uni.total_students/1000).toFixed(1) + 'k' : 'РІР‚вЂќ'} />
+            <StatBox label="Р С›РЎРѓР Р…Р С•Р Р†Р В°Р Р…" value={uni.founded_year} />
+            <StatBox label="Р СћРЎР‚РЎС“Р Т‘Р С•РЎС“РЎРѓРЎвЂљРЎР‚Р С•Р в„–РЎРѓРЎвЂљР Р†Р С•" value={uni.employment_rate ? uni.employment_rate + '%' : 'РІР‚вЂќ'} highlight />
           </div>
 
           {/* Programs */}
           <section>
-            <h2 className="text-xl font-bold text-slate-900 mb-4">РћР±СЂР°Р·РѕРІР°С‚РµР»СЊРЅС‹Рµ РїСЂРѕРіСЂР°РјРјС‹</h2>
+            <h2 className="text-xl font-bold text-slate-900 mb-4">Р С›Р В±РЎР‚Р В°Р В·Р С•Р Р†Р В°РЎвЂљР ВµР В»РЎРЉР Р…РЎвЂ№Р Вµ Р С—РЎР‚Р С•Р С–РЎР‚Р В°Р СР СРЎвЂ№</h2>
             <div className="space-y-3">
               {uni.programs?.map((prog) => (
                 <Card key={prog.id} padding="p-4" hover className="flex items-center justify-between group cursor-pointer border-l-4 border-l-transparent hover:border-l-primary-500">
@@ -152,12 +152,12 @@ const UniversityDetail = () => {
                     </div>
                     <div>
                         <h4 className="font-semibold text-slate-800 group-hover:text-primary-600 transition">{prog.name_ru}</h4>
-                        <p className="text-xs text-slate-500">{prog.degree === 'bachelor' ? 'Р‘Р°РєР°Р»Р°РІСЂРёР°С‚' : 'РњР°РіРёСЃС‚СЂР°С‚СѓСЂР°'}</p>
+                        <p className="text-xs text-slate-500">{prog.degree === 'bachelor' ? 'Р вЂР В°Р С”Р В°Р В»Р В°Р Р†РЎР‚Р С‘Р В°РЎвЂљ' : 'Р СљР В°Р С–Р С‘РЎРѓРЎвЂљРЎР‚Р В°РЎвЂљРЎС“РЎР‚Р В°'}</p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="font-bold text-slate-900">{prog.price?.toLocaleString()} в‚ё</div>
-                    <div className="text-xs text-slate-400">РІ РіРѕРґ</div>
+                    <div className="font-bold text-slate-900">{prog.price?.toLocaleString()} РІвЂљС‘</div>
+                    <div className="text-xs text-slate-400">Р Р† Р С–Р С•Р Т‘</div>
                   </div>
                 </Card>
               ))}
@@ -168,7 +168,7 @@ const UniversityDetail = () => {
         {/* RIGHT COLUMN */}
         <div className="space-y-6">
           <Card>
-            <h3 className="font-bold text-slate-900 mb-4 border-b border-slate-100 pb-2">РљРѕРЅС‚Р°РєС‚С‹</h3>
+            <h3 className="font-bold text-slate-900 mb-4 border-b border-slate-100 pb-2">Р С™Р С•Р Р…РЎвЂљР В°Р С”РЎвЂљРЎвЂ№</h3>
             <div className="space-y-4 text-sm">
               <ContactItem icon={Phone} text={uni.phone || '+7 (700) 000-00-00'} />
               <ContactItem icon={MapPin} text={uni.address || uni.city} />
@@ -177,13 +177,13 @@ const UniversityDetail = () => {
           </Card>
 
           <Card className="bg-linear-to-br from-primary-600 to-primary-800 text-white border-none shadow-lg shadow-primary-600/20">
-            <h3 className="font-bold text-lg mb-2">РџСЂРёРµРјРЅР°СЏ РєРѕРјРёСЃСЃРёСЏ</h3>
+            <h3 className="font-bold text-lg mb-2">Р СџРЎР‚Р С‘Р ВµР СР Р…Р В°РЎРЏ Р С”Р С•Р СР С‘РЎРѓРЎРѓР С‘РЎРЏ</h3>
             <div className="space-y-3 text-sm text-primary-100 mb-6">
-              <div className="flex items-center gap-2"><Clock className="w-4 h-4"/> РЎС‚Р°СЂС‚: 20 РСЋРЅСЏ</div>
-              <div className="flex items-center gap-2"><CheckCircle className="w-4 h-4"/> Р“СЂР°РЅС‚С‹: Р•СЃС‚СЊ</div>
+              <div className="flex items-center gap-2"><Clock className="w-4 h-4"/> Р РЋРЎвЂљР В°РЎР‚РЎвЂљ: 20 Р ВРЎР‹Р Р…РЎРЏ</div>
+              <div className="flex items-center gap-2"><CheckCircle className="w-4 h-4"/> Р вЂњРЎР‚Р В°Р Р…РЎвЂљРЎвЂ№: Р вЂўРЎРѓРЎвЂљРЎРЉ</div>
             </div>
             <button className="w-full py-2.5 bg-white text-primary-700 font-bold rounded-lg hover:bg-primary-50 transition shadow-sm">
-              РџРѕРґР°С‚СЊ РґРѕРєСѓРјРµРЅС‚С‹
+              Р СџР С•Р Т‘Р В°РЎвЂљРЎРЉ Р Т‘Р С•Р С”РЎС“Р СР ВµР Р…РЎвЂљРЎвЂ№
             </button>
           </Card>
         </div>
@@ -192,9 +192,9 @@ const UniversityDetail = () => {
   );
 };
 
-// --- Р’РЎРџРћРњРћР“РђРўР•Р›Р¬РќР«Р• РљРћРњРџРћРќР•РќРўР« ---
+// --- Р вЂ™Р РЋР СџР С›Р СљР С›Р вЂњР С’Р СћР вЂўР вЂєР В¬Р СњР В«Р вЂў Р С™Р С›Р СљР СџР С›Р СњР вЂўР СњР СћР В« ---
 
-// 1. РљРѕРјРїРѕРЅРµРЅС‚ РґР»СЏ РєРѕРЅС‚Р°РєС‚РѕРІ (Р—РґРµСЃСЊ РёСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ Icon)
+// 1. Р С™Р С•Р СР С—Р С•Р Р…Р ВµР Р…РЎвЂљ Р Т‘Р В»РЎРЏ Р С”Р С•Р Р…РЎвЂљР В°Р С”РЎвЂљР С•Р Р† (Р вЂ”Р Т‘Р ВµРЎРѓРЎРЉ Р С‘РЎРѓР С—Р С•Р В»РЎРЉР В·РЎС“Р ВµРЎвЂљРЎРѓРЎРЏ Icon)
 const ContactItem = ({ icon, text }) => {
     const IconComponent = icon;
 
@@ -208,7 +208,7 @@ const ContactItem = ({ icon, text }) => {
     );
 };
 
-// 2. РљРѕРјРїРѕРЅРµРЅС‚ РґР»СЏ СЃС‚Р°С‚РёСЃС‚РёРєРё
+// 2. Р С™Р С•Р СР С—Р С•Р Р…Р ВµР Р…РЎвЂљ Р Т‘Р В»РЎРЏ РЎРѓРЎвЂљР В°РЎвЂљР С‘РЎРѓРЎвЂљР С‘Р С”Р С‘
 const StatBox = ({ label, value, highlight }) => (
     <Card className="text-center py-4">
         <div className={cn("text-2xl font-bold mb-1", highlight ? "text-primary-600" : "text-slate-800")}>
@@ -219,3 +219,4 @@ const StatBox = ({ label, value, highlight }) => (
 );
 
 export default UniversityDetail;
+
