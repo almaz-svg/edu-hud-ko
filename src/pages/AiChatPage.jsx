@@ -1,420 +1,117 @@
-// src/pages/AiChatPage.jsx
-import { useState, useRef, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import {
-  User, Send, Sparkles, ArrowLeft, Mic, Volume2, VolumeX, StopCircle, AlertCircle
-} from 'lucide-react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { AlertCircle, ArrowLeft, Mic, Send, Sparkles, StopCircle, User, Volume2, VolumeX } from 'lucide-react';
+import { aiAPI } from '../api/axios';
+import EveBot from '../components/ui/EveBot';
 import { Card } from '../components/ui/Card';
 import { cn } from '../utils/cn';
-import EveBot from '../components/ui/EveBot';
-import { aiAPI } from '../api/axios'; // Импортируем наше API
+import { useLanguage } from '../context/useLanguage';
+
+const COPY = {
+  ru: { title: 'AI ассистент', online: 'Онлайн', listening: 'Слушаю...', speaking: 'Говорю...', thinking: 'Думаю...', welcome: 'Привет! Я AI-помощник по платформе. Спросите про вузы, колледжи, программы, гранты и траектории выбора.', unsupported: 'Этот браузер не поддерживает голосовой ввод.', mute: 'Выключить звук', unmute: 'Включить звук', enableMic: 'Нажмите и говорите', stopMic: 'Остановить запись', placeholder: 'Напишите сообщение...', placeholderListening: 'Слушаю... говорите свободно', footer: 'Нажмите на микрофон для записи. Enter отправляет сообщение.', botIdle: 'Чем могу помочь?', botListening: 'Слушаю вас внимательно...', botThinking: 'Анализирую запрос...', botSpeaking: 'Отвечаю...', apiError: 'Не удалось получить ответ от сервера. Попробуйте позже.' },
+  kz: { title: 'AI көмекші', online: 'Онлайн', listening: 'Тыңдап тұрмын...', speaking: 'Сөйлеп тұрмын...', thinking: 'Ойланып тұрмын...', welcome: 'Сәлем! Мен платформа бойынша AI көмекшімін. ЖОО, колледж, бағдарлама, грант және таңдау траекториясы жайлы сұраңыз.', unsupported: 'Бұл браузер дауыстық енгізуді қолдамайды.', mute: 'Дыбысты өшіру', unmute: 'Дыбысты қосу', enableMic: 'Басып сөйлеңіз', stopMic: 'Жазуды тоқтату', placeholder: 'Хабарлама жазыңыз...', placeholderListening: 'Тыңдап тұрмын... еркін сөйлеңіз', footer: 'Жазу үшін микрофонды басыңыз. Enter хабарламаны жібереді.', botIdle: 'Қалай көмектесе аламын?', botListening: 'Сізді мұқият тыңдап тұрмын...', botThinking: 'Сұранысты талдап жатырмын...', botSpeaking: 'Жауап беріп тұрмын...', apiError: 'Серверден жауап алу мүмкін болмады. Кейінірек қайталаңыз.' },
+  en: { title: 'AI assistant', online: 'Online', listening: 'Listening...', speaking: 'Speaking...', thinking: 'Thinking...', welcome: 'Hi! I am your AI assistant for the platform. Ask about universities, colleges, programs, grants, and decision paths.', unsupported: 'This browser does not support speech input.', mute: 'Mute audio', unmute: 'Enable audio', enableMic: 'Press and speak', stopMic: 'Stop recording', placeholder: 'Type a message...', placeholderListening: 'Listening... speak freely', footer: 'Press the microphone to record. Enter sends the message.', botIdle: 'How can I help?', botListening: 'Listening carefully...', botThinking: 'Analyzing your question...', botSpeaking: 'Answering...', apiError: 'Could not get a response from the server. Please try again later.' },
+};
+
+const speechLocale = { ru: 'ru-RU', kz: 'kk-KZ', en: 'en-US' };
 
 const AiChatPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { language } = useLanguage();
+  const copy = COPY[language] || COPY.ru;
+  const voiceLocale = speechLocale[language] || 'ru-RU';
   const initialMessage = location.state?.initialMessage || '';
-
-  // Состояния
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [botState, setBotState] = useState('idle');
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [supportError, setSupportError] = useState(null);
-
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null);
   const synthesisRef = useRef(window.speechSynthesis);
 
-  // Инициализация Web Speech API
-  useEffect(() => {
-    // Проверка поддержки браузером
-    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-      setSupportError("Ваш браузер не поддерживает голосовой ввод. Используйте Chrome или Safari.");
-    } else {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      recognitionRef.current = new SpeechRecognition();
+  const statusText = useMemo(() => {
+    if (isListening) return copy.listening;
+    if (isSpeaking) return copy.speaking;
+    if (isLoading) return copy.thinking;
+    return copy.online;
+  }, [copy, isListening, isSpeaking, isLoading]);
 
-      // ИЗМЕНЕНИЕ 1: Непрерывное распознавание для записи длинных сообщений
-      recognitionRef.current.continuous = true;
-      // ИЗМЕНЕНИЕ 2: Промежуточные результаты, чтобы видеть текст в процессе речи
-      recognitionRef.current.interimResults = true;
-      recognitionRef.current.lang = 'ru-RU';
-
-      recognitionRef.current.onstart = () => {
-        console.log("Микрофон включен");
-        setIsListening(true);
-        setBotState('listening');
-      };
-
-      recognitionRef.current.onend = () => {
-        console.log("Микрофон выключен");
-        setIsListening(false);
-        // Возвращаем в idle только если бот не начал сразу отвечать
-        setBotState((prev) => (prev === 'speaking' ? 'speaking' : 'idle'));
-      };
-
-      // ИЗМЕНЕНИЕ 3: Новая логика обработки результатов для длинного текста
-      recognitionRef.current.onresult = (event) => {
-
-        // Мы берем весь накопленный текст из сессии
-        const fullTranscript = Array.from(event.results)
-          .map(result => result[0].transcript)
-          .join('');
-
-        console.log("Распознано:", fullTranscript);
-        setInput(fullTranscript);
-        // В continuous режиме мы НЕ отправляем сообщение автоматически,
-        // пользователь должен нажать стоп или отправить сам, когда закончит мысль.
-      };
-
-      recognitionRef.current.onerror = (event) => {
-        console.error("Ошибка SpeechRecognition:", event.error);
-        // Не выключаем сразу при мелких ошибках (no-speech), только при критических
-        if (event.error === 'not-allowed' || event.error === 'audio-capture') {
-           setIsListening(false);
-           setBotState('idle');
-        }
-
-        if (event.error === 'not-allowed') {
-          alert("⚠️ Доступ к микрофону запрещен. Разрешите его в настройках браузера.");
-        }
-      };
-    }
-
-    // Приветствие
-    const welcomeMsg = {
-      id: 1,
-      role: 'assistant',
-      content: 'Привет! Я ваш AI-помощник. Нажмите на микрофон, чтобы поговорить со мной.',
-      timestamp: new Date(),
-    };
-    setMessages([welcomeMsg]);
-
-    if (initialMessage) {
-      handleSendMessage(initialMessage);
-    }
-
-    const synthesis = synthesisRef.current;
-
-    return () => {
-      if (synthesis) synthesis.cancel();
-      if (recognitionRef.current) {
-        try {
-          recognitionRef.current.stop();
-        } catch { /* ignore */ }
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Автоскролл к новому сообщению
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
-
+  const addMessage = (role, content) => setMessages((prev) => [...prev, { id: Date.now() + Math.random(), role, content }]);
   const speakText = (text) => {
     if (!voiceEnabled || !text || !synthesisRef.current) return;
-
     synthesisRef.current.cancel();
-
-    // Очистка текста от Markdown символов для корректного чтения
-    const cleanText = text.replace(/[*#]/g, '');
-
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.lang = 'ru-RU';
-
-    // ИЗМЕНЕНИЕ 4: Настройки голоса (громкость и четкость)
-    utterance.volume = 1.0; // Максимальная громкость (0.0 - 1.0)
-    utterance.rate = 1.1;   // Немного ускоренный темп
-    utterance.pitch = 1.0;  // Нормальная высота голоса
-
-    utterance.onstart = () => {
-      setIsSpeaking(true);
-      setBotState('speaking');
-    };
-
-    utterance.onend = () => {
-      setIsSpeaking(false);
-      setBotState('idle');
-    };
-
-    utterance.onerror = (e) => {
-      console.error("Ошибка синтеза речи:", e);
-      setIsSpeaking(false);
-      setBotState('idle');
-    };
-
+    const utterance = new SpeechSynthesisUtterance(text.replace(/[*#]/g, ''));
+    utterance.lang = voiceLocale;
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
     synthesisRef.current.speak(utterance);
   };
 
+  useEffect(() => {
+    const welcome = { id: 1, role: 'assistant', content: copy.welcome };
+    const synthesis = synthesisRef.current;
+    setMessages([welcome]);
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      setSupportError(copy.unsupported);
+      return undefined;
+    }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = voiceLocale;
+    recognition.onstart = () => setIsListening(true);
+    recognition.onend = () => setIsListening(false);
+    recognition.onresult = (event) => setInput(Array.from(event.results).map((result) => result[0].transcript).join(''));
+    recognition.onerror = (event) => { if (event.error === 'not-allowed' || event.error === 'audio-capture') setIsListening(false); };
+    recognitionRef.current = recognition;
+    if (initialMessage) { setInput(initialMessage); }
+    return () => { synthesis?.cancel(); try { recognition.stop(); } catch { /* ignore */ } };
+  }, [copy, initialMessage, voiceLocale]);
+
+  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, isLoading]);
+
   const toggleListening = async () => {
-    if (!recognitionRef.current) {
-      alert(supportError || "Голосовой ввод недоступен");
-      return;
-    }
-
-    if (isListening) {
-      recognitionRef.current.stop();
-      return;
-    }
-
-    if (isSpeaking) {
-      synthesisRef.current.cancel();
-      setIsSpeaking(false);
-    }
-
+    if (!recognitionRef.current) return;
+    if (isListening) { recognitionRef.current.stop(); return; }
+    if (isSpeaking) synthesisRef.current?.cancel();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach(track => track.stop());
+      stream.getTracks().forEach((track) => track.stop());
+      recognitionRef.current.lang = voiceLocale;
       recognitionRef.current.start();
-    } catch (err) {
-      console.error("Ошибка доступа к микрофону:", err);
-      alert("⚠️ Не удалось получить доступ к микрофону. Проверьте настройки системы.");
+    } catch {
+      setSupportError(copy.unsupported);
     }
   };
 
   const handleSendMessage = async (message = input) => {
     if (!message.trim() || isLoading) return;
-
-    // Если идет запись, останавливаем её перед отправкой
-    if (isListening && recognitionRef.current) {
-      recognitionRef.current.stop();
-    }
-
-    const userMessage = {
-      id: Date.now(),
-      role: 'user',
-      content: message,
-      timestamp: new Date(),
-    };
-
-    setMessages(prev => [...prev, userMessage]);
+    if (isListening) recognitionRef.current?.stop();
+    addMessage('user', message);
     setInput('');
     setIsLoading(true);
-    setBotState('processing');
-
     try {
       const response = await aiAPI.chat(message);
-      const aiResponseText = response.data.answer || "Извините, я не нашел информации по вашему запросу.";
-
-      const aiMessage = {
-        id: Date.now() + 1,
-        role: 'assistant',
-        content: aiResponseText,
-        timestamp: new Date(),
-      };
-
-      setMessages(prev => [...prev, aiMessage]);
-      speakText(aiResponseText);
-
-    } catch (error) {
-      console.error('API Error:', error);
-      const errorMessage = "Извините, произошла ошибка соединения с сервером. Попробуйте позже.";
-
-      setMessages(prev => [...prev, {
-        id: Date.now() + 1,
-        role: 'assistant',
-        content: errorMessage,
-        timestamp: new Date(),
-      }]);
-      speakText(errorMessage);
-
-      setBotState('idle');
+      const answer = response.data.answer || copy.apiError;
+      addMessage('assistant', answer);
+      speakText(answer);
+    } catch {
+      addMessage('assistant', copy.apiError);
+      speakText(copy.apiError);
     } finally {
       setIsLoading(false);
-      if (!voiceEnabled) setBotState('idle');
     }
   };
 
-  return (
-    // ИЗМЕНЕНИЕ 5: Исправление высоты контейнера для работы скролла
-    // h-[calc(100vh-6rem)] учитывает padding родительского Layout (p-8 = 2rem * 2 = 4rem + header/margins)
-    <div className="h-[calc(100vh-6rem)] flex flex-col animate-fade-in relative overflow-hidden">
-
-      {/* Фон */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
-        <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-blue-200/20 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] bg-purple-200/20 rounded-full blur-3xl"></div>
-      </div>
-
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6 px-4 shrink-0">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => navigate(-1)}
-            className="p-2 rounded-xl bg-white hover:bg-slate-50 shadow-sm border border-slate-200 transition-colors"
-          >
-            <ArrowLeft className="h-5 w-5 text-slate-600" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">AI Ассистент</h1>
-            <div className="flex items-center gap-2 text-sm text-slate-500">
-              <span className={`w-2 h-2 rounded-full ${isSpeaking || isListening ? 'bg-green-500 animate-pulse' : 'bg-slate-300'}`}></span>
-              {isListening ? 'Слушаю...' : isSpeaking ? 'Говорю...' : isLoading ? 'Думаю...' : 'Онлайн'}
-            </div>
-          </div>
-        </div>
-
-        <button
-          onClick={() => {
-            const newState = !voiceEnabled;
-            setVoiceEnabled(newState);
-            if (!newState) synthesisRef.current.cancel();
-          }}
-          className={`p-3 rounded-xl transition-all ${voiceEnabled ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-400'}`}
-          title={voiceEnabled ? "Выключить звук" : "Включить звук"}
-        >
-          {voiceEnabled ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
-        </button>
-      </div>
-
-      {/* ИЗМЕНЕНИЕ 6: min-h-0 критически важен для работы flex-скролла */}
-      <div className="flex-1 grid lg:grid-cols-2 gap-6 min-h-0">
-
-        {/* Бот (Анимация) */}
-        <div className="hidden lg:flex flex-col items-center justify-center relative">
-          <div className="relative z-10 scale-125 transform transition-all duration-500">
-            <EveBot state={botState} />
-          </div>
-
-          <div className="mt-8 text-center max-w-md">
-            {supportError ? (
-              <div className="text-red-500 flex items-center justify-center gap-2">
-                <AlertCircle className="h-5 w-5" />
-                {supportError}
-              </div>
-            ) : (
-              <>
-                <h3 className="text-xl font-medium text-slate-800 mb-2">
-                  {botState === 'listening' && "Я вас внимательно слушаю..."}
-                  {botState === 'processing' && "Анализирую ваш вопрос..."}
-                  {botState === 'speaking' && "Отвечаю..."}
-                  {botState === 'idle' && "Чем могу помочь?"}
-                </h3>
-                <p className="text-sm text-slate-500">
-                  {voiceEnabled ? "Голосовой ответ включен" : "Звук выключен"}
-                </p>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Чат - Контейнер */}
-        {/* ИЗМЕНЕНИЕ 7: min-h-0 на Card позволяет скроллить внутренний контент */}
-        <div className="flex flex-col h-full min-h-0">
-          <Card className="flex-1 flex flex-col overflow-hidden bg-white/80 backdrop-blur-md shadow-xl border-slate-200">
-
-            {/* Сообщения - Область прокрутки */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={cn(
-                    "flex gap-4 animate-slide-up",
-                    msg.role === 'user' ? 'flex-row-reverse' : ''
-                  )}
-                >
-                  <div className={cn(
-                    "w-10 h-10 rounded-full flex items-center justify-center shrink-0 shadow-md",
-                    msg.role === 'user'
-                      ? 'bg-gradient-to-br from-indigo-500 to-purple-600 text-white'
-                      : 'bg-white text-blue-500 border border-blue-100'
-                  )}>
-                    {msg.role === 'user' ? <User className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
-                  </div>
-
-                  <div className={cn(
-                    "max-w-[85%] rounded-2xl p-4 shadow-sm text-sm md:text-base whitespace-pre-wrap",
-                    msg.role === 'user'
-                      ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-tr-none'
-                      : 'bg-white border border-slate-100 rounded-tl-none text-slate-700'
-                  )}>
-                    {msg.content}
-                  </div>
-                </div>
-              ))}
-
-              {isLoading && (
-                <div className="flex gap-4">
-                  <div className="w-10 h-10 rounded-full bg-white text-blue-500 border border-blue-100 flex items-center justify-center shadow-md">
-                    <Sparkles className="h-5 w-5" />
-                  </div>
-                  <div className="bg-white border border-slate-100 rounded-2xl rounded-tl-none p-4 shadow-sm flex items-center gap-2">
-                    <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce"></div>
-                    <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                    <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></div>
-                  </div>
-                </div>
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-
-            {/* Ввод */}
-            <div className="p-4 bg-white border-t border-slate-100 shrink-0">
-              <div className="flex items-end gap-3">
-
-                {/* Кнопка записи */}
-                <button
-                  onClick={toggleListening}
-                  className={cn(
-                    "p-4 rounded-2xl transition-all duration-300 shadow-md flex-shrink-0 relative",
-                    isListening
-                      ? "bg-red-500 text-white shadow-red-200"
-                      : "bg-gradient-to-br from-blue-500 to-cyan-500 text-white hover:shadow-lg hover:scale-105",
-                    supportError && "opacity-50 cursor-not-allowed grayscale"
-                  )}
-                  title={isListening ? "Остановить запись" : "Нажать и говорить (до 5 минут)"}
-                  disabled={!!supportError}
-                >
-                  {isListening && (
-                    <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-400 rounded-full animate-ping"></span>
-                  )}
-                  {isListening ? <StopCircle className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
-                </button>
-
-                {/* Поле ввода */}
-                <div className="flex-1 relative bg-slate-50 rounded-2xl border border-slate-200 focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100 transition-all">
-                  <textarea
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), handleSendMessage())}
-                    placeholder={isListening ? "Слушаю... (говорите дольше)" : "Напишите сообщение..."}
-                    className="w-full px-4 py-3 bg-transparent border-none focus:ring-0 resize-none max-h-32 min-h-[50px]"
-                    rows="1"
-                    disabled={isLoading}
-                  />
-                </div>
-
-                {/* Кнопка отправки */}
-                <button
-                  onClick={() => handleSendMessage()}
-                  disabled={!input.trim() || isLoading}
-                  className={cn(
-                    "p-4 rounded-2xl transition-all duration-300 shadow-md flex-shrink-0",
-                    input.trim() && !isLoading
-                      ? "bg-slate-800 text-white hover:bg-slate-900 hover:scale-105"
-                      : "bg-slate-100 text-slate-300 cursor-not-allowed"
-                  )}
-                >
-                  <Send className="h-6 w-6" />
-                </button>
-              </div>
-              <div className="text-center mt-2">
-                <p className="text-xs text-slate-400">
-                  {supportError
-                    ? "Голосовой ввод недоступен в этом браузере"
-                    : "Нажмите на микрофон для записи. Для отправки нажмите Стоп или Enter."}
-                </p>
-              </div>
-            </div>
-          </Card>
-        </div>
-      </div>
-    </div>
-  );
+  return <div className="relative flex h-[calc(100vh-6rem)] flex-col overflow-hidden animate-fade-in"><div className="absolute left-0 top-0 -z-10 h-full w-full overflow-hidden pointer-events-none"><div className="absolute right-[-10%] top-[-10%] h-[500px] w-[500px] rounded-full bg-blue-200/20 blur-3xl" /><div className="absolute bottom-[-10%] left-[-10%] h-[500px] w-[500px] rounded-full bg-cyan-200/20 blur-3xl" /></div><div className="mb-6 flex items-center justify-between px-4 shrink-0"><div className="flex items-center gap-4"><button onClick={() => navigate(-1)} className="rounded-xl border border-slate-200 bg-white p-2 shadow-sm transition-colors hover:bg-slate-50"><ArrowLeft className="h-5 w-5 text-slate-600" /></button><div><h1 className="text-2xl font-bold text-slate-900">{copy.title}</h1><div className="flex items-center gap-2 text-sm text-slate-500"><span className={cn('h-2 w-2 rounded-full', isSpeaking || isListening ? 'bg-green-500 animate-pulse' : 'bg-slate-300')} />{statusText}</div></div></div><button onClick={() => { const next = !voiceEnabled; setVoiceEnabled(next); if (!next) synthesisRef.current?.cancel(); }} className={cn('rounded-xl p-3 transition-all', voiceEnabled ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-400')} title={voiceEnabled ? copy.mute : copy.unmute}>{voiceEnabled ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}</button></div><div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-2"><div className="relative hidden flex-col items-center justify-center lg:flex"><div className="scale-125"><EveBot state={isListening ? 'listening' : isLoading ? 'processing' : isSpeaking ? 'speaking' : 'idle'} /></div><div className="mt-8 max-w-md text-center">{supportError ? <div className="flex items-center justify-center gap-2 text-red-500"><AlertCircle className="h-5 w-5" />{supportError}</div> : <><h3 className="mb-2 text-xl font-medium text-slate-800">{isListening ? copy.botListening : isLoading ? copy.botThinking : isSpeaking ? copy.botSpeaking : copy.botIdle}</h3><p className="text-sm text-slate-500">{voiceEnabled ? copy.unmute : copy.mute}</p></>}</div></div><div className="flex min-h-0 flex-col"><Card className="flex min-h-0 flex-1 flex-col overflow-hidden border-slate-200 bg-white/80 shadow-xl backdrop-blur-md"><div className="flex-1 space-y-6 overflow-y-auto p-6">{messages.map((msg) => <div key={msg.id} className={cn('flex gap-4', msg.role === 'user' && 'flex-row-reverse')}><div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-md', msg.role === 'user' ? 'bg-gradient-to-br from-indigo-500 to-purple-600 text-white' : 'border border-blue-100 bg-white text-blue-500')}>{msg.role === 'user' ? <User className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}</div><div className={cn('max-w-[85%] whitespace-pre-wrap rounded-2xl p-4 text-sm shadow-sm md:text-base', msg.role === 'user' ? 'rounded-tr-none bg-gradient-to-r from-indigo-500 to-purple-600 text-white' : 'rounded-tl-none border border-slate-100 bg-white text-slate-700')}>{msg.content}</div></div>)}{isLoading && <div className="flex gap-4"><div className="flex h-10 w-10 items-center justify-center rounded-full border border-blue-100 bg-white text-blue-500 shadow-md"><Sparkles className="h-5 w-5" /></div><div className="flex items-center gap-2 rounded-2xl rounded-tl-none border border-slate-100 bg-white p-4 shadow-sm"><div className="h-2 w-2 animate-bounce rounded-full bg-blue-400" /><div className="h-2 w-2 animate-bounce rounded-full bg-blue-400" style={{ animationDelay: '0.2s' }} /><div className="h-2 w-2 animate-bounce rounded-full bg-blue-400" style={{ animationDelay: '0.4s' }} /></div></div>}<div ref={messagesEndRef} /></div><div className="shrink-0 border-t border-slate-100 bg-white p-4"><div className="flex items-end gap-3"><button onClick={toggleListening} disabled={!!supportError} title={isListening ? copy.stopMic : copy.enableMic} className={cn('relative flex-shrink-0 rounded-2xl p-4 shadow-md transition-all duration-300', isListening ? 'bg-red-500 text-white shadow-red-200' : 'bg-gradient-to-br from-blue-500 to-cyan-500 text-white hover:scale-105 hover:shadow-lg', supportError && 'cursor-not-allowed opacity-50 grayscale')}>{isListening && <span className="absolute -right-1 -top-1 h-3 w-3 animate-ping rounded-full bg-red-400" />}{isListening ? <StopCircle className="h-6 w-6" /> : <Mic className="h-6 w-6" />}</button><div className="relative flex-1 rounded-2xl border border-slate-200 bg-slate-50 transition-all focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100"><textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendMessage(); } }} placeholder={isListening ? copy.placeholderListening : copy.placeholder} className="max-h-32 min-h-[50px] w-full resize-none border-none bg-transparent px-4 py-3 focus:ring-0" rows="1" disabled={isLoading} /></div><button onClick={() => handleSendMessage()} disabled={!input.trim() || isLoading} className={cn('flex-shrink-0 rounded-2xl p-4 shadow-md transition-all duration-300', input.trim() && !isLoading ? 'bg-slate-800 text-white hover:scale-105 hover:bg-slate-900' : 'cursor-not-allowed bg-slate-100 text-slate-300')}><Send className="h-6 w-6" /></button></div><p className="mt-2 text-center text-xs text-slate-400">{supportError || copy.footer}</p></div></Card></div></div></div>;
 };
 
 export default AiChatPage;
+
+

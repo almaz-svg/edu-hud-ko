@@ -1,202 +1,164 @@
-import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, Users, Database, Settings, BarChart, Bot, AlertCircle } from 'lucide-react';
+﻿import { useNavigate } from 'react-router-dom';
+import { BarChart3, Bot, Database, ShieldCheck, Sparkles, Wrench } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
+import { useAuth } from '../../context/AuthContext';
+import { usePageTranslations } from '../../utils/usePageTranslations';
+
+const messages = {
+  ru: {
+    heading: 'Панель управления',
+    subheading: 'Ручное обновление данных, ETL и AI-инструментов для платформы',
+    role: 'Администратор',
+    noAccess: 'Доступ к административным разделам есть только у администратора.',
+    actions: 'Основные действия',
+    actionCards: {
+      sync: { title: 'Sync + Enrich', description: 'Запустить ручное обновление официальных реестров и enrichment сайтов.' },
+      ai: { title: 'AI Sync', description: 'Перестроить базу знаний для AI-ассистента.' },
+      catalog: { title: 'Каталог', description: 'Проверить, как новые данные отображаются в общем каталоге.' },
+    },
+    metrics: {
+      refresh: 'Ручное обновление',
+      etl: 'Website ETL',
+      ai: 'AI база знаний',
+      catalog: 'Каталог данных',
+    },
+    buttons: {
+      open: 'Открыть',
+      openCatalog: 'Открыть каталог',
+      openSyncPage: 'Открыть центр синхронизации',
+    },
+  },
+  kz: {
+    heading: 'Басқару панелі',
+    subheading: 'Платформа үшін деректерді, ETL және AI құралдарын қолмен жаңарту',
+    role: 'Әкімші',
+    noAccess: 'Әкімшілік бөлімдерге тек әкімші кіре алады.',
+    actions: 'Негізгі әрекеттер',
+    actionCards: {
+      sync: { title: 'Sync + Enrich', description: 'Ресми тізімдер мен сайт enrichment жаңартуын қолмен іске қосу.' },
+      ai: { title: 'AI Sync', description: 'AI көмекшісі үшін білім базасын қайта құру.' },
+      catalog: { title: 'Каталог', description: 'Жаңа деректердің жалпы каталогта қалай көрінетінін тексеру.' },
+    },
+    metrics: {
+      refresh: 'Қолмен жаңарту',
+      etl: 'Website ETL',
+      ai: 'AI білім базасы',
+      catalog: 'Деректер каталогы',
+    },
+    buttons: {
+      open: 'Ашу',
+      openCatalog: 'Каталогты ашу',
+      openSyncPage: 'Синхрондау орталығын ашу',
+    },
+  },
+  en: {
+    heading: 'Admin dashboard',
+    subheading: 'Manual refresh of registry data, ETL and AI tools for the platform',
+    role: 'Administrator',
+    noAccess: 'Only administrators can access admin sections.',
+    actions: 'Primary actions',
+    actionCards: {
+      sync: { title: 'Sync + Enrich', description: 'Run manual official registry sync and website enrichment.' },
+      ai: { title: 'AI Sync', description: 'Rebuild the knowledge base for the AI assistant.' },
+      catalog: { title: 'Catalog', description: 'Check how the new data appears in the main catalog.' },
+    },
+    metrics: {
+      refresh: 'Manual refresh',
+      etl: 'Website ETL',
+      ai: 'AI knowledge base',
+      catalog: 'Data catalog',
+    },
+    buttons: {
+      open: 'Open',
+      openCatalog: 'Open catalog',
+      openSyncPage: 'Open sync center',
+    },
+  },
+};
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
+  const { isAdmin } = useAuth();
+  const { t } = usePageTranslations('adminDashboard', messages);
 
-  const adminCards = [
-    {
-      title: 'AI Синхронизация',
-      description: 'Обновление векторной базы для AI ассистента',
-      icon: Bot,
-      color: 'from-blue-500 to-cyan-500',
-      path: '/admin/ai-sync',
-    },
-    {
-      title: 'Управление ВУЗами',
-      description: 'Добавление и редактирование университетов',
-      icon: Database,
-      color: 'from-emerald-500 to-green-500',
-      path: '/admin/universities',
-    },
-    {
-      title: 'Статистика',
-      description: 'Аналитика и метрики системы',
-      icon: BarChart,
-      color: 'from-purple-500 to-pink-500',
-      path: '/admin/stats',
-    },
-    {
-      title: 'Пользователи',
-      description: 'Управление пользователями и правами',
-      icon: Users,
-      color: 'from-amber-500 to-orange-500',
-      path: '/admin/users',
-    },
-    {
-      title: 'Настройки',
-      description: 'Конфигурация системы',
-      icon: Settings,
-      color: 'from-slate-500 to-slate-600',
-      path: '/admin/settings',
-    },
+  if (!isAdmin) {
+    return <div className="rounded-3xl border border-amber-200 bg-amber-50 px-6 py-10 text-center text-amber-800">{t('noAccess')}</div>;
+  }
+
+  const cards = [
+    { icon: Database, title: t('actionCards.sync.title'), description: t('actionCards.sync.description'), action: () => navigate('/admin/ai-sync'), color: 'from-cyan-500 to-blue-500' },
+    { icon: Bot, title: t('actionCards.ai.title'), description: t('actionCards.ai.description'), action: () => navigate('/admin/ai-sync'), color: 'from-violet-500 to-fuchsia-500' },
+    { icon: BarChart3, title: t('actionCards.catalog.title'), description: t('actionCards.catalog.description'), action: () => navigate('/catalog'), color: 'from-emerald-500 to-teal-500' },
   ];
 
-  const recentActivities = [
-    { id: 1, user: 'Администратор', action: 'Обновил данные КазНУ', time: '10 мин назад' },
-    { id: 2, user: 'AI Система', action: 'Выполнена синхронизация', time: '2 часа назад' },
-    { id: 3, user: 'Модератор', action: 'Добавил новый ВУЗ', time: '5 часов назад' },
-    { id: 4, user: 'Система', action: 'Резервное копирование', time: 'Вчера' },
+  const metrics = [
+    { label: t('metrics.refresh'), value: 'Sync + Enrich', icon: Wrench },
+    { label: t('metrics.etl'), value: 'gov.kz + sites', icon: Sparkles },
+    { label: t('metrics.ai'), value: 'Vector DB', icon: Bot },
+    { label: t('metrics.catalog'), value: 'Live backend', icon: Database },
   ];
 
   return (
-    <div className="space-y-8 animate-fade-in">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900">Панель управления</h1>
-          <p className="text-slate-500 mt-1">
-            Управление системой и административные функции
-          </p>
-        </div>
-        <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-50 text-blue-700">
-          <ShieldCheck className="h-5 w-5" />
-          <span className="font-medium">Администратор</span>
-        </div>
-      </div>
-
-      {/* System Status */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card className="p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="text-sm text-slate-500">ВУЗов в системе</div>
-              <div className="text-2xl font-bold text-slate-900">127</div>
+    <div className="space-y-8">
+      <section className="rounded-3xl bg-linear-to-br from-slate-950 via-slate-900 to-cyan-900 px-6 py-8 text-white shadow-xl shadow-slate-900/20">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-medium backdrop-blur-sm">
+              <ShieldCheck className="h-4 w-4" />
+              {t('role')}
             </div>
-            <div className="p-3 rounded-xl bg-blue-50 text-blue-600">
-              <Database className="h-6 w-6" />
-            </div>
+            <h1 className="mt-4 text-4xl font-bold tracking-tight">{t('heading')}</h1>
+            <p className="mt-2 max-w-2xl text-sm text-slate-200">{t('subheading')}</p>
           </div>
-        </Card>
-        
-        <Card className="p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="text-sm text-slate-500">Пользователей</div>
-              <div className="text-2xl font-bold text-slate-900">2,458</div>
-            </div>
-            <div className="p-3 rounded-xl bg-emerald-50 text-emerald-600">
-              <Users className="h-6 w-6" />
-            </div>
-          </div>
-        </Card>
-        
-        <Card className="p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="text-sm text-slate-500">AI запросов</div>
-              <div className="text-2xl font-bold text-slate-900">12,456</div>
-            </div>
-            <div className="p-3 rounded-xl bg-purple-50 text-purple-600">
-              <Bot className="h-6 w-6" />
-            </div>
-          </div>
-        </Card>
-        
-        <Card className="p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="text-sm text-slate-500">Активность</div>
-              <div className="text-2xl font-bold text-slate-900">98.5%</div>
-            </div>
-            <div className="p-3 rounded-xl bg-amber-50 text-amber-600">
-              <BarChart className="h-6 w-6" />
-            </div>
-          </div>
-        </Card>
-      </div>
-
-      {/* Admin Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {adminCards.map((card, index) => (
-          <Card 
-            key={index} 
-            className="hover:shadow-hover transition-all duration-300 hover:-translate-y-1 cursor-pointer"
-            onClick={() => navigate(card.path)}
+          <button
+            type="button"
+            onClick={() => navigate('/admin/ai-sync')}
+            className="rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-100"
           >
-            <div className="p-6">
-              <div className={`p-3 rounded-xl bg-gradient-to-br ${card.color} text-white w-fit mb-4`}>
-                <card.icon className="h-6 w-6" />
+            {t('buttons.openSyncPage')}
+          </button>
+        </div>
+      </section>
+
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {metrics.map((metric) => (
+          <Card key={metric.label} className="border-slate-200 p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-sm text-slate-500">{metric.label}</div>
+                <div className="mt-2 text-xl font-bold text-slate-900">{metric.value}</div>
               </div>
-              <h3 className="text-lg font-bold text-slate-900 mb-2">{card.title}</h3>
-              <p className="text-slate-500 text-sm mb-4">{card.description}</p>
-              <button className="text-blue-600 hover:text-blue-700 text-sm font-medium">
-                Перейти →
-              </button>
+              <div className="rounded-2xl bg-slate-100 p-3 text-slate-700">
+                <metric.icon className="h-5 w-5" />
+              </div>
             </div>
           </Card>
         ))}
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-8">
-        {/* Recent Activities */}
-        <Card className="p-6">
-          <h3 className="text-lg font-bold text-slate-900 mb-6">Недавняя активность</h3>
-          <div className="space-y-4">
-            {recentActivities.map((activity) => (
-              <div key={activity.id} className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 transition-colors">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center">
-                    <Users className="h-4 w-4 text-slate-600" />
-                  </div>
-                  <div>
-                    <div className="font-medium text-slate-800">{activity.user}</div>
-                    <div className="text-sm text-slate-500">{activity.action}</div>
-                  </div>
-                </div>
-                <span className="text-sm text-slate-500">{activity.time}</span>
+      <section>
+        <h2 className="mb-4 text-xl font-bold text-slate-900">{t('actions')}</h2>
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {cards.map((card) => (
+            <Card key={card.title} className="overflow-hidden border-slate-200 p-0 shadow-sm">
+              <div className={`bg-gradient-to-br ${card.color} px-6 py-6 text-white`}>
+                <card.icon className="h-8 w-8" />
+                <div className="mt-4 text-xl font-bold">{card.title}</div>
               </div>
-            ))}
-          </div>
-        </Card>
-
-        {/* System Alerts */}
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-bold text-slate-900">Системные уведомления</h3>
-            <div className="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-medium">
-              2 новых
-            </div>
-          </div>
-          
-          <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200">
-              <div className="flex items-start gap-3">
-                <AlertCircle className="h-5 w-5 text-amber-600 mt-0.5" />
-                <div>
-                  <div className="font-medium text-amber-800 mb-1">AI Синхронизация</div>
-                  <div className="text-amber-700 text-sm">
-                    Последняя синхронизация выполнена 2 дня назад. Рекомендуется обновить данные.
-                  </div>
-                </div>
+              <div className="p-6">
+                <p className="text-sm text-slate-500">{card.description}</p>
+                <button
+                  type="button"
+                  onClick={card.action}
+                  className="mt-6 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+                >
+                  {card.title === t('actionCards.catalog.title') ? t('buttons.openCatalog') : t('buttons.open')}
+                </button>
               </div>
-            </div>
-            
-            <div className="p-4 rounded-xl bg-blue-50 border border-blue-200">
-              <div className="flex items-start gap-3">
-                <Bot className="h-5 w-5 text-blue-600 mt-0.5" />
-                <div>
-                  <div className="font-medium text-blue-800 mb-1">AI Ассистент</div>
-                  <div className="text-blue-700 text-sm">
-                    За последние 24 часа обработано 1,234 запроса к AI ассистенту.
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </Card>
-      </div>
+            </Card>
+          ))}
+        </div>
+      </section>
     </div>
   );
 };

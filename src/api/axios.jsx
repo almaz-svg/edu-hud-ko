@@ -105,4 +105,10 @@ export const careerValidatorAPI = {
   }),
 };
 
+export const adminAPI = {
+  syncOfficialData: (params = {}) => apiClient.post('/admin/sync-official-data', null, { params }),
+  enrichOfficialData: (params = {}) => apiClient.post('/admin/enrich-official-data', null, { params }),
+  syncAIKnowledge: () => apiClient.post('/ai/sync'),
+};
+
 export default apiClient;

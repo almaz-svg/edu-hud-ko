@@ -1,19 +1,22 @@
-import { Navigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
+﻿import { Navigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/useLanguage';
 
-/**
- * Компонент для защиты маршрутов, требующих аутентификации.
- * Если пользователь не аутентифицирован, перенаправляет на /login.
- * Если аутентифицирован, рендерит дочерний компонент.
- */
+const messages = {
+  ru: { loading: 'Загрузка...' },
+  kz: { loading: 'Жүктелуде...' },
+  en: { loading: 'Loading...' },
+};
+
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
+  const { language } = useLanguage();
+  const copy = messages[language];
 
   if (loading) {
-    // Можно показать лоадер
     return (
-      <div className="flex justify-center items-center h-screen">
-        Загрузка...
+      <div className="flex h-screen items-center justify-center text-slate-500">
+        {copy.loading}
       </div>
     );
   }
@@ -26,3 +29,4 @@ const ProtectedRoute = ({ children }) => {
 };
 
 export default ProtectedRoute;
+
