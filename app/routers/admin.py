@@ -1,12 +1,15 @@
 ﻿from pathlib import Path
 import tempfile
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.security import get_password_hash
 from app.db.database import get_db
-from app.db.models import User
-from app.dependencies import get_current_user
+from app.db.models import RoleEnum, User
+from app.dependencies import require_admin, require_super_admin
+from app.schemas.user import UserAdminCreate, UserAdminListResponse, UserAdminUpdate
 from scripts.enrich_official_institutions import enrich_institutions_from_websites
 from scripts.import_json import import_university_from_json
 from scripts.sync_official_institutions import sync_official_sources
@@ -20,11 +23,8 @@ async def sync_official_data(
     enrichment_limit: int | None = Query(None, ge=1, le=500),
     force_enrichment: bool = Query(False),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    _: User = Depends(require_admin),
 ):
-    if current_user.role != 'admin':
-        return {'error': 'Доступ запрещен'}
-
     sync_report = await sync_official_sources(db)
     if not include_enrichment:
         return {'sync': sync_report}
@@ -45,11 +45,8 @@ async def enrich_official_data(
     limit: int | None = Query(None, ge=1, le=500),
     force: bool = Query(False),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    _: User = Depends(require_admin),
 ):
-    if current_user.role != 'admin':
-        return {'error': 'Доступ запрещен'}
-
     return await enrich_institutions_from_websites(db, limit=limit, force=force)
 
 
@@ -57,11 +54,8 @@ async def enrich_official_data(
 async def upload_university_json(
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    _: User = Depends(require_admin),
 ):
-    if current_user.role != 'admin':
-        return {'error': 'Доступ запрещен'}
-
     with tempfile.NamedTemporaryFile(delete=False, suffix='.json') as tmp:
         content = await file.read()
         tmp.write(content)
@@ -73,4 +67,83 @@ async def upload_university_json(
     except Exception as exc:
         return {'status': 'error', 'message': str(exc)}
     finally:
-        tmp_path.unlink()
+        tmp_path.unlink(missing_ok=True)
+
+
+@router.get('/users', response_model=list[UserAdminListResponse])
+async def list_users(
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_super_admin),
+):
+    result = await db.execute(select(User).order_by(User.email.asc()))
+    users = list(result.scalars().all())
+    role_rank = {
+        RoleEnum.SUPER_ADMIN: 0,
+        RoleEnum.ADMIN: 1,
+        RoleEnum.USER: 2,
+    }
+    users.sort(key=lambda item: (role_rank.get(item.role, 99), item.email.lower()))
+    return users
+
+
+@router.post('/users', response_model=UserAdminListResponse, status_code=status.HTTP_201_CREATED)
+async def create_user(
+    payload: UserAdminCreate,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_super_admin),
+):
+    existing = await db.execute(select(User).where(User.email == payload.email.lower()))
+    if existing.scalar_one_or_none():
+        raise HTTPException(status_code=400, detail='Пользователь с таким email уже существует')
+
+    user = User(
+        email=payload.email.lower(),
+        full_name=payload.full_name,
+        password_hash=get_password_hash(payload.password),
+        role=RoleEnum(payload.role),
+    )
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    return user
+
+
+@router.patch('/users/{user_id}', response_model=UserAdminListResponse)
+async def update_user(
+    user_id: int,
+    payload: UserAdminUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_super_admin),
+):
+    user = await db.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail='Пользователь не найден')
+
+    updates = payload.model_dump(exclude_unset=True)
+
+    if 'email' in updates and updates['email']:
+        normalized_email = updates['email'].lower()
+        existing = await db.execute(select(User).where(User.email == normalized_email, User.id != user.id))
+        if existing.scalar_one_or_none():
+            raise HTTPException(status_code=400, detail='Пользователь с таким email уже существует')
+        user.email = normalized_email
+
+    if 'full_name' in updates:
+        user.full_name = updates['full_name']
+
+    if updates.get('password'):
+        user.password_hash = get_password_hash(updates['password'])
+
+    if updates.get('role'):
+        new_role = RoleEnum(updates['role'])
+        if user.role == RoleEnum.SUPER_ADMIN and new_role != RoleEnum.SUPER_ADMIN:
+            total_super_admins = await db.scalar(select(func.count(User.id)).where(User.role == RoleEnum.SUPER_ADMIN)) or 0
+            if total_super_admins <= 1:
+                raise HTTPException(status_code=400, detail='Нельзя понизить последнего супер администратора')
+            if current_user.id == user.id:
+                raise HTTPException(status_code=400, detail='Нельзя снять с себя роль супер администратора через этот экран')
+        user.role = new_role
+
+    await db.commit()
+    await db.refresh(user)
+    return user

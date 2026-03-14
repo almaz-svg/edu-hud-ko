@@ -1,5 +1,4 @@
-﻿# app/main.py
-import asyncio
+﻿import asyncio
 import os
 import sys
 
@@ -14,6 +13,7 @@ if sys.platform == 'win32':
 from app.db.database import AsyncSessionLocal
 from app.routers import admin, ai, auth, career, catalog, files, gamification, resume_validator, skill_tree, universities
 from app.routers.favorites import router as favorites_router
+from app.services.admin_bootstrap_service import bootstrap_super_admin
 from scripts.enrich_official_institutions import enrich_institutions_from_websites
 from scripts.sync_official_institutions import sync_official_sources
 
@@ -82,8 +82,16 @@ async def _refresh_loop() -> None:
 
 
 @app.on_event('startup')
-async def startup_refresh() -> None:
+async def startup_tasks() -> None:
     global refresh_task
+
+    try:
+        async with AsyncSessionLocal() as db:
+            bootstrap_report = await bootstrap_super_admin(db)
+            print(f'SUPER ADMIN BOOTSTRAP: {bootstrap_report}')
+    except Exception as exc:
+        print(f'SUPER ADMIN BOOTSTRAP ERROR: {exc}')
+
     auto_sync_enabled = os.getenv('AUTO_SYNC_ENABLED', 'false').lower() == 'true'
     auto_enrich_enabled = os.getenv('AUTO_ENRICH_ENABLED', 'false').lower() == 'true'
     if auto_sync_enabled or auto_enrich_enabled:
@@ -110,6 +118,7 @@ async def root():
             'Favorites system',
             'Official registry sync',
             'Official website enrichment',
+            'Environment-driven super admin bootstrap',
         ],
         'docs': '/docs',
     }

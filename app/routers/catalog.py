@@ -62,6 +62,32 @@ class CatalogResponse(BaseModel):
     filters_applied: dict
 
 
+class MapInstitution(BaseModel):
+    id: int
+    name_ru: str
+    name_kz: Optional[str] = None
+    name_en: Optional[str] = None
+    city: str
+    institution_kind: str = 'university'
+    rating: float
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    last_synced_at: Optional[str] = None
+    last_enriched_at: Optional[str] = None
+
+
+class MapCitySummary(BaseModel):
+    city: str
+    institutions_count: int
+    universities_count: int
+    colleges_count: int
+
+
+class MapResponse(BaseModel):
+    institutions: List[MapInstitution]
+    cities: List[MapCitySummary]
+
+
 def get_history_json(university: University) -> dict:
     return dict(university.history_json or {})
 
@@ -269,6 +295,52 @@ async def get_available_cities(db: AsyncSession = Depends(get_db)):
     )
     cities = [{'name': row[0], 'count': row[1]} for row in result.all()]
     return {'cities': cities}
+
+
+@router.get('/map', response_model=MapResponse)
+async def get_catalog_map(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(University).order_by(University.city.asc(), University.name_ru.asc()))
+    universities = result.scalars().all()
+
+    institutions: list[MapInstitution] = []
+    city_buckets: dict[str, dict[str, int | str]] = {}
+
+    for university in universities:
+        institution_kind = resolve_institution_kind(university)
+        city_name = university.city or 'Unknown'
+        bucket = city_buckets.setdefault(
+            city_name,
+            {
+                'city': city_name,
+                'institutions_count': 0,
+                'universities_count': 0,
+                'colleges_count': 0,
+            },
+        )
+        bucket['institutions_count'] += 1
+        if institution_kind == 'college':
+            bucket['colleges_count'] += 1
+        else:
+            bucket['universities_count'] += 1
+
+        institutions.append(
+            MapInstitution(
+                id=university.id,
+                name_ru=university.name_ru,
+                name_kz=university.name_kz,
+                name_en=university.name_en,
+                city=city_name,
+                institution_kind=institution_kind,
+                rating=university.rating or 0,
+                latitude=university.latitude,
+                longitude=university.longitude,
+                last_synced_at=resolve_last_synced_at(university),
+                last_enriched_at=resolve_last_enriched_at(university),
+            )
+        )
+
+    cities = [MapCitySummary(**bucket) for bucket in sorted(city_buckets.values(), key=lambda item: item['institutions_count'], reverse=True)]
+    return MapResponse(institutions=institutions, cities=cities)
 
 
 @router.get('/stats')

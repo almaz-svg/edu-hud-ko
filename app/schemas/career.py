@@ -18,6 +18,7 @@ class TestStartRequest(BaseModel):
     difficulty: str = Field(..., pattern='^(easy|medium|hard)$')
     questions_count: int = Field(..., ge=5, le=20)
     profile: Optional[CareerProfileInput] = None
+    language: str = Field('ru', pattern='^(ru|kz|en)$')
 
 
 class TestSessionResponse(BaseModel):

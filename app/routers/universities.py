@@ -30,7 +30,7 @@ from app.schemas.university import (
     AdmissionResponse,
     UniversityStatsResponse
 )
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, has_admin_role
 
 router = APIRouter(prefix="/universities", tags=["Universities"])
 
@@ -244,7 +244,7 @@ async def create_university(
         current_user: User = Depends(get_current_user)
 ):
     """Создать новый университет (только для админов)"""
-    if current_user.role != "admin":
+    if not has_admin_role(current_user):
         raise HTTPException(status_code=403, detail="Недостаточно прав")
 
     new_university = University(**university_data.model_dump())
@@ -263,7 +263,7 @@ async def update_university(
         current_user: User = Depends(get_current_user)
 ):
     """Обновить университет (только для админов)"""
-    if current_user.role != "admin":
+    if not has_admin_role(current_user):
         raise HTTPException(status_code=403, detail="Недостаточно прав")
 
     stmt = select(University).where(University.id == university_id)
@@ -289,7 +289,7 @@ async def delete_university(
         current_user: User = Depends(get_current_user)
 ):
     """Удалить университет (только для админов)"""
-    if current_user.role != "admin":
+    if not has_admin_role(current_user):
         raise HTTPException(status_code=403, detail="Недостаточно прав")
 
     stmt = select(University).where(University.id == university_id)
@@ -315,7 +315,7 @@ async def add_program(
         current_user: User = Depends(get_current_user)
 ):
     """Добавить программу к университету"""
-    if current_user.role != "admin":
+    if not has_admin_role(current_user):
         raise HTTPException(status_code=403, detail="Недостаточно прав")
 
     await _ensure_university_exists(university_id, db)
@@ -387,7 +387,7 @@ async def add_faculty(
         current_user: User = Depends(get_current_user)
 ):
     """Добавить факультет"""
-    if current_user.role != "admin":
+    if not has_admin_role(current_user):
         raise HTTPException(status_code=403, detail="Недостаточно прав")
 
     await _ensure_university_exists(university_id, db)
@@ -412,7 +412,7 @@ async def add_grant(
         current_user: User = Depends(get_current_user)
 ):
     """Добавить грант"""
-    if current_user.role != "admin":
+    if not has_admin_role(current_user):
         raise HTTPException(status_code=403, detail="Недостаточно прав")
 
     await _ensure_university_exists(university_id, db)
@@ -450,7 +450,7 @@ async def add_dormitory(
         current_user: User = Depends(get_current_user)
 ):
     """Добавить общежитие"""
-    if current_user.role != "admin":
+    if not has_admin_role(current_user):
         raise HTTPException(status_code=403, detail="Недостаточно прав")
 
     await _ensure_university_exists(university_id, db)
@@ -475,7 +475,7 @@ async def add_admission_info(
         current_user: User = Depends(get_current_user)
 ):
     """Добавить информацию о поступлении"""
-    if current_user.role != "admin":
+    if not has_admin_role(current_user):
         raise HTTPException(status_code=403, detail="Недостаточно прав")
 
     await _ensure_university_exists(university_id, db)

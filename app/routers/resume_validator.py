@@ -1,26 +1,20 @@
-﻿# app/routers/resume_validator.py
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+﻿import io
+import textwrap
 from typing import Optional
 
-from app.db.database import get_db
-from app.db.models import CareerTestAnswer, CareerTestSession, User
-from app.dependencies import get_current_user, get_current_user_optional
-from app.schemas.resume_validator import (
-    FinalVerdict,
-    InterviewAnswerRequest,
-    InterviewAnswerResponse,
-    ResumeUploadResponse,
-    StartInterviewRequest,
-)
-from app.services.resume_validator_service import ResumeValidatorService
-
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from reportlab.lib.pagesizes import A4  # type: ignore
 from reportlab.pdfgen import canvas  # type: ignore
-import io
-import textwrap
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.language import normalize_language, pick_text
+from app.db.database import get_db
+from app.db.models import CareerTestAnswer, CareerTestSession, User
+from app.dependencies import get_current_user, get_current_user_optional
+from app.schemas.resume_validator import FinalVerdict, InterviewAnswerRequest, InterviewAnswerResponse, ResumeUploadResponse, StartInterviewRequest
+from app.services.resume_validator_service import ResumeValidatorService
 
 router = APIRouter(prefix='/resume-validator', tags=['Resume Validator'])
 
@@ -34,6 +28,7 @@ async def start_validation_interview(
     if not request.resume_text:
         raise HTTPException(400, 'Текст резюме обязателен')
 
+    language = normalize_language(request.language)
     result = await ResumeValidatorService.start_interview(
         resume_text=request.resume_text,
         target_profession=request.target_profession,
@@ -42,6 +37,7 @@ async def start_validation_interview(
         db=db,
         candidate_context=request.candidate_context,
         priority_skills=request.priority_skills,
+        language=language,
     )
 
     return {
@@ -64,6 +60,7 @@ async def submit_interview_answer(
     if not session or session.is_completed:
         raise HTTPException(404, 'Сессия не найдена или завершена')
 
+    session_language = normalize_language((session.result_json or {}).get('language'))
     questions = session.result_json.get('questions', [])
     current_q = next((question for question in questions if question['id'] == request.question_id), None)
     if not current_q:
@@ -75,16 +72,10 @@ async def submit_interview_answer(
         expected_keywords=current_q.get('expected_keywords', []),
         time_taken=request.time_taken_seconds,
         time_limit=current_q['time_limit'],
+        language=session_language,
     )
 
-    db.add(
-        CareerTestAnswer(
-            session_id=session.id,
-            question_number=session.current_step,
-            question_text=current_q['text'],
-            answer_text=request.answer_text,
-        )
-    )
+    db.add(CareerTestAnswer(session_id=session.id, question_number=session.current_step, question_text=current_q['text'], answer_text=request.answer_text))
 
     session_data = dict(session.result_json) if session.result_json else {}
     session_data.setdefault('interview_results', []).append({
@@ -107,6 +98,7 @@ async def submit_interview_answer(
             parsed_resume=session.result_json['parsed_resume'],
             interview_results=session.result_json['interview_results'],
             db=db,
+            language=session_language,
         )
 
         session_data = dict(session.result_json)
@@ -124,7 +116,6 @@ async def submit_interview_answer(
 
     await db.commit()
     next_q = questions[session.current_step - 1]
-
     return {
         'is_correct': evaluation['is_correct'],
         'confidence_score': evaluation['score'],
@@ -171,7 +162,7 @@ async def get_final_verdict(
         'unverified_skills': [gap['skill'] for gap in verdict.get('gaps', [])],
         'roadmap': verdict.get('roadmap', []),
         'recommended_courses': verdict.get('recommended_courses', []),
-        'estimated_time_to_ready': verdict.get('time_to_ready', 'Не определено'),
+        'estimated_time_to_ready': verdict.get('time_to_ready', 'Not defined'),
         'overall_assessment': verdict.get('overall_feedback', ''),
     }
 
@@ -181,12 +172,7 @@ async def get_user_validation_history(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    stmt = (
-        select(CareerTestSession)
-        .where(CareerTestSession.user_id == current_user.id)
-        .where(CareerTestSession.is_completed == True)
-        .order_by(CareerTestSession.created_at.desc())
-    )
+    stmt = select(CareerTestSession).where(CareerTestSession.user_id == current_user.id).where(CareerTestSession.is_completed == True).order_by(CareerTestSession.created_at.desc())
     result = await db.execute(stmt)
     sessions = result.scalars().all()
 
@@ -197,8 +183,8 @@ async def get_user_validation_history(
             'session_id': session.id,
             'date': session.created_at.isoformat() if session.created_at else None,
             'created_at': session.created_at.isoformat() if session.created_at else None,
-            'profession': session.result_json.get('target_profession', 'Неизвестно'),
-            'target_profession': session.result_json.get('target_profession', 'Неизвестно'),
+            'profession': session.result_json.get('target_profession', 'Unknown'),
+            'target_profession': session.result_json.get('target_profession', 'Unknown'),
             'readiness_score': verdict.get('readiness_score', 0),
             'difficulty': session.difficulty,
             'verified_skills': verdict.get('verified_skills', []),
@@ -220,22 +206,29 @@ async def export_results_pdf(
     if not verdict:
         raise HTTPException(400, 'Вердикт еще не сформирован')
 
+    language = normalize_language((session.result_json or {}).get('language'))
+    title = pick_text(language, 'Отчет Career Validator', 'Career Validator есебі', 'Career Validator Report')
+    role_label = pick_text(language, 'Целевая роль', 'Мақсатты рөл', 'Target role')
+    score_label = pick_text(language, 'Оценка готовности', 'Дайындық бағасы', 'Readiness score')
+    overall_label = pick_text(language, 'Общая оценка', 'Жалпы бағалау', 'Overall assessment')
+    verified_label = pick_text(language, 'Подтвержденные навыки', 'Расталған дағдылар', 'Verified skills')
+
     buffer = io.BytesIO()
     pdf = canvas.Canvas(buffer, pagesize=A4)
     width, height = A4
     pdf.setFont('Helvetica-Bold', 20)
-    pdf.drawString(50, height - 50, f'Career Validator Report #{session_id}')
+    pdf.drawString(50, height - 50, f'{title} #{session_id}')
 
     pdf.setFont('Helvetica', 12)
     y = height - 100
     lines = [
-        f"Target Profession: {session.result_json.get('target_profession', 'Unknown')}",
-        f"Readiness Score: {verdict.get('readiness_score', 0)}%",
-        'Overall Assessment:',
+        f"{role_label}: {session.result_json.get('target_profession', 'Unknown')}",
+        f"{score_label}: {verdict.get('readiness_score', 0)}%",
+        f'{overall_label}:',
     ]
     lines.extend(textwrap.wrap(verdict.get('overall_feedback', 'No feedback'), width=80))
     lines.append('')
-    lines.append('Verified Skills:')
+    lines.append(f'{verified_label}:')
     for skill in verdict.get('verified_skills', []):
         lines.append(f"- {skill.get('name', 'Skill')} ({skill.get('level', 'Unknown')})")
 
@@ -249,8 +242,4 @@ async def export_results_pdf(
 
     pdf.save()
     buffer.seek(0)
-    return Response(
-        content=buffer.getvalue(),
-        media_type='application/pdf',
-        headers={'Content-Disposition': f'attachment; filename=career-validator-{session_id}.pdf'},
-    )
+    return Response(content=buffer.getvalue(), media_type='application/pdf', headers={'Content-Disposition': f'attachment; filename=career-validator-{session_id}.pdf'})

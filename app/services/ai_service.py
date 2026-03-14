@@ -1,19 +1,19 @@
-# app/services/ai_service.py
-import json
-import asyncio
-from typing import List, Dict, Any, Optional
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, or_
-from openai import AsyncOpenAI
-import chromadb
-from chromadb.config import Settings
+﻿import json
+from typing import Any, Dict, List
+
 import aiohttp
+import chromadb
+from chromadb.config import Settings as ChromaSettings
+from openai import AsyncOpenAI
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.db.models import University, Program, Grant, Dormitory, Partnership
+from app.core.language import language_instruction, normalize_language, pick_text
+from app.db.models import Dormitory, Grant, Program, University
 
-CHROMA_PATH = "./chroma_db"
-EMBEDDING_MODEL = "text-embedding-3-small"
+CHROMA_PATH = './chroma_db'
+EMBEDDING_MODEL = 'text-embedding-3-small'
 
 
 class AIComponents:
@@ -30,443 +30,433 @@ class AIComponents:
     @classmethod
     def get_collection(cls):
         if cls._chroma_client is None:
-            cls._chroma_client = chromadb.PersistentClient(path=CHROMA_PATH)
+            cls._chroma_client = chromadb.PersistentClient(path=CHROMA_PATH, settings=ChromaSettings())
             cls._collection = cls._chroma_client.get_or_create_collection(
-                name="university_data",
-                metadata={"hnsw:space": "cosine"}
+                name='university_data',
+                metadata={'hnsw:space': 'cosine'},
             )
         return cls._collection
 
 
 class AIService:
-
     @staticmethod
     async def _web_search(query: str) -> str:
-        """Поиск информации в интернете через API"""
         try:
-            # Используем DuckDuckGo или другой бесплатный поисковик
             async with aiohttp.ClientSession() as session:
-                # Пример с использованием SerpAPI (нужен API ключ) или альтернатива
-                url = f"https://html.duckduckgo.com/html/?q={query}+казахстан+университет"
+                url = f'https://html.duckduckgo.com/html/?q={query}+kazakhstan+university'
                 async with session.get(url, timeout=5) as response:
                     if response.status == 200:
-                        text = await response.text()
-                        # Простое извлечение первых 500 символов
-                        return text[:500]
-        except Exception as e:
-            print(f"Web search error: {e}")
-        return ""
+                        return (await response.text())[:500]
+        except Exception as exc:
+            print(f'Web search error: {exc}')
+        return ''
 
     @staticmethod
     def _clean_json_response(text: str) -> Dict:
         text = text.strip()
-        if text.startswith("```"):
-            text = text.split("\n", 1)[-1].rsplit("\n", 1)[0]
+        if text.startswith('```'):
+            text = text.split('\n', 1)[-1].rsplit('\n', 1)[0]
         try:
             return json.loads(text)
         except json.JSONDecodeError:
-            return {"error": "Failed to parse JSON", "raw": text}
+            return {'error': 'Failed to parse JSON', 'raw': text}
 
     @staticmethod
     async def _get_embedding(text: str) -> List[float]:
         client = AIComponents.get_openai()
-        text = text.replace("\n", " ")
-        response = await client.embeddings.create(input=[text], model=EMBEDDING_MODEL)
+        response = await client.embeddings.create(input=[text.replace('\n', ' ')], model=EMBEDDING_MODEL)
         return response.data[0].embedding
 
     @staticmethod
     async def _get_embeddings_batch(texts: List[str]) -> List[List[float]]:
         client = AIComponents.get_openai()
-        clean_texts = [t.replace("\n", " ") for t in texts]
-        response = await client.embeddings.create(input=clean_texts, model=EMBEDDING_MODEL)
+        response = await client.embeddings.create(input=[text.replace('\n', ' ') for text in texts], model=EMBEDDING_MODEL)
         return [item.embedding for item in response.data]
 
     @staticmethod
     async def sync_database_to_vector_db(db: AsyncSession):
-        """Синхронизация БД с векторной базой"""
         collection = AIComponents.get_collection()
 
-        # Загружаем все данные
         unis = (await db.execute(select(University))).scalars().all()
         progs = (await db.execute(select(Program))).scalars().all()
         grants = (await db.execute(select(Grant))).scalars().all()
         dorms = (await db.execute(select(Dormitory))).scalars().all()
 
-        ids = []
-        documents = []
-        metadatas = []
+        ids: list[str] = []
+        documents: list[str] = []
+        metadatas: list[dict[str, Any]] = []
 
-        # Университеты
         for uni in unis:
             text = (
-                f"Университет: {uni.name_ru}. "
-                f"Город: {uni.city}. "
-                f"Рейтинг: {uni.rating}/10. "
-                f"Тип: {uni.type}. "
-                f"Основан: {uni.founded_year}. "
-                f"Студентов: {uni.total_students}. "
-                f"Описание: {uni.description or ''}. "
-                f"Миссия: {uni.mission or ''}. "
-                f"Общежитие: {'Есть' if uni.has_dormitory else 'Нет'}. "
-                f"Трудоустройство: {uni.employment_rate}%. "
-                f"Адрес: {uni.address or ''}. "
-                f"Сайт: {uni.website or ''}"
+                f'University: {uni.name_ru}. '
+                f'City: {uni.city}. '
+                f'Rating: {uni.rating}/10. '
+                f'Type: {uni.type}. '
+                f'Founded: {uni.founded_year}. '
+                f'Students: {uni.total_students}. '
+                f'Description: {uni.description or ""}. '
+                f'Mission: {uni.mission or ""}. '
+                f'Dormitory: {"Yes" if uni.has_dormitory else "No"}. '
+                f'Employment: {uni.employment_rate}%. '
+                f'Address: {uni.address or ""}. '
+                f'Website: {uni.website or ""}'
             )
-            ids.append(f"uni_{uni.id}")
+            ids.append(f'uni_{uni.id}')
             documents.append(text)
-            metadatas.append({
-                "type": "university",
-                "db_id": uni.id,
-                "city": uni.city,
-                "name": uni.name_ru
-            })
+            metadatas.append({'type': 'university', 'db_id': uni.id, 'city': uni.city, 'name': uni.name_ru})
 
-        # Программы
         for prog in progs:
             text = (
-                f"Программа: {prog.name_ru}. "
-                f"Степень: {prog.degree}. "
-                f"Цена: {prog.price} KZT в год. "
-                f"Длительность: {prog.duration} лет. "
-                f"Язык обучения: {prog.language or 'казахский/русский'}. "
-                f"Минимальный балл: {prog.min_score}. "
-                f"Код: {prog.code or ''}. "
-                f"Описание: {prog.description or ''}"
+                f'Program: {prog.name_ru}. '
+                f'Degree: {prog.degree}. '
+                f'Price: {prog.price} KZT per year. '
+                f'Duration: {prog.duration} years. '
+                f'Language: {prog.language or "kazakh/russian"}. '
+                f'Min score: {prog.min_score}. '
+                f'Code: {prog.code or ""}. '
+                f'Description: {prog.description or ""}'
             )
-            ids.append(f"prog_{prog.id}")
+            ids.append(f'prog_{prog.id}')
             documents.append(text)
-            metadatas.append({
-                "type": "program",
-                "db_id": prog.id,
-                "uni_id": prog.university_id,
-                "degree": prog.degree
-            })
+            metadatas.append({'type': 'program', 'db_id': prog.id, 'uni_id': prog.university_id, 'degree': str(prog.degree)})
 
-        # Гранты
         for grant in grants:
             text = (
-                f"Грант: {grant.name}. "
-                f"Тип: {grant.type}. "
-                f"Описание: {grant.description or ''}. "
-                f"Для абитуриентов: {'Да' if grant.available_for_applicants else 'Нет'}. "
-                f"Минимальный балл: {grant.min_score_for_grant or 'не указан'}"
+                f'Grant: {grant.name}. '
+                f'Type: {grant.type}. '
+                f'Description: {grant.description or ""}. '
+                f'Available for applicants: {"Yes" if grant.available_for_applicants else "No"}. '
+                f'Minimum score: {grant.min_score_for_grant or "not specified"}'
             )
-            ids.append(f"grant_{grant.id}")
+            ids.append(f'grant_{grant.id}')
             documents.append(text)
-            metadatas.append({
-                "type": "grant",
-                "db_id": grant.id,
-                "uni_id": grant.university_id
-            })
+            metadatas.append({'type': 'grant', 'db_id': grant.id, 'uni_id': grant.university_id})
 
-        # Общежития
         for dorm in dorms:
             text = (
-                f"Общежитие: {dorm.name}. "
-                f"Адрес: {dorm.address or ''}. "
-                f"Мест: {dorm.capacity}. "
-                f"Цена: {dorm.price_per_month} тенге/месяц. "
-                f"WiFi: {'Есть' if dorm.has_wifi else 'Нет'}. "
-                f"Описание: {dorm.description or ''}"
+                f'Dormitory: {dorm.name}. '
+                f'Address: {dorm.address or ""}. '
+                f'Capacity: {dorm.capacity}. '
+                f'Price: {dorm.price_per_month} KZT per month. '
+                f'WiFi: {"Yes" if dorm.has_wifi else "No"}. '
+                f'Description: {dorm.description or ""}'
             )
-            ids.append(f"dorm_{dorm.id}")
+            ids.append(f'dorm_{dorm.id}')
             documents.append(text)
-            metadatas.append({
-                "type": "dormitory",
-                "db_id": dorm.id,
-                "uni_id": dorm.university_id
-            })
+            metadatas.append({'type': 'dormitory', 'db_id': dorm.id, 'uni_id': dorm.university_id})
 
         if not documents:
-            return {"status": "empty", "message": "Нет данных для синхронизации"}
+            return {'status': 'empty', 'message': 'Нет данных для синхронизации'}
 
-        # Удаляем старую коллекцию
         try:
-            AIComponents._chroma_client.delete_collection("university_data")
+            AIComponents._chroma_client.delete_collection('university_data')
             AIComponents._collection = AIComponents._chroma_client.create_collection(
-                "university_data",
-                metadata={"hnsw:space": "cosine"}
+                'university_data',
+                metadata={'hnsw:space': 'cosine'},
             )
             collection = AIComponents._collection
-        except:
+        except Exception:
             pass
 
-        # Батчинг
         batch_size = 100
         total_processed = 0
-
-        for i in range(0, len(documents), batch_size):
-            batch_docs = documents[i: i + batch_size]
-            batch_ids = ids[i: i + batch_size]
-            batch_meta = metadatas[i: i + batch_size]
-
+        for index in range(0, len(documents), batch_size):
+            batch_docs = documents[index:index + batch_size]
+            batch_ids = ids[index:index + batch_size]
+            batch_meta = metadatas[index:index + batch_size]
             embeddings = await AIService._get_embeddings_batch(batch_docs)
-
-            collection.add(
-                ids=batch_ids,
-                embeddings=embeddings,
-                documents=batch_docs,
-                metadatas=batch_meta
-            )
+            collection.add(ids=batch_ids, embeddings=embeddings, documents=batch_docs, metadatas=batch_meta)
             total_processed += len(batch_docs)
 
         return {
-            "status": "success",
-            "count": total_processed,
-            "universities": len(unis),
-            "programs": len(progs),
-            "grants": len(grants),
-            "dormitories": len(dorms)
+            'status': 'success',
+            'count': total_processed,
+            'universities': len(unis),
+            'programs': len(progs),
+            'grants': len(grants),
+            'dormitories': len(dorms),
         }
 
     @staticmethod
-    async def chat_rag(question: str, db: AsyncSession):
-        """Чат с поддержкой RAG и веб-поиска"""
-        client = AIComponents.get_openai()
-        collection = AIComponents.get_collection()
+    def _source_label(meta: dict[str, Any], language: str) -> str:
+        if meta.get('type') == 'university':
+            return pick_text(language, f'Университет ID: {meta["db_id"]}', f'Оқу орны ID: {meta["db_id"]}', f'University ID: {meta["db_id"]}')
+        if meta.get('type') == 'program':
+            return pick_text(language, f'Программа ID: {meta["db_id"]}', f'Бағдарлама ID: {meta["db_id"]}', f'Program ID: {meta["db_id"]}')
+        return str(meta.get('db_id'))
 
-        # 1. Векторный поиск в БД
-        query_vec = await AIService._get_embedding(question)
-        results = collection.query(
-            query_embeddings=[query_vec],
-            n_results=5
+    @staticmethod
+    def _chat_fallback(question: str, context: str, language: str, used_web_search: bool, metadatas: list[dict[str, Any]]) -> dict[str, Any]:
+        language = normalize_language(language)
+        snippet = context[:500] if context else pick_text(
+            language,
+            'В базе пока не нашлось точного контекста по этому вопросу.',
+            'Дерекқордан бұл сұраққа дәл контекст табылмады.',
+            'No precise context was found in the database for this question.',
         )
+        answer = pick_text(
+            language,
+            f'Краткий ответ по запросу "{question}":\n{snippet}',
+            f'"{question}" сұрағы бойынша қысқа жауап:\n{snippet}',
+            f'Short answer for "{question}":\n{snippet}',
+        )
+        return {
+            'answer': answer,
+            'sources': [AIService._source_label(meta, language) for meta in metadatas[:3]],
+            'used_web_search': used_web_search,
+        }
 
-        context_from_db = "\n\n".join(results['documents'][0]) if results['documents'][0] else ""
+    @staticmethod
+    async def chat_rag(question: str, db: AsyncSession, language: str = 'ru'):
+        language = normalize_language(language)
+        collection = AIComponents.get_collection()
+        results = {'documents': [[]], 'metadatas': [[]]}
 
-        # 2. Если контекста мало, делаем веб-поиск
-        web_context = ""
+        if settings.OPENAI_API_KEY:
+            query_vec = await AIService._get_embedding(question)
+            results = collection.query(query_embeddings=[query_vec], n_results=5)
+
+        documents = results.get('documents') or [[]]
+        metadatas = results.get('metadatas') or [[]]
+        context_from_db = '\n\n'.join(documents[0]) if documents and documents[0] else ''
+
+        web_context = ''
         if len(context_from_db) < 200:
             web_context = await AIService._web_search(question)
             if web_context:
-                web_context = f"\n\nДополнительная информация из интернета:\n{web_context}"
+                web_context = f'\n\nWeb context:\n{web_context}'
 
-        # 3. Формируем промпт
         full_context = context_from_db + web_context
+        used_web_search = bool(web_context)
 
+        if not settings.OPENAI_API_KEY:
+            return AIService._chat_fallback(question, full_context, language, used_web_search, metadatas[0] if metadatas else [])
+
+        client = AIComponents.get_openai()
         system_msg = (
-            "Ты полезный ассистент University DataHub для университетов Казахстана. "
-            "Отвечай на вопросы на основе предоставленного контекста. "
-            "Если информации недостаточно, используй данные из интернета и укажи это. "
-            "Отвечай на русском языке, чётко и по делу."
+            'You are the University DataHub assistant for universities and colleges in Kazakhstan. '
+            'Answer only from the provided context. If you rely on extra web context, say so briefly. '
+            f'{language_instruction(language)} Be specific and concise.'
         )
-
-        user_msg = f"Контекст:\n{full_context}\n\nВопрос: {question}"
-
+        user_msg = f'Context:\n{full_context}\n\nQuestion: {question}'
         response = await client.chat.completions.create(
             model=settings.OPENAI_MODEL,
             messages=[
-                {"role": "system", "content": system_msg},
-                {"role": "user", "content": user_msg}
+                {'role': 'system', 'content': system_msg},
+                {'role': 'user', 'content': user_msg},
             ],
-            temperature=0.4
+            temperature=0.4,
         )
-
-        answer = response.choices[0].message.content
-
-        # Добавляем источники
-        sources = []
-        if results.get('metadatas'):
-            for meta in results['metadatas'][0][:3]:
-                if meta.get('type') == 'university':
-                    sources.append(f"Университет ID: {meta['db_id']}")
-                elif meta.get('type') == 'program':
-                    sources.append(f"Программа ID: {meta['db_id']}")
-
         return {
-            "answer": answer,
-            "sources": sources,
-            "used_web_search": bool(web_context)
+            'answer': response.choices[0].message.content,
+            'sources': [AIService._source_label(meta, language) for meta in (metadatas[0] if metadatas else [])[:3]],
+            'used_web_search': used_web_search,
         }
 
     @staticmethod
-    async def get_recommendations(user_prefs: dict, db: AsyncSession):
-        """Умные рекомендации с учётом всех параметров"""
-        client = AIComponents.get_openai()
+    def _recommendation_fallback(user_prefs: dict[str, Any], uni_details: list[dict[str, Any]], language: str) -> dict[str, Any]:
+        recommendations = []
+        for index, university in enumerate(uni_details[:3]):
+            reason = pick_text(
+                language,
+                f'Подходит по сочетанию города, стоимости и доступных программ. Интересы: {user_prefs.get("interests", "не указаны")}.',
+                f'Қала, оқу құны және қолжетімді бағдарламалар бойынша сәйкес келеді. Қызығушылықтар: {user_prefs.get("interests", "көрсетілмеген")}.',
+                f'Fits your city, tuition, and available programs. Interests: {user_prefs.get("interests", "not specified")}.',
+            )
+            recommendations.append({
+                'university_id': university['id'],
+                'match_score': max(70, 92 - index * 7),
+                'reason': reason,
+                'pros': [
+                    pick_text(language, 'Есть подходящие программы', 'Сәйкес бағдарламалар бар', 'Relevant programs are available'),
+                    pick_text(language, 'Можно использовать как основной вариант', 'Негізгі нұсқа ретінде қарастыруға болады', 'Can be treated as a primary option'),
+                ],
+                'cons': [
+                    pick_text(language, 'Нужно проверить детали программы вручную', 'Бағдарлама бөлшектерін қолмен тексеру керек', 'Program details still need manual verification'),
+                ],
+            })
+        return {'recommendations': recommendations}
 
-        # 1. Фильтруем университеты по базовым критериям
+    @staticmethod
+    async def get_recommendations(user_prefs: dict, db: AsyncSession):
+        language = normalize_language(user_prefs.get('language'))
         stmt = select(University)
 
-        if user_prefs.get("city"):
+        if user_prefs.get('city'):
             stmt = stmt.where(University.city.ilike(f"%{user_prefs['city']}%"))
-
-        if user_prefs.get("has_dormitory"):
+        if user_prefs.get('has_dormitory'):
             stmt = stmt.where(University.has_dormitory == True)
 
         stmt = stmt.order_by(University.rating.desc()).limit(15)
-
         candidates = (await db.execute(stmt)).scalars().all()
-
         if not candidates:
-            return {"recommendations": [], "message": "Не найдено университетов по заданным критериям"}
+            return {
+                'recommendations': [],
+                'message': pick_text(
+                    language,
+                    'Не найдено учреждений по заданным критериям',
+                    'Көрсетілген критерийлер бойынша мекемелер табылмады',
+                    'No institutions matched the selected criteria',
+                ),
+            }
 
-        # 2. Собираем детальную информацию
-        uni_details = []
+        uni_details: list[dict[str, Any]] = []
         for uni in candidates:
-            # Программы
             prog_query = select(Program).where(Program.university_id == uni.id)
-            if user_prefs.get("budget"):
-                prog_query = prog_query.where(Program.price <= user_prefs["budget"])
-
+            if user_prefs.get('budget'):
+                prog_query = prog_query.where(Program.price <= user_prefs['budget'])
             progs = (await db.execute(prog_query)).scalars().all()
-
-            # Гранты
-            grants_count = await db.scalar(
-                select(func.count(Grant.id)).where(Grant.university_id == uni.id)
-            )
-
+            grants_count = await db.scalar(select(func.count(Grant.id)).where(Grant.university_id == uni.id))
             uni_details.append({
-                "id": uni.id,
-                "name": uni.name_ru,
-                "city": uni.city,
-                "rating": uni.rating,
-                "type": uni.type,
-                "students": uni.total_students,
-                "programs_available": len(progs),
-                "avg_price": sum(p.price for p in progs if p.price) / len(progs) if progs else 0,
-                "min_price": min((p.price for p in progs if p.price), default=0),
-                "grants": grants_count,
-                "employment_rate": uni.employment_rate,
-                "has_dormitory": uni.has_dormitory,
-                "description": uni.description[:200] if uni.description else ""
+                'id': uni.id,
+                'name': uni.name_ru,
+                'city': uni.city,
+                'rating': uni.rating,
+                'type': str(uni.type),
+                'students': uni.total_students,
+                'programs_available': len(progs),
+                'avg_price': sum(p.price for p in progs if p.price) / len(progs) if progs else 0,
+                'min_price': min((p.price for p in progs if p.price), default=0),
+                'grants': grants_count,
+                'employment_rate': uni.employment_rate,
+                'has_dormitory': uni.has_dormitory,
+                'description': (uni.description or '')[:200],
             })
 
-        # 3. AI анализ
-        candidates_text = "\n\n".join([
-            f"ID {u['id']}: {u['name']}\n"
-            f"- Город: {u['city']}\n"
-            f"- Рейтинг: {u['rating']}/10\n"
-            f"- Доступных программ: {u['programs_available']}\n"
-            f"- Минимальная цена: {u['min_price']:,} ₸/год\n"
-            f"- Гранты: {u['grants']}\n"
-            f"- Трудоустройство: {u['employment_rate']}%\n"
-            f"- Общежитие: {'Есть' if u['has_dormitory'] else 'Нет'}"
-            for u in uni_details
+        if not settings.OPENAI_API_KEY:
+            return AIService._recommendation_fallback(user_prefs, uni_details, language)
+
+        client = AIComponents.get_openai()
+        candidates_text = '\n\n'.join([
+            f"ID {item['id']}: {item['name']}\n"
+            f"- City: {item['city']}\n"
+            f"- Rating: {item['rating']}/10\n"
+            f"- Programs: {item['programs_available']}\n"
+            f"- Minimum price: {item['min_price']} KZT/year\n"
+            f"- Grants: {item['grants']}\n"
+            f"- Employment: {item['employment_rate']}%\n"
+            f"- Dormitory: {'Yes' if item['has_dormitory'] else 'No'}"
+            for item in uni_details
         ])
-
         system_msg = (
-            "Ты эксперт по поступлению в университеты Казахстана. "
-            "Выбери топ-3 лучших варианта для студента. "
-            "Верни ответ СТРОГО в JSON формате:\n"
-            '{"recommendations": [{"university_id": 1, "match_score": 95, "reason": "...", "pros": ["..."], "cons": ["..."]}]}'
+            'You are an expert on admission to universities and colleges in Kazakhstan. '
+            'Choose the best 3 options for the student and return strict JSON. '
+            f'{language_instruction(language)} '
+            'Format: {"recommendations": [{"university_id": 1, "match_score": 95, "reason": "...", "pros": ["..."], "cons": ["..."]}]}'
         )
-
         user_msg = (
-            f"Профиль студента:\n"
-            f"- Баллы ЕНТ: {user_prefs.get('score', 'не указано')}\n"
-            f"- Бюджет: {user_prefs.get('budget', 'не указано')} ₸/год\n"
-            f"- Интересы: {user_prefs.get('interests', 'не указано')}\n"
-            f"- Город: {user_prefs.get('city', 'любой')}\n\n"
-            f"Доступные университеты:\n{candidates_text}"
+            f"Student profile:\n"
+            f"- ENT score: {user_prefs.get('score', 'not specified')}\n"
+            f"- Budget: {user_prefs.get('budget', 'not specified')} KZT/year\n"
+            f"- Interests: {user_prefs.get('interests', 'not specified')}\n"
+            f"- City: {user_prefs.get('city', 'any')}\n\n"
+            f"Available institutions:\n{candidates_text}"
         )
-
         response = await client.chat.completions.create(
             model=settings.OPENAI_MODEL,
-            messages=[
-                {"role": "system", "content": system_msg},
-                {"role": "user", "content": user_msg}
-            ],
+            messages=[{'role': 'system', 'content': system_msg}, {'role': 'user', 'content': user_msg}],
             temperature=0.3,
-            response_format={"type": "json_object"}
+            response_format={'type': 'json_object'},
         )
-
         return AIService._clean_json_response(response.choices[0].message.content)
 
     @staticmethod
-    async def compare_universities(uni_ids: List[int], db: AsyncSession):
-        """Детальное сравнение университетов"""
-        client = AIComponents.get_openai()
+    def _compare_fallback(comparison_data: list[dict[str, Any]], language: str) -> dict[str, Any]:
+        sorted_items = sorted(comparison_data, key=lambda item: (item.get('rating') or 0, item.get('programs') or 0), reverse=True)
+        if not sorted_items:
+            return {'comparison': pick_text(language, 'Нет данных для сравнения', 'Салыстыруға дерек жоқ', 'No data to compare'), 'data': comparison_data}
+        winner = sorted_items[0]
+        comparison = pick_text(
+            language,
+            f"Лидирует {winner['name']} за счет рейтинга, программ и общей насыщенности профиля.",
+            f"{winner['name']} рейтинг, бағдарламалар және жалпы профиль бойынша алда тұр.",
+            f"{winner['name']} leads on rating, breadth of programs, and overall profile depth.",
+        )
+        return {'comparison': comparison, 'data': comparison_data}
 
+    @staticmethod
+    async def compare_universities(uni_ids: List[int], db: AsyncSession, language: str = 'ru'):
+        language = normalize_language(language)
         stmt = select(University).where(University.id.in_(uni_ids))
         unis = (await db.execute(stmt)).scalars().all()
-
         if len(unis) != len(uni_ids):
-            return {"error": "Некоторые университеты не найдены"}
+            return {'error': pick_text(language, 'Некоторые учреждения не найдены', 'Кейбір мекемелер табылмады', 'Some institutions were not found')}
 
-        # Собираем полную информацию
         comparison_data = []
         for uni in unis:
-            progs_count = await db.scalar(
-                select(func.count(Program.id)).where(Program.university_id == uni.id)
-            )
-
-            avg_price = await db.scalar(
-                select(func.avg(Program.price)).where(
-                    Program.university_id == uni.id,
-                    Program.price.isnot(None)
-                )
-            ) or 0
-
-            grants_count = await db.scalar(
-                select(func.count(Grant.id)).where(Grant.university_id == uni.id)
-            )
-
+            progs_count = await db.scalar(select(func.count(Program.id)).where(Program.university_id == uni.id))
+            avg_price = await db.scalar(select(func.avg(Program.price)).where(Program.university_id == uni.id, Program.price.isnot(None))) or 0
+            grants_count = await db.scalar(select(func.count(Grant.id)).where(Grant.university_id == uni.id))
             comparison_data.append({
-                "id": uni.id,
-                "name": uni.name_ru,
-                "city": uni.city,
-                "type": uni.type,
-                "rating": uni.rating,
-                "founded": uni.founded_year,
-                "students": uni.total_students,
-                "teachers": uni.total_teachers,
-                "programs": progs_count,
-                "avg_price": int(avg_price),
-                "grants": grants_count,
-                "employment": uni.employment_rate,
-                "dormitory": uni.has_dormitory,
-                "campus_area": uni.campus_area,
-                "description": uni.description
+                'id': uni.id,
+                'name': uni.name_ru,
+                'city': uni.city,
+                'type': str(uni.type),
+                'rating': uni.rating,
+                'founded': uni.founded_year,
+                'students': uni.total_students,
+                'teachers': uni.total_teachers,
+                'programs': progs_count,
+                'avg_price': int(avg_price),
+                'grants': grants_count,
+                'employment': uni.employment_rate,
+                'dormitory': uni.has_dormitory,
+                'campus_area': uni.campus_area,
+                'description': uni.description,
             })
 
-        data_text = "\n\n".join([
-            f"{d['name']}:\n"
-            f"- Рейтинг: {d['rating']}/10\n"
-            f"- Студентов: {d['students']}\n"
-            f"- Программ: {d['programs']}\n"
-            f"- Средняя цена: {d['avg_price']:,} ₸\n"
-            f"- Гранты: {d['grants']}\n"
-            f"- Трудоустройство: {d['employment']}%\n"
-            f"- Общежитие: {'Есть' if d['dormitory'] else 'Нет'}"
-            for d in comparison_data
-        ])
+        if not settings.OPENAI_API_KEY:
+            return AIService._compare_fallback(comparison_data, language)
 
+        client = AIComponents.get_openai()
+        data_text = '\n\n'.join([
+            f"{item['name']}:\n"
+            f"- Rating: {item['rating']}/10\n"
+            f"- Students: {item['students']}\n"
+            f"- Programs: {item['programs']}\n"
+            f"- Average price: {item['avg_price']} KZT\n"
+            f"- Grants: {item['grants']}\n"
+            f"- Employment: {item['employment']}%\n"
+            f"- Dormitory: {'Yes' if item['dormitory'] else 'No'}"
+            for item in comparison_data
+        ])
         response = await client.chat.completions.create(
             model=settings.OPENAI_MODEL,
             messages=[
                 {
-                    "role": "system",
-                    "content": "Сравни университеты по ключевым критериям. Выдели победителя в каждой категории."
+                    'role': 'system',
+                    'content': (
+                        'Compare the institutions across core criteria and clearly indicate strengths, trade-offs, and who wins by category. '
+                        f'{language_instruction(language)}'
+                    ),
                 },
-                {"role": "user", "content": data_text}
+                {'role': 'user', 'content': data_text},
             ],
-            temperature=0.3
+            temperature=0.3,
         )
-
-        return {
-            "comparison": response.choices[0].message.content,
-            "data": comparison_data
-        }
+        return {'comparison': response.choices[0].message.content, 'data': comparison_data}
 
     @staticmethod
     async def parse_unstructured_text(text: str):
-        """Парсинг неструктурированного текста"""
+        if not settings.OPENAI_API_KEY:
+            return {
+                'name': None,
+                'city': None,
+                'founded_year': None,
+                'description': text[:400],
+                'programs': [],
+                'contacts': None,
+            }
+
         client = AIComponents.get_openai()
-
         system_msg = (
-            "Извлеки структуру из текста в JSON формате с ключами: "
-            "name, city, founded_year, description, programs, contacts. "
-            "Если данных нет, ставь null."
+            'Extract structure from the text and return JSON with keys: '
+            'name, city, founded_year, description, programs, contacts. Use null when data is missing.'
         )
-
         response = await client.chat.completions.create(
             model=settings.OPENAI_MODEL,
-            messages=[
-                {"role": "system", "content": system_msg},
-                {"role": "user", "content": text[:4000]}
-            ],
+            messages=[{'role': 'system', 'content': system_msg}, {'role': 'user', 'content': text[:4000]}],
             temperature=0.0,
-            response_format={"type": "json_object"}
+            response_format={'type': 'json_object'},
         )
-
         return AIService._clean_json_response(response.choices[0].message.content)

@@ -9,16 +9,16 @@ from sqlalchemy.future import select
 
 from app.core.config import settings
 from app.db.database import get_db
-from app.db.models import User
+from app.db.models import RoleEnum, User
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
-oauth2_scheme_optional = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl='/auth/login')
+oauth2_scheme_optional = OAuth2PasswordBearer(tokenUrl='/auth/login', auto_error=False)
 
 
 async def _decode_user_by_token(token: str, db: AsyncSession) -> User | None:
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-        email: str | None = payload.get("sub")
+        email: str | None = payload.get('sub')
         if not email:
             return None
     except PyJWTError:
@@ -33,11 +33,10 @@ async def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: AsyncSession = Depends(get_db),
 ) -> User:
-    """Get the current authenticated user from JWT token."""
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Невалидный токен или истек срок действия",
-        headers={"WWW-Authenticate": "Bearer"},
+        detail='Невалидный токен или истек срок действия',
+        headers={'WWW-Authenticate': 'Bearer'},
     )
 
     user = await _decode_user_by_token(token, db)
@@ -54,3 +53,27 @@ async def get_current_user_optional(
     if not token:
         return None
     return await _decode_user_by_token(token, db)
+
+
+def has_admin_role(user: User | None) -> bool:
+    if not user or not getattr(user, 'role', None):
+        return False
+    return user.role in {RoleEnum.ADMIN, RoleEnum.SUPER_ADMIN, 'admin', 'super_admin'}
+
+
+def has_super_admin_role(user: User | None) -> bool:
+    if not user or not getattr(user, 'role', None):
+        return False
+    return user.role in {RoleEnum.SUPER_ADMIN, 'super_admin'}
+
+
+async def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    if not has_admin_role(current_user):
+        raise HTTPException(status_code=403, detail='Недостаточно прав')
+    return current_user
+
+
+async def require_super_admin(current_user: User = Depends(get_current_user)) -> User:
+    if not has_super_admin_role(current_user):
+        raise HTTPException(status_code=403, detail='Доступ только для супер администратора')
+    return current_user

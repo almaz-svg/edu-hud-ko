@@ -1,5 +1,5 @@
-"""
-API эндпоинты для Skill Tree системы
+﻿"""
+API СЌРЅРґРїРѕРёРЅС‚С‹ РґР»СЏ Skill Tree СЃРёСЃС‚РµРјС‹
 app/routers/skill_tree.py
 """
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 from app.db.database import get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, has_admin_role
 from app.db.models import User
 from app.db.models_skill import (
     Skill, 
@@ -29,7 +29,7 @@ from app.services.challenge_validator_service import ChallengeValidatorService
 
 router = APIRouter(prefix="/skills", tags=["Skill Tree"])
 
-# ============= НАВЫКИ (SKILLS) =============
+# ============= РќРђР’Р«РљР (SKILLS) =============
 
 @router.post("/", response_model=SkillResponse)
 async def create_skill(
@@ -37,16 +37,16 @@ async def create_skill(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Создать навык (админ/преподаватель)"""
-    if current_user.role not in ["admin", "teacher"]:
-        raise HTTPException(403, "Недостаточно прав")
+    """РЎРѕР·РґР°С‚СЊ РЅР°РІС‹Рє (Р°РґРјРёРЅ/РїСЂРµРїРѕРґР°РІР°С‚РµР»СЊ)"""
+    if current_user.role not in ["admin", "teacher", "super_admin"]:
+        raise HTTPException(403, "РќРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ РїСЂР°РІ")
     
     new_skill = Skill(**skill.model_dump())
     db.add(new_skill)
     await db.commit()
     await db.refresh(new_skill)
     
-    # Добавляем динамические поля
+    # Р”РѕР±Р°РІР»СЏРµРј РґРёРЅР°РјРёС‡РµСЃРєРёРµ РїРѕР»СЏ
     response = SkillResponse.model_validate(new_skill)
     response.materials_count = 0
     response.challenges_count = 0
@@ -63,14 +63,14 @@ async def get_skill_tree(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Получить дерево навыков для специальности
+    РџРѕР»СѓС‡РёС‚СЊ РґРµСЂРµРІРѕ РЅР°РІС‹РєРѕРІ РґР»СЏ СЃРїРµС†РёР°Р»СЊРЅРѕСЃС‚Рё
     
-    - specialty_id: ID специальности (если None, показывает все)
-    - include_global: включать ли Soft Skills
+    - specialty_id: ID СЃРїРµС†РёР°Р»СЊРЅРѕСЃС‚Рё (РµСЃР»Рё None, РїРѕРєР°Р·С‹РІР°РµС‚ РІСЃРµ)
+    - include_global: РІРєР»СЋС‡Р°С‚СЊ Р»Рё Soft Skills
     """
     
-    # Базовый запрос
-    stmt = select(Skill).where(Skill.parent_id.is_(None))  # Корневые узлы
+    # Р‘Р°Р·РѕРІС‹Р№ Р·Р°РїСЂРѕСЃ
+    stmt = select(Skill).where(Skill.parent_id.is_(None))  # РљРѕСЂРЅРµРІС‹Рµ СѓР·Р»С‹
     
     if specialty_id:
         if include_global:
@@ -90,10 +90,10 @@ async def get_skill_tree(
     result = await db.execute(stmt)
     root_skills = result.scalars().all()
     
-    # Получаем прогресс пользователя
+    # РџРѕР»СѓС‡Р°РµРј РїСЂРѕРіСЂРµСЃСЃ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ
     progress_map = await _get_user_progress_map(current_user.id, db)
     
-    # Строим дерево
+    # РЎС‚СЂРѕРёРј РґРµСЂРµРІРѕ
     tree = []
     for skill in root_skills:
         node = await _build_tree_node(skill, progress_map, db)
@@ -107,12 +107,12 @@ async def get_skill(
     skill_id: int,
     db: AsyncSession = Depends(get_db)
 ):
-    """Получить детальную информацию о навыке"""
+    """РџРѕР»СѓС‡РёС‚СЊ РґРµС‚Р°Р»СЊРЅСѓСЋ РёРЅС„РѕСЂРјР°С†РёСЋ Рѕ РЅР°РІС‹РєРµ"""
     skill = await db.get(Skill, skill_id)
     if not skill:
-        raise HTTPException(404, "Навык не найден")
+        raise HTTPException(404, "РќР°РІС‹Рє РЅРµ РЅР°Р№РґРµРЅ")
     
-    # Считаем метрики
+    # РЎС‡РёС‚Р°РµРј РјРµС‚СЂРёРєРё
     materials_count = await db.scalar(
         select(func.count(SkillMaterial.id)).where(
             SkillMaterial.skill_id == skill_id
@@ -125,7 +125,7 @@ async def get_skill(
         )
     )
     
-    # Процент завершивших
+    # РџСЂРѕС†РµРЅС‚ Р·Р°РІРµСЂС€РёРІС€РёС…
     total_users = await db.scalar(
         select(func.count(UserSkillProgress.id)).where(
             UserSkillProgress.skill_id == skill_id
@@ -158,13 +158,13 @@ async def update_skill(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Обновить навык"""
-    if current_user.role not in ["admin", "teacher"]:
-        raise HTTPException(403, "Недостаточно прав")
+    """РћР±РЅРѕРІРёС‚СЊ РЅР°РІС‹Рє"""
+    if current_user.role not in ["admin", "teacher", "super_admin"]:
+        raise HTTPException(403, "РќРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ РїСЂР°РІ")
     
     skill = await db.get(Skill, skill_id)
     if not skill:
-        raise HTTPException(404, "Навык не найден")
+        raise HTTPException(404, "РќР°РІС‹Рє РЅРµ РЅР°Р№РґРµРЅ")
     
     for key, value in skill_update.model_dump(exclude_unset=True).items():
         setattr(skill, key, value)
@@ -175,7 +175,7 @@ async def update_skill(
     return SkillResponse.model_validate(skill)
 
 
-# ============= МАТЕРИАЛЫ (MATERIALS) =============
+# ============= РњРђРўР•Р РРђР›Р« (MATERIALS) =============
 
 @router.get("/{skill_id}/materials", response_model=List[MaterialResponse])
 async def get_skill_materials(
@@ -186,10 +186,10 @@ async def get_skill_materials(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Получить материалы навыка
+    РџРѕР»СѓС‡РёС‚СЊ РјР°С‚РµСЂРёР°Р»С‹ РЅР°РІС‹РєР°
     
-    - Официальные (от админов/преподавателей) всегда сверху
-    - Студенческие (wiki) отсортированы по рейтингу
+    - РћС„РёС†РёР°Р»СЊРЅС‹Рµ (РѕС‚ Р°РґРјРёРЅРѕРІ/РїСЂРµРїРѕРґР°РІР°С‚РµР»РµР№) РІСЃРµРіРґР° СЃРІРµСЂС…Сѓ
+    - РЎС‚СѓРґРµРЅС‡РµСЃРєРёРµ (wiki) РѕС‚СЃРѕСЂС‚РёСЂРѕРІР°РЅС‹ РїРѕ СЂРµР№С‚РёРЅРіСѓ
     """
     
     stmt = select(SkillMaterial).where(SkillMaterial.skill_id == skill_id)
@@ -197,11 +197,11 @@ async def get_skill_materials(
     if status:
         stmt = stmt.where(SkillMaterial.status == status)
     else:
-        # Показываем только одобренные, кроме админов
-        if current_user.role not in ["admin", "teacher"]:
+        # РџРѕРєР°Р·С‹РІР°РµРј С‚РѕР»СЊРєРѕ РѕРґРѕР±СЂРµРЅРЅС‹Рµ, РєСЂРѕРјРµ Р°РґРјРёРЅРѕРІ
+        if current_user.role not in ["admin", "teacher", "super_admin"]:
             stmt = stmt.where(SkillMaterial.status == "approved")
     
-    # Сортировка
+    # РЎРѕСЂС‚РёСЂРѕРІРєР°
     if sort_by == "rating":
         stmt = stmt.order_by(SkillMaterial.rating.desc())
     elif sort_by == "views":
@@ -212,7 +212,7 @@ async def get_skill_materials(
     result = await db.execute(stmt)
     materials = result.scalars().all()
     
-    # Получаем лайки пользователя
+    # РџРѕР»СѓС‡Р°РµРј Р»Р°Р№РєРё РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ
     user_likes = await db.execute(
         select(MaterialRating.material_id).where(
             and_(
@@ -223,7 +223,7 @@ async def get_skill_materials(
     )
     liked_ids = set(user_likes.scalars().all())
     
-    # Формируем ответ
+    # Р¤РѕСЂРјРёСЂСѓРµРј РѕС‚РІРµС‚
     response = []
     for m in materials:
         item = MaterialResponse.model_validate(m)
@@ -242,18 +242,18 @@ async def create_material(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Добавить материал (Краудсорсинг!)
+    Р”РѕР±Р°РІРёС‚СЊ РјР°С‚РµСЂРёР°Р» (РљСЂР°СѓРґСЃРѕСЂСЃРёРЅРі!)
     
-    - Админ/преподаватель: сразу approved
-    - Студент: pending_review
+    - РђРґРјРёРЅ/РїСЂРµРїРѕРґР°РІР°С‚РµР»СЊ: СЃСЂР°Р·Сѓ approved
+    - РЎС‚СѓРґРµРЅС‚: pending_review
     """
     
     skill = await db.get(Skill, skill_id)
     if not skill:
-        raise HTTPException(404, "Навык не найден")
+        raise HTTPException(404, "РќР°РІС‹Рє РЅРµ РЅР°Р№РґРµРЅ")
     
-    # Определяем статус
-    if current_user.role in ["admin", "teacher"]:
+    # РћРїСЂРµРґРµР»СЏРµРј СЃС‚Р°С‚СѓСЃ
+    if current_user.role in ["admin", "teacher", "super_admin"]:
         status = MaterialStatus.APPROVED
         author_type = current_user.role
     else:
@@ -287,13 +287,13 @@ async def vote_material(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Лайк/дизлайк материала"""
+    """Р›Р°Р№Рє/РґРёР·Р»Р°Р№Рє РјР°С‚РµСЂРёР°Р»Р°"""
     
     material = await db.get(SkillMaterial, material_id)
     if not material:
-        raise HTTPException(404, "Материал не найден")
+        raise HTTPException(404, "РњР°С‚РµСЂРёР°Р» РЅРµ РЅР°Р№РґРµРЅ")
     
-    # Ищем существующий рейтинг
+    # РС‰РµРј СЃСѓС‰РµСЃС‚РІСѓСЋС‰РёР№ СЂРµР№С‚РёРЅРі
     existing = await db.scalar(
         select(MaterialRating).where(
             and_(
@@ -303,19 +303,19 @@ async def vote_material(
         )
     )
     
-    if vote.rating == 0:  # Убрать голос
+    if vote.rating == 0:  # РЈР±СЂР°С‚СЊ РіРѕР»РѕСЃ
         if existing:
             material.rating -= existing.rating
             await db.delete(existing)
     else:
         if existing:
-            # Обновить
+            # РћР±РЅРѕРІРёС‚СЊ
             old_rating = existing.rating
             existing.rating = vote.rating
             existing.comment = vote.comment
             material.rating += (vote.rating - old_rating)
         else:
-            # Создать новый
+            # РЎРѕР·РґР°С‚СЊ РЅРѕРІС‹Р№
             new_rating = MaterialRating(
                 material_id=material_id,
                 user_id=current_user.id,
@@ -327,10 +327,10 @@ async def vote_material(
     
     await db.commit()
     
-    return {"rating": material.rating, "message": "Голос учтён"}
+    return {"rating": material.rating, "message": "Р“РѕР»РѕСЃ СѓС‡С‚С‘РЅ"}
 
 
-# ============= ЧЕЛЛЕНДЖИ (CHALLENGES) =============
+# ============= Р§Р•Р›Р›Р•РќР”Р–Р (CHALLENGES) =============
 
 @router.get("/{skill_id}/challenges", response_model=List[ChallengeResponse])
 async def get_skill_challenges(
@@ -338,7 +338,7 @@ async def get_skill_challenges(
     active_only: bool = True,
     db: AsyncSession = Depends(get_db)
 ):
-    """Получить челленджи для навыка"""
+    """РџРѕР»СѓС‡РёС‚СЊ С‡РµР»Р»РµРЅРґР¶Рё РґР»СЏ РЅР°РІС‹РєР°"""
     
     stmt = select(EmployerChallenge).where(
         EmployerChallenge.skill_id == skill_id
@@ -350,7 +350,7 @@ async def get_skill_challenges(
     result = await db.execute(stmt)
     challenges = result.scalars().all()
     
-    # Добавляем метрики
+    # Р”РѕР±Р°РІР»СЏРµРј РјРµС‚СЂРёРєРё
     response = []
     for c in challenges:
         item = ChallengeResponse.model_validate(c)
@@ -375,12 +375,12 @@ async def create_challenge(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Создать челлендж (работодатель)"""
+    """РЎРѕР·РґР°С‚СЊ С‡РµР»Р»РµРЅРґР¶ (СЂР°Р±РѕС‚РѕРґР°С‚РµР»СЊ)"""
     
-    # Проверяем навык
+    # РџСЂРѕРІРµСЂСЏРµРј РЅР°РІС‹Рє
     skill = await db.get(Skill, challenge.skill_id)
     if not skill:
-        raise HTTPException(404, "Навык не найден")
+        raise HTTPException(404, "РќР°РІС‹Рє РЅРµ РЅР°Р№РґРµРЅ")
     
     new_challenge = EmployerChallenge(
         **challenge.model_dump(),
@@ -405,16 +405,16 @@ async def submit_challenge(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Отправить решение челленджа"""
+    """РћС‚РїСЂР°РІРёС‚СЊ СЂРµС€РµРЅРёРµ С‡РµР»Р»РµРЅРґР¶Р°"""
     
     challenge = await db.get(EmployerChallenge, challenge_id)
     if not challenge:
-        raise HTTPException(404, "Челлендж не найден")
+        raise HTTPException(404, "Р§РµР»Р»РµРЅРґР¶ РЅРµ РЅР°Р№РґРµРЅ")
     
     if not challenge.is_active:
-        raise HTTPException(400, "Челлендж неактивен")
+        raise HTTPException(400, "Р§РµР»Р»РµРЅРґР¶ РЅРµР°РєС‚РёРІРµРЅ")
     
-    # Проверяем количество попыток
+    # РџСЂРѕРІРµСЂСЏРµРј РєРѕР»РёС‡РµСЃС‚РІРѕ РїРѕРїС‹С‚РѕРє
     attempts = await db.scalar(
         select(func.count(ChallengeSubmission.id)).where(
             and_(
@@ -425,9 +425,9 @@ async def submit_challenge(
     )
     
     if attempts >= challenge.max_attempts:
-        raise HTTPException(400, f"Превышен лимит попыток ({challenge.max_attempts})")
+        raise HTTPException(400, f"РџСЂРµРІС‹С€РµРЅ Р»РёРјРёС‚ РїРѕРїС‹С‚РѕРє ({challenge.max_attempts})")
     
-    # Создаём submission
+    # РЎРѕР·РґР°С‘Рј submission
     new_submission = ChallengeSubmission(
         challenge_id=challenge_id,
         user_id=current_user.id,
@@ -442,7 +442,7 @@ async def submit_challenge(
     await db.commit()
     await db.refresh(new_submission)
     
-    # Запускаем валидацию в фоне
+    # Р—Р°РїСѓСЃРєР°РµРј РІР°Р»РёРґР°С†РёСЋ РІ С„РѕРЅРµ
     validation_result = await ChallengeValidatorService.validate_submission(
         new_submission.id,
         db
@@ -453,16 +453,16 @@ async def submit_challenge(
     return SubmissionResponse.model_validate(new_submission)
 
 
-# ============= ПРОГРЕСС (PROGRESS) =============
+# ============= РџР РћР“Р Р•РЎРЎ (PROGRESS) =============
 
 @router.get("/my-progress", response_model=StudentDashboard)
 async def get_my_dashboard(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Дашборд прогресса студента"""
+    """Р”Р°С€Р±РѕСЂРґ РїСЂРѕРіСЂРµСЃСЃР° СЃС‚СѓРґРµРЅС‚Р°"""
     
-    # Все навыки студента
+    # Р’СЃРµ РЅР°РІС‹РєРё СЃС‚СѓРґРµРЅС‚Р°
     total_skills = await db.scalar(
         select(func.count(UserSkillProgress.id)).where(
             UserSkillProgress.user_id == current_user.id
@@ -489,14 +489,14 @@ async def get_my_dashboard(
     
     locked = total_skills - completed - in_progress
     
-    # Баллы
+    # Р‘Р°Р»Р»С‹
     total_points = await db.scalar(
         select(func.sum(UserSkillProgress.score)).where(
             UserSkillProgress.user_id == current_user.id
         )
     ) or 0
     
-    # Уровень (примерная формула)
+    # РЈСЂРѕРІРµРЅСЊ (РїСЂРёРјРµСЂРЅР°СЏ С„РѕСЂРјСѓР»Р°)
     current_level = int(total_points / 1000) + 1
     
     completion = (completed / total_skills * 100) if total_skills > 0 else 0
@@ -525,13 +525,13 @@ async def parse_syllabus_pdf(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Парсинг PDF учебного плана в дерево навыков (AI)
-    Только для админов
+    РџР°СЂСЃРёРЅРі PDF СѓС‡РµР±РЅРѕРіРѕ РїР»Р°РЅР° РІ РґРµСЂРµРІРѕ РЅР°РІС‹РєРѕРІ (AI)
+    РўРѕР»СЊРєРѕ РґР»СЏ Р°РґРјРёРЅРѕРІ
     """
-    if current_user.role != "admin":
-        raise HTTPException(403, "Только для администраторов")
+    if not has_admin_role(current_user):
+        raise HTTPException(403, "РўРѕР»СЊРєРѕ РґР»СЏ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂРѕРІ")
     
-    # Сохраняем временно
+    # РЎРѕС…СЂР°РЅСЏРµРј РІСЂРµРјРµРЅРЅРѕ
     with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
         content = await file.read()
         tmp.write(content)
@@ -553,19 +553,19 @@ async def generate_soft_skills(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Генерация глобальных Soft Skills"""
-    if current_user.role != "admin":
-        raise HTTPException(403, "Только для администраторов")
+    """Р“РµРЅРµСЂР°С†РёСЏ РіР»РѕР±Р°Р»СЊРЅС‹С… Soft Skills"""
+    if not has_admin_role(current_user):
+        raise HTTPException(403, "РўРѕР»СЊРєРѕ РґР»СЏ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂРѕРІ")
     
     count = await SyllabusParserService.generate_soft_skills(db)
     
-    return {"message": f"Создано {count} Soft Skills"}
+    return {"message": f"РЎРѕР·РґР°РЅРѕ {count} Soft Skills"}
 
 
-# ============= ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ =============
+# ============= Р’РЎРџРћРњРћР“РђРўР•Р›Р¬РќР«Р• Р¤РЈРќРљР¦РР =============
 
 async def _get_user_progress_map(user_id: int, db: AsyncSession) -> dict:
-    """Карта прогресса пользователя {skill_id: progress}"""
+    """РљР°СЂС‚Р° РїСЂРѕРіСЂРµСЃСЃР° РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ {skill_id: progress}"""
     result = await db.execute(
         select(UserSkillProgress).where(
             UserSkillProgress.user_id == user_id
@@ -581,7 +581,7 @@ async def _build_tree_node(
     progress_map: dict,
     db: AsyncSession
 ) -> SkillTreeNode:
-    """Рекурсивное построение узла дерева"""
+    """Р РµРєСѓСЂСЃРёРІРЅРѕРµ РїРѕСЃС‚СЂРѕРµРЅРёРµ СѓР·Р»Р° РґРµСЂРµРІР°"""
     
     progress = progress_map.get(skill.id)
     
@@ -595,7 +595,7 @@ async def _build_tree_node(
         children=[]
     )
     
-    # Рекурсия для детей
+    # Р РµРєСѓСЂСЃРёСЏ РґР»СЏ РґРµС‚РµР№
     if skill.children:
         for child in skill.children:
             child_node = await _build_tree_node(child, progress_map, db)

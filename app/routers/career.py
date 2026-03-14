@@ -1,17 +1,12 @@
-﻿# app/routers/career.py
-from fastapi import APIRouter, Depends, HTTPException
+﻿from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Union
 
+from app.core.language import normalize_language
 from app.db.database import get_db
-from app.dependencies import get_current_user_optional
 from app.db.models import User
-from app.schemas.career import (
-    AnswerRequest,
-    CareerResultResponse,
-    TestSessionResponse,
-    TestStartRequest,
-)
+from app.dependencies import get_current_user_optional
+from app.schemas.career import AnswerRequest, CareerResultResponse, TestSessionResponse, TestStartRequest
 from app.services.career_service import CareerService
 
 router = APIRouter(prefix='/career', tags=['Career Guide (Prof Guid)'])
@@ -28,6 +23,7 @@ async def start_career_test(
         difficulty=request.difficulty,
         count=request.questions_count,
         profile=request.profile.model_dump(exclude_none=True) if request.profile else None,
+        language=normalize_language(request.language),
         db=db,
     )
 

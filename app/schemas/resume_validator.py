@@ -61,3 +61,4 @@ class StartInterviewRequest(BaseModel):
     resume_text: Optional[str] = Field(None, description='Resume plain text')
     candidate_context: Optional[str] = Field(None, description='Extra context from the candidate')
     priority_skills: List[str] = Field(default_factory=list, description='Skills to verify with priority')
+    language: str = Field('ru', pattern='^(ru|kz|en)$')

@@ -17,6 +17,7 @@ university_professions = Table(
 class RoleEnum(str, enum.Enum):
     USER = "user"
     ADMIN = "admin"
+    SUPER_ADMIN = "super_admin"
 
 
 class UniversityType(str, enum.Enum):
