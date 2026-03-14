@@ -35,12 +35,7 @@ if config.config_file_name is not None:
 # Подмена URL для Alembic (используем URL из settings)
 db_url = settings.DATABASE_URL
 
-# Заменяем драйвер на асинхронный для работы через Alembic
-if db_url.startswith("postgres://"):
-    db_url = db_url.replace("postgres://", "postgresql+asyncpg://", 1)
-elif db_url.startswith("postgresql://"):
-    db_url = db_url.replace("postgresql://", "postgresql+asyncpg://", 1)
-
+# URL уже нормализован в settings под asyncpg
 config.set_main_option("sqlalchemy.url", db_url)
 
 # Указываем метаданные для автогенерации

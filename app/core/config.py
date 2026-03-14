@@ -1,4 +1,5 @@
 import os
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import model_validator
 
@@ -9,7 +10,39 @@ current_file_dir = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(os.path.dirname(current_file_dir))
 ENV_PATH = os.path.join(ROOT_DIR, ".env")
 
-print(f"📂 Ищем .env файл по пути: {ENV_PATH}") # Для отладки
+print(f"INFO: Ищем .env файл по пути: {ENV_PATH}")  # Для отладки
+
+def normalize_database_url(url: str) -> str:
+    if not url:
+        return url
+
+    if url.startswith("postgres://"):
+        url = url.replace("postgres://", "postgresql://", 1)
+
+    parsed = urlsplit(url)
+    scheme = parsed.scheme
+    if scheme == "postgresql":
+        scheme = "postgresql+asyncpg"
+
+    query_params = parse_qsl(parsed.query, keep_blank_values=True)
+    normalized_query: list[tuple[str, str]] = []
+    ssl_value: str | None = None
+
+    for key, value in query_params:
+        if key == "sslmode":
+            ssl_value = value
+            continue
+        if key == "channel_binding":
+            continue
+        normalized_query.append((key, value))
+
+    if ssl_value and not any(key == "ssl" for key, _ in normalized_query):
+        normalized_query.append(("ssl", ssl_value))
+
+    return urlunsplit(
+        (scheme, parsed.netloc, parsed.path, urlencode(normalized_query), parsed.fragment)
+    )
+
 
 class Settings(BaseSettings):
     # Точные названия переменных как в вашем .env файле
@@ -40,12 +73,9 @@ class Settings(BaseSettings):
     def assemble_db_connection(self):
         # 1. Если есть DATABASE_URL (например, Railway/Render)
         if self.DATABASE_URL:
-            if self.DATABASE_URL.startswith("postgres://"):
-                self.DATABASE_URL = self.DATABASE_URL.replace("postgres://", "postgresql+asyncpg://", 1)
-            elif self.DATABASE_URL.startswith("postgresql://") and "asyncpg" not in self.DATABASE_URL:
-                self.DATABASE_URL = self.DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://", 1)
+            self.DATABASE_URL = normalize_database_url(self.DATABASE_URL)
             
-            print(f"✅ Config: Используется DATABASE_URL из окружения")
+            print("INFO: Config использует DATABASE_URL из окружения")
             return self
 
         # 2. Собираем URL из переменных (DB_USER, DB_HOST...)
@@ -54,11 +84,11 @@ class Settings(BaseSettings):
                 f"postgresql+asyncpg://{self.DB_USER}:{self.DB_PASSWORD}@"
                 f"{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
             )
-            print(f"✅ Config: URL базы собран вручную. Хост: {self.DB_HOST}")
+            print(f"INFO: URL базы собран вручную. Хост: {self.DB_HOST}")
             return self
 
         # 3. Если ничего не сработало
-        print("❌ ОШИБКА CONFIG: Переменные окружения не загрузились!")
+        print("ERROR: Переменные окружения не загрузились")
         print(f"   Проверьте файл: {ENV_PATH}")
         print(f"   Видит ли Python переменные? DB_HOST={self.DB_HOST}, DB_USER={self.DB_USER}")
         
