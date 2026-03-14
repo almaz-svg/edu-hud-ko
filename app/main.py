@@ -1,112 +1,127 @@
 ﻿# app/main.py
-import os
-import uvicorn
-import sys
 import asyncio
+import os
+import sys
+
+import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-if sys.platform == "win32":
+if sys.platform == 'win32':
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
-from app.routers import auth, universities, admin, ai, catalog, career, resume_validator, skill_tree, gamification, files
 from app.db.database import AsyncSessionLocal
-from scripts.sync_official_institutions import sync_official_sources
+from app.routers import admin, ai, auth, career, catalog, files, gamification, resume_validator, skill_tree, universities
 from app.routers.favorites import router as favorites_router
+from scripts.enrich_official_institutions import enrich_institutions_from_websites
+from scripts.sync_official_institutions import sync_official_sources
 
-sync_task = None
+refresh_task = None
 
 app = FastAPI(
-    title="University DataHub API",
-    description="РљРѕРјРїР»РµРєСЃРЅР°СЏ РїР»Р°С‚С„РѕСЂРјР° РґР»СЏ РєР°С‚Р°Р»РѕРіРёР·Р°С†РёРё СѓРЅРёРІРµСЂСЃРёС‚РµС‚РѕРІ РљР°Р·Р°С…СЃС‚Р°РЅР°",
-    version="2.0.0"
+    title='University DataHub API',
+    description='Комплексная платформа для каталогизации университетов Казахстана',
+    version='2.0.0',
 )
 
-# CORS РЅР°СЃС‚СЂРѕР№РєРё
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://frontend:5173",
-        "https://university-data-hub-front.vercel.app",
-        "https://university-data-hub-front.vercel.app/",
-
-        # Р—РІРµР·РґРѕС‡РєСѓ Р»СѓС‡С€Рµ СѓР±СЂР°С‚СЊ, РµСЃР»Рё РёСЃРїРѕР»СЊР·СѓРµС‚Рµ credentials=True
+        'http://localhost:5173',
+        'http://127.0.0.1:5173',
+        'http://frontend:5173',
+        'https://university-data-hub-front.vercel.app',
+        'https://university-data-hub-front.vercel.app/',
     ],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=['*'],
+    allow_headers=['*'],
 )
 
-# РЎРѕР·РґР°РµРј РїР°РїРєСѓ uploads, РµСЃР»Рё РµС‘ РЅРµС‚
-if not os.path.exists("uploads"):
-    os.makedirs("uploads")
-app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+if not os.path.exists('uploads'):
+    os.makedirs('uploads')
+app.mount('/uploads', StaticFiles(directory='uploads'), name='uploads')
 
-# РџРѕРґРєР»СЋС‡Р°РµРј СЂРѕСѓС‚РµСЂС‹
 app.include_router(auth.router)
 app.include_router(universities.router)
 app.include_router(admin.router)
 app.include_router(ai.router)
 app.include_router(catalog.router)
-app.include_router(favorites_router) 
-app.include_router(career.router) 
+app.include_router(favorites_router)
+app.include_router(career.router)
 app.include_router(resume_validator.router)
 app.include_router(skill_tree.router)
 app.include_router(gamification.router)
 app.include_router(files.router)
 
 
-async def _sync_loop():
+async def _refresh_loop() -> None:
     interval_minutes = max(15, int(os.getenv('AUTO_SYNC_INTERVAL_MINUTES', '360')))
+    auto_sync_enabled = os.getenv('AUTO_SYNC_ENABLED', 'false').lower() == 'true'
+    auto_enrich_enabled = os.getenv('AUTO_ENRICH_ENABLED', 'false').lower() == 'true'
+    enrich_limit_raw = os.getenv('AUTO_ENRICH_LIMIT', '').strip()
+    enrich_limit = int(enrich_limit_raw) if enrich_limit_raw.isdigit() else None
+    force_enrichment = os.getenv('AUTO_ENRICH_FORCE', 'false').lower() == 'true'
+
     while True:
         try:
             async with AsyncSessionLocal() as db:
-                await sync_official_sources(db)
+                if auto_sync_enabled:
+                    await sync_official_sources(db)
+                if auto_enrich_enabled:
+                    await enrich_institutions_from_websites(
+                        db,
+                        limit=enrich_limit,
+                        force=force_enrichment,
+                    )
         except Exception as exc:
-            print(f'AUTO SYNC ERROR: {exc}')
+            print(f'AUTO REFRESH ERROR: {exc}')
+
         await asyncio.sleep(interval_minutes * 60)
 
 
 @app.on_event('startup')
-async def startup_sync():
-    global sync_task
-    if os.getenv('AUTO_SYNC_ENABLED', 'false').lower() == 'true':
-        sync_task = asyncio.create_task(_sync_loop())
+async def startup_refresh() -> None:
+    global refresh_task
+    auto_sync_enabled = os.getenv('AUTO_SYNC_ENABLED', 'false').lower() == 'true'
+    auto_enrich_enabled = os.getenv('AUTO_ENRICH_ENABLED', 'false').lower() == 'true'
+    if auto_sync_enabled or auto_enrich_enabled:
+        refresh_task = asyncio.create_task(_refresh_loop())
 
 
 @app.on_event('shutdown')
-async def shutdown_sync():
-    global sync_task
-    if sync_task:
-        sync_task.cancel()
-        sync_task = None
+async def shutdown_refresh() -> None:
+    global refresh_task
+    if refresh_task:
+        refresh_task.cancel()
+        refresh_task = None
 
-@app.get("/")
+
+@app.get('/')
 async def root():
     return {
-        "status": "ok",
-        "message": "University DataHub API v2.0",
-        "features": [
-            "AI-powered recommendations",
-            "Advanced catalog filtering",
-            "Smart comparison",
-            "Favorites system",
-            "Web search integration"
+        'status': 'ok',
+        'message': 'University DataHub API v2.0',
+        'features': [
+            'AI-powered recommendations',
+            'Advanced catalog filtering',
+            'Smart comparison',
+            'Favorites system',
+            'Official registry sync',
+            'Official website enrichment',
         ],
-        "docs": "/docs"
+        'docs': '/docs',
     }
 
-@app.get("/health")
-async def health_check():
-    return {"status": "healthy", "version": "2.0.0"}
 
-if __name__ == "__main__":
-    if sys.platform == "win32":
+@app.get('/health')
+async def health_check():
+    return {'status': 'healthy', 'version': '2.0.0'}
+
+
+if __name__ == '__main__':
+    if sys.platform == 'win32':
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
-    uvicorn.run("app.main:app", host="0.0.0.0", port=8080, reload=True)
-
-
+    uvicorn.run('app.main:app', host='0.0.0.0', port=8080, reload=True)
