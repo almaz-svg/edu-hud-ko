@@ -1,25 +1,9 @@
-﻿import { Link, Outlet, useLocation } from 'react-router-dom';
-import {
-  BarChart3,
-  Bot,
-  Brain,
-  ClipboardCheck,
-  Compass,
-  ExternalLink,
-  GitCompare,
-  GraduationCap,
-  Heart,
-  LayoutGrid,
-  LogOut,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  Globe,
-} from 'lucide-react';
+﻿import { useState } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+import { BarChart3, Bot, Brain, ClipboardCheck, Compass, ExternalLink, GitCompare, Globe, GraduationCap, Heart, LayoutGrid, LogOut, Search, ShieldCheck, Sparkles, Users } from 'lucide-react';
+import ThreeDTourWidget from '../../components/ui/ThreeDTourWidget';
 import { useAuth } from '../../context/AuthContext';
 import { cn } from '../../utils/cn';
-import ThreeDTourWidget from '../../components/ui/ThreeDTourWidget';
-import { useState } from 'react';
 import LanguageSwitcher from '../common/LanguageSwitcher';
 import { usePageTranslations } from '../../utils/usePageTranslations';
 
@@ -43,6 +27,7 @@ const messages = {
       boljam: 'Boljam AI',
       adminDashboard: 'Панель управления',
       aiSync: 'Sync + Enrich',
+      adminUsers: 'Аккаунты',
       tour: '3D тур',
     },
   },
@@ -65,6 +50,7 @@ const messages = {
       boljam: 'Boljam AI',
       adminDashboard: 'Басқару панелі',
       aiSync: 'Sync + Enrich',
+      adminUsers: 'Аккаунттар',
       tour: '3D тур',
     },
   },
@@ -87,6 +73,7 @@ const messages = {
       boljam: 'Boljam AI',
       adminDashboard: 'Admin dashboard',
       aiSync: 'Sync + Enrich',
+      adminUsers: 'Accounts',
       tour: '3D tour',
     },
   },
@@ -94,7 +81,7 @@ const messages = {
 
 const Layout = () => {
   const { pathname } = useLocation();
-  const { user, logout, isAdmin } = useAuth();
+  const { user, logout, isAdmin, isSuperAdmin } = useAuth();
   const [show3DTour, setShow3DTour] = useState(false);
   const { t } = usePageTranslations('layout', messages);
 
@@ -116,18 +103,13 @@ const Layout = () => {
     const isActive = !item.external && pathname === item.path;
     const baseClass = cn(
       'group flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium transition',
-      isActive
-        ? 'bg-slate-900 text-white shadow-sm'
-        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+      isActive ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
     );
 
     const content = (
       <>
         <div className="flex items-center gap-3">
-          <div className={cn(
-            'rounded-xl p-2 transition',
-            isActive ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-white'
-          )}>
+          <div className={cn('rounded-xl p-2 transition', isActive ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-white')}>
             <item.icon className="h-4 w-4" />
           </div>
           <span>{item.label}</span>
@@ -137,18 +119,10 @@ const Layout = () => {
     );
 
     if (item.external) {
-      return (
-        <a key={item.label} href={item.path} target="_blank" rel="noreferrer" className={baseClass}>
-          {content}
-        </a>
-      );
+      return <a key={item.label} href={item.path} target="_blank" rel="noreferrer" className={baseClass}>{content}</a>;
     }
 
-    return (
-      <Link key={item.path} to={item.path} className={baseClass}>
-        {content}
-      </Link>
-    );
+    return <Link key={item.path} to={item.path} className={baseClass}>{content}</Link>;
   };
 
   return (
@@ -188,22 +162,11 @@ const Layout = () => {
               {toolItems.map((item) => {
                 const active = pathname === item.path;
                 const accentClass = item.accent === 'cyan'
-                  ? active
-                    ? 'from-cyan-600 to-blue-600 text-white'
-                    : 'from-cyan-50 to-blue-50 text-cyan-700 hover:from-cyan-100 hover:to-blue-100'
-                  : active
-                    ? 'from-violet-600 to-fuchsia-600 text-white'
-                    : 'from-violet-50 to-fuchsia-50 text-violet-700 hover:from-violet-100 hover:to-fuchsia-100';
+                  ? active ? 'from-cyan-600 to-blue-600 text-white' : 'from-cyan-50 to-blue-50 text-cyan-700 hover:from-cyan-100 hover:to-blue-100'
+                  : active ? 'from-violet-600 to-fuchsia-600 text-white' : 'from-violet-50 to-fuchsia-50 text-violet-700 hover:from-violet-100 hover:to-fuchsia-100';
 
                 return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    className={cn(
-                      'flex items-center gap-3 rounded-2xl bg-gradient-to-r px-4 py-3 text-sm font-semibold transition',
-                      accentClass
-                    )}
-                  >
+                  <Link key={item.path} to={item.path} className={cn('flex items-center gap-3 rounded-2xl bg-gradient-to-r px-4 py-3 text-sm font-semibold transition', accentClass)}>
                     <div className={cn('rounded-xl p-2', active ? 'bg-white/15' : 'bg-white')}>
                       <item.icon className="h-4 w-4" />
                     </div>
@@ -212,11 +175,7 @@ const Layout = () => {
                 );
               })}
 
-              <button
-                type="button"
-                onClick={() => setShow3DTour(true)}
-                className="flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-3 text-sm font-semibold text-white transition hover:from-emerald-600 hover:to-teal-600"
-              >
+              <button type="button" onClick={() => setShow3DTour(true)} className="flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-3 text-sm font-semibold text-white transition hover:from-emerald-600 hover:to-teal-600">
                 <div className="rounded-xl bg-white/15 p-2">
                   <Globe className="h-4 w-4" />
                 </div>
@@ -234,6 +193,7 @@ const Layout = () => {
               <div className="space-y-2">
                 {renderNavItem({ icon: ShieldCheck, label: t('menu.adminDashboard'), path: '/admin' })}
                 {renderNavItem({ icon: Bot, label: t('menu.aiSync'), path: '/admin/ai-sync' })}
+                {isSuperAdmin ? renderNavItem({ icon: Users, label: t('menu.adminUsers'), path: '/admin/users' }) : null}
               </div>
             </section>
           )}
@@ -250,21 +210,13 @@ const Layout = () => {
                   <div className="truncate text-sm font-semibold text-slate-900">{user.full_name || user.email}</div>
                   <div className="truncate text-xs text-slate-500">{user.email}</div>
                 </div>
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="rounded-xl p-2 text-slate-400 transition hover:bg-white hover:text-rose-500"
-                  title={t('logout')}
-                >
+                <button type="button" onClick={logout} className="rounded-xl p-2 text-slate-400 transition hover:bg-white hover:text-rose-500" title={t('logout')}>
                   <LogOut className="h-4 w-4" />
                 </button>
               </div>
             </div>
           ) : (
-            <Link
-              to="/login"
-              className="flex items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
-            >
+            <Link to="/login" className="flex items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
               <GraduationCap className="h-4 w-4" />
               {t('login')}
             </Link>
@@ -284,5 +236,3 @@ const Layout = () => {
 };
 
 export default Layout;
-
-

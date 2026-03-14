@@ -8,25 +8,28 @@ const messages = {
   en: { loading: 'Loading...' },
 };
 
-const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated, loading } = useAuth();
+const ProtectedRoute = ({ children, requireAdmin = false, requireSuperAdmin = false }) => {
+  const { isAuthenticated, loading, isAdmin, isSuperAdmin } = useAuth();
   const { language } = useLanguage();
-  const copy = messages[language];
+  const copy = messages[language] || messages.ru;
 
   if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center text-slate-500">
-        {copy.loading}
-      </div>
-    );
+    return <div className="flex h-screen items-center justify-center text-slate-500">{copy.loading}</div>;
   }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 
+  if (requireSuperAdmin && !isSuperAdmin) {
+    return <Navigate to="/home" replace />;
+  }
+
+  if (requireAdmin && !isAdmin) {
+    return <Navigate to="/home" replace />;
+  }
+
   return children;
 };
 
 export default ProtectedRoute;
-

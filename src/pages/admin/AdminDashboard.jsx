@@ -1,5 +1,5 @@
 ﻿import { useNavigate } from 'react-router-dom';
-import { BarChart3, Bot, Database, ShieldCheck, Sparkles, Wrench } from 'lucide-react';
+import { BarChart3, Bot, Database, ShieldCheck, Sparkles, Users, Wrench } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { useAuth } from '../../context/AuthContext';
 import { usePageTranslations } from '../../utils/usePageTranslations';
@@ -7,7 +7,7 @@ import { usePageTranslations } from '../../utils/usePageTranslations';
 const messages = {
   ru: {
     heading: 'Панель управления',
-    subheading: 'Ручное обновление данных, ETL и AI-инструментов для платформы',
+    subheading: 'Ручное обновление данных, ETL, AI-инструментов и учетных записей платформы',
     role: 'Администратор',
     noAccess: 'Доступ к административным разделам есть только у администратора.',
     actions: 'Основные действия',
@@ -15,22 +15,14 @@ const messages = {
       sync: { title: 'Sync + Enrich', description: 'Запустить ручное обновление официальных реестров и enrichment сайтов.' },
       ai: { title: 'AI Sync', description: 'Перестроить базу знаний для AI-ассистента.' },
       catalog: { title: 'Каталог', description: 'Проверить, как новые данные отображаются в общем каталоге.' },
+      users: { title: 'Аккаунты', description: 'Создавать и редактировать пользовательские и админские аккаунты.' },
     },
-    metrics: {
-      refresh: 'Ручное обновление',
-      etl: 'Website ETL',
-      ai: 'AI база знаний',
-      catalog: 'Каталог данных',
-    },
-    buttons: {
-      open: 'Открыть',
-      openCatalog: 'Открыть каталог',
-      openSyncPage: 'Открыть центр синхронизации',
-    },
+    metrics: { refresh: 'Ручное обновление', etl: 'Website ETL', ai: 'AI база знаний', catalog: 'Каталог данных' },
+    buttons: { open: 'Открыть', openCatalog: 'Открыть каталог', openSyncPage: 'Открыть центр синхронизации' },
   },
   kz: {
     heading: 'Басқару панелі',
-    subheading: 'Платформа үшін деректерді, ETL және AI құралдарын қолмен жаңарту',
+    subheading: 'Платформа үшін деректерді, ETL, AI құралдарын және аккаунттарды қолмен жаңарту',
     role: 'Әкімші',
     noAccess: 'Әкімшілік бөлімдерге тек әкімші кіре алады.',
     actions: 'Негізгі әрекеттер',
@@ -38,22 +30,14 @@ const messages = {
       sync: { title: 'Sync + Enrich', description: 'Ресми тізімдер мен сайт enrichment жаңартуын қолмен іске қосу.' },
       ai: { title: 'AI Sync', description: 'AI көмекшісі үшін білім базасын қайта құру.' },
       catalog: { title: 'Каталог', description: 'Жаңа деректердің жалпы каталогта қалай көрінетінін тексеру.' },
+      users: { title: 'Аккаунттар', description: 'Пайдаланушы және әкімші аккаунттарын құру мен өңдеу.' },
     },
-    metrics: {
-      refresh: 'Қолмен жаңарту',
-      etl: 'Website ETL',
-      ai: 'AI білім базасы',
-      catalog: 'Деректер каталогы',
-    },
-    buttons: {
-      open: 'Ашу',
-      openCatalog: 'Каталогты ашу',
-      openSyncPage: 'Синхрондау орталығын ашу',
-    },
+    metrics: { refresh: 'Қолмен жаңарту', etl: 'Website ETL', ai: 'AI білім базасы', catalog: 'Деректер каталогы' },
+    buttons: { open: 'Ашу', openCatalog: 'Каталогты ашу', openSyncPage: 'Синхрондау орталығын ашу' },
   },
   en: {
     heading: 'Admin dashboard',
-    subheading: 'Manual refresh of registry data, ETL and AI tools for the platform',
+    subheading: 'Manual refresh of registry data, ETL, AI tools, and platform accounts',
     role: 'Administrator',
     noAccess: 'Only administrators can access admin sections.',
     actions: 'Primary actions',
@@ -61,24 +45,16 @@ const messages = {
       sync: { title: 'Sync + Enrich', description: 'Run manual official registry sync and website enrichment.' },
       ai: { title: 'AI Sync', description: 'Rebuild the knowledge base for the AI assistant.' },
       catalog: { title: 'Catalog', description: 'Check how the new data appears in the main catalog.' },
+      users: { title: 'Accounts', description: 'Create and edit user and admin accounts.' },
     },
-    metrics: {
-      refresh: 'Manual refresh',
-      etl: 'Website ETL',
-      ai: 'AI knowledge base',
-      catalog: 'Data catalog',
-    },
-    buttons: {
-      open: 'Open',
-      openCatalog: 'Open catalog',
-      openSyncPage: 'Open sync center',
-    },
+    metrics: { refresh: 'Manual refresh', etl: 'Website ETL', ai: 'AI knowledge base', catalog: 'Data catalog' },
+    buttons: { open: 'Open', openCatalog: 'Open catalog', openSyncPage: 'Open sync center' },
   },
 };
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const { isAdmin } = useAuth();
+  const { isAdmin, isSuperAdmin } = useAuth();
   const { t } = usePageTranslations('adminDashboard', messages);
 
   if (!isAdmin) {
@@ -90,6 +66,10 @@ const AdminDashboard = () => {
     { icon: Bot, title: t('actionCards.ai.title'), description: t('actionCards.ai.description'), action: () => navigate('/admin/ai-sync'), color: 'from-violet-500 to-fuchsia-500' },
     { icon: BarChart3, title: t('actionCards.catalog.title'), description: t('actionCards.catalog.description'), action: () => navigate('/catalog'), color: 'from-emerald-500 to-teal-500' },
   ];
+
+  if (isSuperAdmin) {
+    cards.push({ icon: Users, title: t('actionCards.users.title'), description: t('actionCards.users.description'), action: () => navigate('/admin/users'), color: 'from-amber-500 to-orange-500' });
+  }
 
   const metrics = [
     { label: t('metrics.refresh'), value: 'Sync + Enrich', icon: Wrench },
@@ -110,11 +90,7 @@ const AdminDashboard = () => {
             <h1 className="mt-4 text-4xl font-bold tracking-tight">{t('heading')}</h1>
             <p className="mt-2 max-w-2xl text-sm text-slate-200">{t('subheading')}</p>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate('/admin/ai-sync')}
-            className="rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-100"
-          >
+          <button type="button" onClick={() => navigate('/admin/ai-sync')} className="rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-100">
             {t('buttons.openSyncPage')}
           </button>
         </div>
@@ -128,9 +104,7 @@ const AdminDashboard = () => {
                 <div className="text-sm text-slate-500">{metric.label}</div>
                 <div className="mt-2 text-xl font-bold text-slate-900">{metric.value}</div>
               </div>
-              <div className="rounded-2xl bg-slate-100 p-3 text-slate-700">
-                <metric.icon className="h-5 w-5" />
-              </div>
+              <div className="rounded-2xl bg-slate-100 p-3 text-slate-700"><metric.icon className="h-5 w-5" /></div>
             </div>
           </Card>
         ))}
@@ -138,7 +112,7 @@ const AdminDashboard = () => {
 
       <section>
         <h2 className="mb-4 text-xl font-bold text-slate-900">{t('actions')}</h2>
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
           {cards.map((card) => (
             <Card key={card.title} className="overflow-hidden border-slate-200 p-0 shadow-sm">
               <div className={`bg-gradient-to-br ${card.color} px-6 py-6 text-white`}>
@@ -147,11 +121,7 @@ const AdminDashboard = () => {
               </div>
               <div className="p-6">
                 <p className="text-sm text-slate-500">{card.description}</p>
-                <button
-                  type="button"
-                  onClick={card.action}
-                  className="mt-6 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
-                >
+                <button type="button" onClick={card.action} className="mt-6 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
                   {card.title === t('actionCards.catalog.title') ? t('buttons.openCatalog') : t('buttons.open')}
                 </button>
               </div>

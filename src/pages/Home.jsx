@@ -1,33 +1,21 @@
 ﻿import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpen, Bot, Compass, ClipboardCheck, Heart, MapPin, Sparkles, Star, Users } from 'lucide-react';
+import { ArrowRight, BookOpen, Bot, ClipboardCheck, Compass, Heart, MapPin, Sparkles, Star, Users } from 'lucide-react';
 import { universitiesAPI } from '../api/axios';
+import KazakhstanInstitutionsMap from '../components/home/KazakhstanInstitutionsMap';
 import { Card } from '../components/ui/Card';
 import { usePageTranslations } from '../utils/usePageTranslations';
 
 const messages = {
   ru: {
-    heroBadge: 'Живые данные из backend',
-    heading: 'Платформа аналитики вузов и колледжей',
-    subheading: 'Каталог, избранное, сравнение, AI-помощник, профгид и resume validation в одном месте.',
+    heroBadge: 'Живые данные и карта учреждений',
+    heading: 'Платформа аналитики вузов и колледжей Казахстана',
+    subheading: 'Каталог, избранное, сравнение, AI-помощник, профгид и интерактивная карта всех учреждений в одной системе.',
     openCatalog: 'Открыть каталог',
     openAssistant: 'Открыть AI чат',
-    stats: {
-      institutions: 'Учреждений',
-      programs: 'Программ',
-      students: 'Студентов',
-      cities: 'Городов',
-    },
-    sections: {
-      quickStart: 'Быстрый старт',
-      featuredTools: 'Ключевые инструменты',
-    },
-    quickStart: {
-      catalog: 'Изучить каталог',
-      favorites: 'Открыть избранное',
-      compare: 'Сравнить учреждения',
-      assistant: 'Задать вопрос AI',
-    },
+    stats: { institutions: 'Учреждений', programs: 'Программ', students: 'Студентов', cities: 'Городов' },
+    sections: { quickStart: 'Быстрый старт', featuredTools: 'Ключевые инструменты', map: 'Карта Казахстана' },
+    quickStart: { catalog: 'Изучить каталог', favorites: 'Открыть избранное', compare: 'Сравнить учреждения', assistant: 'Задать вопрос AI' },
     tools: {
       assistant: { title: 'AI ассистент', description: 'Ответы по вузам, программам, общежитиям и маршрутам выбора.' },
       guide: { title: 'Профгид', description: 'Адаптивный сценарий профориентации на основе ваших ответов.' },
@@ -35,27 +23,14 @@ const messages = {
     },
   },
   kz: {
-    heroBadge: 'Backend-тен келетін тірі деректер',
-    heading: 'ЖОО және колледж аналитикасы платформасы',
-    subheading: 'Каталог, таңдаулылар, салыстыру, AI көмекші, кәсіп гиді және resume validation бір жерде.',
+    heroBadge: 'Тірі деректер және мекемелер картасы',
+    heading: 'Қазақстан ЖОО мен колледж аналитикасы платформасы',
+    subheading: 'Каталог, таңдаулылар, салыстыру, AI көмекші, кәсіп гиді және барлық мекемелердің интерактивті картасы бір жүйеде.',
     openCatalog: 'Каталогты ашу',
     openAssistant: 'AI чатты ашу',
-    stats: {
-      institutions: 'Мекеме',
-      programs: 'Бағдарлама',
-      students: 'Студент',
-      cities: 'Қала',
-    },
-    sections: {
-      quickStart: 'Жылдам бастау',
-      featuredTools: 'Негізгі құралдар',
-    },
-    quickStart: {
-      catalog: 'Каталогты зерттеу',
-      favorites: 'Таңдаулыларды ашу',
-      compare: 'Мекемелерді салыстыру',
-      assistant: 'AI-ға сұрақ қою',
-    },
+    stats: { institutions: 'Мекеме', programs: 'Бағдарлама', students: 'Студент', cities: 'Қала' },
+    sections: { quickStart: 'Жылдам бастау', featuredTools: 'Негізгі құралдар', map: 'Қазақстан картасы' },
+    quickStart: { catalog: 'Каталогты зерттеу', favorites: 'Таңдаулыларды ашу', compare: 'Мекемелерді салыстыру', assistant: 'AI-ға сұрақ қою' },
     tools: {
       assistant: { title: 'AI көмекші', description: 'ЖОО, бағдарламалар, жатақхана және таңдау траекториясы бойынша жауаптар.' },
       guide: { title: 'Кәсіп гиді', description: 'Жауаптарыңызға сүйенген бейімделетін бағдар.' },
@@ -63,29 +38,16 @@ const messages = {
     },
   },
   en: {
-    heroBadge: 'Live backend data',
-    heading: 'University and college analytics platform',
-    subheading: 'Catalog, favorites, comparison, AI assistant, career guide and resume validation in one place.',
+    heroBadge: 'Live data and institutions map',
+    heading: 'Kazakhstan universities and colleges analytics platform',
+    subheading: 'Catalog, favorites, comparison, AI assistant, career guidance, and an interactive map of all institutions in one system.',
     openCatalog: 'Open catalog',
     openAssistant: 'Open AI chat',
-    stats: {
-      institutions: 'Institutions',
-      programs: 'Programs',
-      students: 'Students',
-      cities: 'Cities',
-    },
-    sections: {
-      quickStart: 'Quick start',
-      featuredTools: 'Featured tools',
-    },
-    quickStart: {
-      catalog: 'Browse catalog',
-      favorites: 'Open favorites',
-      compare: 'Compare institutions',
-      assistant: 'Ask AI',
-    },
+    stats: { institutions: 'Institutions', programs: 'Programs', students: 'Students', cities: 'Cities' },
+    sections: { quickStart: 'Quick start', featuredTools: 'Featured tools', map: 'Kazakhstan map' },
+    quickStart: { catalog: 'Browse catalog', favorites: 'Open favorites', compare: 'Compare institutions', assistant: 'Ask AI' },
     tools: {
-      assistant: { title: 'AI assistant', description: 'Answers about institutions, programs, dormitories and selection paths.' },
+      assistant: { title: 'AI assistant', description: 'Answers about institutions, programs, dormitories, and selection paths.' },
       guide: { title: 'Career Guide', description: 'Adaptive guidance based on your answers and context.' },
       validator: { title: 'Career Validator', description: 'Resume validation and interview flow adjusted to role and skills.' },
     },
@@ -96,10 +58,8 @@ const Home = () => {
   const navigate = useNavigate();
   const { t } = usePageTranslations('homePage', messages);
 
-  const { data: stats } = useQuery({
-    queryKey: ['stats'],
-    queryFn: () => universitiesAPI.getStats().then((res) => res.data),
-  });
+  const { data: stats } = useQuery({ queryKey: ['stats'], queryFn: () => universitiesAPI.getStats().then((res) => res.data) });
+  const { data: mapData } = useQuery({ queryKey: ['institutions-map'], queryFn: () => universitiesAPI.getMapData().then((res) => res.data) });
 
   const metricCards = [
     { label: t('stats.institutions'), value: stats?.total_universities || 0, icon: BookOpen },
@@ -161,17 +121,17 @@ const Home = () => {
         <h2 className="mb-4 text-xl font-bold text-slate-900">{t('sections.quickStart')}</h2>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {quickStart.map((item) => (
-            <button
-              key={item.title}
-              type="button"
-              onClick={item.action}
-              className="rounded-3xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
-            >
+            <button key={item.title} type="button" onClick={item.action} className="rounded-3xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
               <div className="inline-flex rounded-2xl bg-slate-100 p-3 text-slate-700"><item.icon className="h-5 w-5" /></div>
               <div className="mt-4 text-base font-semibold text-slate-900">{item.title}</div>
             </button>
           ))}
         </div>
+      </section>
+
+      <section>
+        <h2 className="mb-4 text-xl font-bold text-slate-900">{t('sections.map')}</h2>
+        <KazakhstanInstitutionsMap mapData={mapData} />
       </section>
 
       <section>
@@ -185,11 +145,7 @@ const Home = () => {
               </div>
               <div className="p-6">
                 <p className="text-sm text-slate-500">{tool.description}</p>
-                <button
-                  type="button"
-                  onClick={() => navigate(tool.path)}
-                  className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
-                >
+                <button type="button" onClick={() => navigate(tool.path)} className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
                   <ArrowRight className="h-4 w-4" />
                   {tool.title}
                 </button>

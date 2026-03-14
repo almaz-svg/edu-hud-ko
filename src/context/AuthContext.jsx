@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+﻿import { createContext, useContext, useEffect, useState } from 'react';
 import { authAPI } from '../api/axios';
 
 const AuthContext = createContext(null);
@@ -8,7 +8,6 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Проверяем токен при загрузке
     const token = localStorage.getItem('token');
     if (token) {
       fetchUser();
@@ -25,6 +24,7 @@ export const AuthProvider = ({ children }) => {
       console.error('Failed to fetch user:', error);
       localStorage.removeItem('token');
       localStorage.removeItem('user');
+      setUser(null);
     } finally {
       setLoading(false);
     }
@@ -34,15 +34,13 @@ export const AuthProvider = ({ children }) => {
     try {
       const response = await authAPI.login({ username: email, password });
       const { access_token } = response.data;
-      
       localStorage.setItem('token', access_token);
       await fetchUser();
-      
       return { success: true };
     } catch (error) {
-      return { 
-        success: false, 
-        error: error.response?.data?.detail || 'Ошибка входа' 
+      return {
+        success: false,
+        error: error.response?.data?.detail || 'Ошибка входа',
       };
     }
   };
@@ -50,12 +48,11 @@ export const AuthProvider = ({ children }) => {
   const register = async (userData) => {
     try {
       await authAPI.register(userData);
-      // После регистрации автоматически входим
       return await login(userData.email, userData.password);
     } catch (error) {
-      return { 
-        success: false, 
-        error: error.response?.data?.detail || 'Ошибка регистрации' 
+      return {
+        success: false,
+        error: error.response?.data?.detail || 'Ошибка регистрации',
       };
     }
   };
@@ -66,21 +63,22 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   };
 
+  const isSuperAdmin = user?.role === 'super_admin';
+  const isAdmin = user?.role === 'admin' || isSuperAdmin;
+
   const value = {
     user,
     loading,
     login,
     register,
     logout,
+    refreshUser: fetchUser,
     isAuthenticated: !!user,
-    isAdmin: user?.role === 'admin',
+    isAdmin,
+    isSuperAdmin,
   };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 // eslint-disable-next-line react-refresh/only-export-components

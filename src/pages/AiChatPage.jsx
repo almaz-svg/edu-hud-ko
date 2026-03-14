@@ -97,7 +97,7 @@ const AiChatPage = () => {
     setInput('');
     setIsLoading(true);
     try {
-      const response = await aiAPI.chat(message);
+      const response = await aiAPI.chat({ question: message, language });
       const answer = response.data.answer || copy.apiError;
       addMessage('assistant', answer);
       speakText(answer);
