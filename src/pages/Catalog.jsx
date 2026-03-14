@@ -34,6 +34,12 @@ const TYPE_OPTIONS = [
   { value: 'international', label: 'International' },
 ];
 
+const INSTITUTION_KIND_OPTIONS = [
+  { value: '', label: 'All institutions' },
+  { value: 'university', label: 'Universities' },
+  { value: 'college', label: 'Colleges' },
+];
+
 const SORT_OPTIONS = [
   { value: 'rating', label: 'By rating' },
   { value: 'students', label: 'By students' },
@@ -56,6 +62,7 @@ function readFilters(searchParams) {
     query: searchParams.get('query') || '',
     city: searchParams.get('city') || '',
     type: searchParams.get('type') || '',
+    institution_kind: searchParams.get('institution_kind') || '',
     min_rating: searchParams.get('min_rating') || '',
     max_price: searchParams.get('max_price') || '',
     has_dormitory: searchParams.get('has_dormitory') === 'true',
@@ -81,6 +88,23 @@ function formatInstitutionKind(value) {
   return INSTITUTION_KIND_LABELS[value] || 'Institution';
 }
 
+function formatFreshness(value) {
+  if (!value) {
+    return null;
+  }
+
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return null;
+  }
+
+  return new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(parsed);
+}
+
 function createCatalogParams(filters) {
   const params = {
     sort_by: filters.sort_by,
@@ -97,6 +121,9 @@ function createCatalogParams(filters) {
   }
   if (filters.type) {
     params.type = filters.type;
+  }
+  if (filters.institution_kind) {
+    params.institution_kind = filters.institution_kind;
   }
   if (filters.min_rating) {
     params.min_rating = Number(filters.min_rating);
@@ -371,6 +398,20 @@ const Catalog = () => {
               </select>
             </FilterField>
 
+            <FilterField icon={Landmark} label="Institution">
+              <select
+                value={filters.institution_kind}
+                onChange={(event) => updateFilters({ institution_kind: event.target.value })}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10"
+              >
+                {INSTITUTION_KIND_OPTIONS.map((option) => (
+                  <option key={option.value || 'all-institutions'} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </FilterField>
+
             <FilterField icon={Star} label="Minimum rating">
               <div className="grid grid-cols-2 gap-2">
                 {[3, 5, 7, 9].map((value) => {
@@ -558,6 +599,8 @@ const InstitutionCard = ({
       ? `${(uni.students_count / 1000).toFixed(1)}k`
       : uni.students_count.toString()
     : 'n/a';
+  const syncedLabel = formatFreshness(uni.last_synced_at);
+  const enrichedLabel = formatFreshness(uni.last_enriched_at);
 
   return (
     <Card
@@ -638,6 +681,21 @@ const InstitutionCard = ({
             value={uni.employment_rate != null ? `${uni.employment_rate}%` : 'n/a'}
           />
         </div>
+
+        {(syncedLabel || enrichedLabel) && (
+          <div className="mt-4 flex flex-wrap gap-2 text-xs text-slate-500">
+            {syncedLabel && (
+              <span className="rounded-full bg-slate-100 px-2.5 py-1">
+                Registry sync: {syncedLabel}
+              </span>
+            )}
+            {enrichedLabel && (
+              <span className="rounded-full bg-cyan-50 px-2.5 py-1 text-cyan-700">
+                Website ETL: {enrichedLabel}
+              </span>
+            )}
+          </div>
+        )}
 
         <div className="mt-4 flex gap-2 border-t border-slate-100 pt-4">
           <button
