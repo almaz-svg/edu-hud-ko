@@ -19,6 +19,7 @@ class UniversityCard(BaseModel):
     name: str
     city: str
     type: str
+    institution_kind: str = "university"
     rating: float
     logo_url: Optional[str]
     min_price: Optional[int]
@@ -58,6 +59,12 @@ class CatalogResponse(BaseModel):
     per_page: int
     total_pages: int
     filters_applied: dict
+
+
+def resolve_institution_kind(university: University) -> str:
+    history_json = university.history_json or {}
+    sync_meta = history_json.get("sync_meta") or {}
+    return sync_meta.get("institution_kind") or "university"
 
 
 # --- Эндпоинты ---
@@ -199,6 +206,7 @@ async def get_catalog(
             name=uni.name_ru,
             city=uni.city,
             type=uni.type.value if uni.type else "public",
+            institution_kind=resolve_institution_kind(uni),
             rating=uni.rating or 0,
             logo_url=uni.logo_url,
             min_price=min_p,

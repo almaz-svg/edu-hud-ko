@@ -1,28 +1,26 @@
-# app/schemas/resume_validator.py
+﻿from typing import List, Optional
+
 from pydantic import BaseModel, Field
-from typing import List, Optional
-from datetime import datetime
+
+
+class InterviewQuestion(BaseModel):
+    question_id: int
+    question_text: str
+    time_limit_seconds: int
+    category: str
 
 
 class ResumeUploadResponse(BaseModel):
-    """Ответ после загрузки резюме"""
     session_id: int
     parsed_resume: dict
     suspicious_areas: List[str]
     target_profession: str
     difficulty: str
-
-
-class InterviewQuestion(BaseModel):
-    """Вопрос интервью"""
-    question_id: int
-    question_text: str
-    time_limit_seconds: int
-    category: str  # technical, behavioral, situational
+    first_question: InterviewQuestion
+    total_questions: int
 
 
 class InterviewAnswerRequest(BaseModel):
-    """Запрос с ответом на вопрос"""
     session_id: int
     question_id: int
     answer_text: str
@@ -30,38 +28,36 @@ class InterviewAnswerRequest(BaseModel):
 
 
 class InterviewAnswerResponse(BaseModel):
-    """Ответ после проверки ответа"""
     is_correct: bool
-    confidence_score: float  # 0-100
+    confidence_score: float
     feedback: str
     next_question: Optional[InterviewQuestion] = None
     is_interview_complete: bool = False
 
 
 class SkillVerification(BaseModel):
-    """Верификация навыка"""
     skill_name: str
-    claimed_level: str  # junior, middle, senior
+    claimed_level: str
     verified_level: str
     is_confirmed: bool
     evidence: str
 
 
 class FinalVerdict(BaseModel):
-    """Финальный вердикт"""
     session_id: int
-    readiness_score: int  # 0-100
+    readiness_score: int
     target_profession: str
     verified_skills: List[SkillVerification]
     unverified_skills: List[str]
-    roadmap: List[dict]  # [{topic, resources, priority}]
+    roadmap: List[dict]
     recommended_courses: List[str]
-    estimated_time_to_ready: str  # "2-3 месяца"
+    estimated_time_to_ready: str
     overall_assessment: str
 
 
 class StartInterviewRequest(BaseModel):
-    """Запрос на старт интервью"""
-    target_profession: str = Field(..., description="Целевая профессия")
-    difficulty: str = Field("middle", pattern="^(junior|middle|senior)$")
-    resume_text: Optional[str] = Field(None, description="Текст резюме (опционально)")
+    target_profession: str = Field(..., description='Target role or profession')
+    difficulty: str = Field('middle', pattern='^(junior|middle|senior)$')
+    resume_text: Optional[str] = Field(None, description='Resume plain text')
+    candidate_context: Optional[str] = Field(None, description='Extra context from the candidate')
+    priority_skills: List[str] = Field(default_factory=list, description='Skills to verify with priority')
