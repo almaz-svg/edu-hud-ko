@@ -42,27 +42,27 @@ function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/landing" element={<LandingPage />} />
+              
               <Route path="/" element={<LandingPage />} />
 
               <Route
-                path="/"
                 element={
                   <ProtectedRoute>
                     <Layout />
                   </ProtectedRoute>
                 }
               >
-                <Route path="home" element={<Home />} />
-                <Route path="catalog" element={<Catalog />} />
-                <Route path="university/:id" element={<UniversityDetail />} />
-                <Route path="compare" element={<Compare />} />
-                <Route path="favorites" element={<Favorites />} />
-                <Route path="ai-chat" element={<AiChatPage />} />
-                <Route path="career-guide" element={<CareerGuide />} />
-                <Route path="career-validator" element={<CareerValidator />} />
-                <Route path="admin" element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
-                <Route path="admin/ai-sync" element={<ProtectedRoute requireAdmin><AiSyncPage /></ProtectedRoute>} />
-                <Route path="admin/users" element={<ProtectedRoute requireSuperAdmin><UserManagementPage /></ProtectedRoute>} />
+                <Route path="/home" element={<Home />} />
+                <Route path="/catalog" element={<Catalog />} />
+                <Route path="/university/:id" element={<UniversityDetail />} />
+                <Route path="/compare" element={<Compare />} />
+                <Route path="/favorites" element={<Favorites />} />
+                <Route path="/ai-chat" element={<AiChatPage />} />
+                <Route path="/career-guide" element={<CareerGuide />} />
+                <Route path="/career-validator" element={<CareerValidator />} />
+                <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
+                <Route path="/admin/ai-sync" element={<ProtectedRoute requireAdmin><AiSyncPage /></ProtectedRoute>} />
+                <Route path="/admin/users" element={<ProtectedRoute requireSuperAdmin><UserManagementPage /></ProtectedRoute>} />
               </Route>
 
               <Route path="*" element={<AuthRedirect />} />
