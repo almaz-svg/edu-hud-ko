@@ -8,13 +8,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import get_password_hash
 from app.db.database import get_db
-from app.db.models import RoleEnum, User
+from app.db.models import RoleEnum, User, University
 from app.dependencies import require_admin, require_super_admin
 from app.schemas.user import UserAdminCreate, UserAdminListResponse, UserAdminUpdate
 from scripts.enrich_official_institutions import enrich_institutions_from_websites
 from scripts.import_json import import_university_from_json
 from scripts.sync_official_institutions import get_source_health_report, sync_official_sources
-from app.db.models import University
 from app.services.ai_rating_service import AIRatingService
 
 router = APIRouter(prefix='/admin', tags=['Admin'])
@@ -157,7 +156,10 @@ async def update_user(
 
     await db.commit()
     await db.refresh(user)
-    return user@router.post('/calculate-ai-ratings')
+    return user
+
+
+@router.post('/calculate-ai-ratings')
 async def calculate_ai_ratings(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_admin),
