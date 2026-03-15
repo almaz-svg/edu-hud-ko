@@ -8,6 +8,7 @@ import ProtectedRoute from './components/common/ProtectedRoute';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import LandingPage from './pages/LandingPage';
 
 const Catalog = lazy(() => import('./pages/Catalog'));
 const UniversityDetail = lazy(() => import('./pages/UniversityDetail'));
@@ -40,7 +41,8 @@ function App() {
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
-              <Route path="/" element={<AuthRedirect />} />
+              <Route path="/landing" element={<LandingPage />} />
+              <Route path="/" element={<LandingPage />} />
 
               <Route
                 path="/"
