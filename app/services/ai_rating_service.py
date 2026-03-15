@@ -1,7 +1,7 @@
 ﻿# app/services/ai_rating_service.py
 """
-AI-powered СѓРЅРёРІРµСЂСЃРёС‚РµС‚ СЂРµР№С‚РёРЅРі Р¶ТЇР№РµСЃС–
-OpenAI Р°СЂТ›С‹Р»С‹ СѓРЅРёРІРµСЂСЃРёС‚РµС‚С‚РµСЂРґС– Р±Р°Т“Р°Р»Р°Сѓ Р¶У™РЅРµ Т±СЃС‹РЅС‹СЃС‚Р°СЂ Р±РµСЂСѓ
+AI-powered университет рейтинг жүйесі
+OpenAI арқылы университеттерді бағалау және ұсыныстар беру
 """
 
 from typing import List, Dict, Any, Optional
@@ -15,7 +15,7 @@ from app.db.models import University, Program, Grant, Dormitory
 
 
 class AIRatingService:
-    """AI-Т›СѓР°С‚С‚С‹ СЂРµР№С‚РёРЅРі СЃРµСЂРІРёСЃС–"""
+    """AI-қуатты рейтинг сервисі"""
 
     def __init__(self):
         self.client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
@@ -27,25 +27,25 @@ class AIRatingService:
             db: AsyncSession
     ) -> Dict[str, Any]:
         """
-        РЈРЅРёРІРµСЂСЃРёС‚РµС‚ ТЇС€С–РЅ AI СЂРµР№С‚РёРЅРіС–РЅ РµСЃРµРїС‚РµСѓ
-        РљСЂРёС‚РµСЂРёР№Р»РµСЂ:
-        - РђРєР°РґРµРјРёСЏР»С‹Т› РґРµТЈРіРµР№ (25%)
-        - РРЅС„СЂР°СЃС‚СЂСѓРєС‚СѓСЂР° (20%)
-        - РўСЂСѓРґРѕСѓСЃС‚СЂРѕР№СЃС‚РІРѕ (20%)
-        - РҐР°Р»С‹Т›Р°СЂР°Р»С‹Т› Р±Р°Р№Р»Р°РЅС‹СЃС‚Р°СЂ (15%)
-        - РЎС‚СѓРґРµРЅС‚С‚С–Рє У©РјС–СЂ (10%)
-        - ТљР°СЂР¶С‹Р»С‹Т› Т›РѕР»Р¶РµС‚С–РјРґС–Р»С–Рє (10%)
+        Университет үшін AI рейтингін есептеу
+        Критерийлер:
+        - Академиялық деңгей (25%)
+        - Инфраструктура (20%)
+        - Трудоустройство (20%)
+        - Халықаралық байланыстар (15%)
+        - Студенттік өмір (10%)
+        - Қаржылық қолжетімділік (10%)
         """
 
-        # РЈРЅРёРІРµСЂСЃРёС‚РµС‚ РґРµСЂРµРєС‚РµСЂС–РЅ Р°Р»Сѓ
+        # Университет деректерін алу
         uni_query = select(University).where(University.id == university_id)
         uni_result = await db.execute(uni_query)
         uni = uni_result.scalar_one_or_none()
 
         if not uni:
-            return {"error": "РЈРЅРёРІРµСЂСЃРёС‚РµС‚ С‚Р°Р±С‹Р»РјР°РґС‹"}
+            return {"error": "Университет табылмады"}
 
-        # ТљРѕСЃС‹РјС€Р° РґРµСЂРµРєС‚РµСЂРґС– Р¶РёРЅР°Сѓ
+        # Қосымша деректерді жинау
         programs_count = await db.scalar(
             select(func.count(Program.id)).where(Program.university_id == university_id)
         )
@@ -58,7 +58,7 @@ class AIRatingService:
             select(func.count(Dormitory.id)).where(Dormitory.university_id == university_id)
         ) > 0
 
-        # РћСЂС‚Р°С€Р° Р±Р°Т“РґР°СЂР»Р°РјР° Р±Р°Т“Р°СЃС‹РЅ РµСЃРµРїС‚РµСѓ
+        # Орташа бағдарлама бағасын есептеу
         avg_price = await db.scalar(
             select(func.avg(Program.price)).where(
                 Program.university_id == university_id,
@@ -66,7 +66,7 @@ class AIRatingService:
             )
         ) or 0
 
-        # AI РїСЂРѕРјРїС‚ Т›Т±СЂР°СЃС‚С‹СЂСѓ
+        # AI промпт құрастыру
         analysis_prompt = self._build_rating_prompt(
             university=uni,
             programs_count=programs_count,
@@ -75,16 +75,16 @@ class AIRatingService:
             avg_price=avg_price
         )
 
-        # OpenAI-РґРµРЅ С‚Р°Р»РґР°Сѓ Р°Р»Сѓ
+        # OpenAI-ден талдау алу
         response = await self.client.chat.completions.create(
             model=self.model,
             messages=[
                 {
                     "role": "system",
                     "content": (
-                        "РЎС–Р· СѓРЅРёРІРµСЂСЃРёС‚РµС‚С‚РµСЂРґС– Р±Р°Т“Р°Р»Р°Р№С‚С‹РЅ СЌРєСЃРїРµСЂС‚ Р±РѕР»Р°РјС‹Р·. "
-                        "Р‘РµСЂС–Р»РіРµРЅ РґРµСЂРµРєС‚РµСЂРґС– С‚Р°Р»РґР°Рї, У™РґС–Р» СЂРµР№С‚РёРЅРі Р±РµСЂРµРјС–Р·. "
-                        "Р–Р°СѓР°РїС‚С‹ РјС–РЅРґРµС‚С‚С– С‚ТЇСЂРґРµ JSON С„РѕСЂРјР°С‚С‹РЅРґР° Р±РµСЂС–РјС–Р·."
+                        "Сіз университеттерді бағалайтын эксперт боласыз. "
+                        "Берілген деректерді талдап, әділ рейтинг береміз. "
+                        "Жауапты міндетті түрде JSON форматында беріңіз."
                     )
                 },
                 {"role": "user", "content": analysis_prompt}
@@ -93,10 +93,10 @@ class AIRatingService:
             response_format={"type": "json_object"}
         )
 
-        # Р–Р°СѓР°РїС‚С‹ РїР°СЂСЃРёРЅРі
+        # Жауапты парсинг
         ai_analysis = json.loads(response.choices[0].message.content)
 
-        # Р РµР№С‚РёРЅРіС‚С– РґРµСЂРµРєТ›РѕСЂТ“Р° Р¶Р°ТЈР°СЂС‚Сѓ
+        # Рейтингті дерекқорға жаңарту
         if "overall_rating" in ai_analysis:
             uni.rating = ai_analysis["overall_rating"]
             await db.commit()
@@ -111,67 +111,66 @@ class AIRatingService:
             has_dormitory: bool,
             avg_price: float
     ) -> str:
-        """Р РµР№С‚РёРЅРі ТЇС€С–РЅ РїСЂРѕРјРїС‚ Т›Т±СЂР°СЃС‚С‹СЂСѓ"""
+        """Рейтинг үшін промпт құрастыру"""
 
         return f"""
-РЈРЅРёРІРµСЂСЃРёС‚РµС‚С‚С– С‚У©РјРµРЅРґРµРіС– РєСЂРёС‚РµСЂРёР№Р»РµСЂ Р±РѕР№С‹РЅС€Р° Р±Р°Т“Р°Р»Р°ТЈС‹Р· (0-С‚РµРЅ 10-Т“Р° РґРµР№С–РЅ):
+Университетті төмендегі критерийлер бойынша бағалаңыз (0-ден 10-ға дейін):
 
-**РЈРќРР’Р•Р РЎРРўР•Рў РўРЈР РђР›Р« РђТљРџРђР РђРў:**
-- РђС‚С‹: {university.name_ru}
-- ТљР°Р»Р°: {university.city}
-- РўТЇСЂС–: {university.type}
-- ТљТ±СЂС‹Р»Т“Р°РЅ Р¶С‹Р»: {university.founded_year or 'Р‘РµР»РіС–СЃС–Р·'}
-- ТљР°Р·С–СЂРіС– СЂРµР№С‚РёРЅРі: {university.rating}
-- РЎС‚СѓРґРµРЅС‚С‚РµСЂ СЃР°РЅС‹: {university.total_students or 'РђТ›РїР°СЂР°С‚ Р¶РѕТ›'}
-- РҐР°Р»С‹Т›Р°СЂР°Р»С‹Т› СЃС‚СѓРґРµРЅС‚С‚РµСЂ: {university.international_students or 0}
-- РћТ›С‹С‚СѓС€С‹Р»Р°СЂ СЃР°РЅС‹: {university.total_teachers or 'РђТ›РїР°СЂР°С‚ Р¶РѕТ›'}
-- Р”РѕРєС‚РѕСЂР»Р°СЂ СЃР°РЅС‹: {university.doctors_count or 0}
-- PhD РёРµР»РµСЂС–: {university.phd_count or 0}
-- РљР°РјРїСѓСЃ Р°СѓРґР°РЅС‹: {university.campus_area or 'РђТ›РїР°СЂР°С‚ Р¶РѕТ›'} РіР°
-- Т’РёРјР°СЂР°С‚С‚Р°СЂ СЃР°РЅС‹: {university.buildings_count or 'РђТ›РїР°СЂР°С‚ Р¶РѕТ›'}
+**УНИВЕРСИТЕТ ТУРАЛЫ АҚПАРАТ:**
+- Аты: {university.name_ru}
+- Қала: {university.city}
+- Түрі: {university.type}
+- Құрылған жыл: {university.founded_year or 'Белгісіз'}
+- Қазіргі рейтинг: {university.rating}
+- Студенттер саны: {university.total_students or 'Ақпарат жоқ'}
+- Халықаралық студенттер: {university.international_students or 0}
+- Оқытушылар саны: {university.total_teachers or 'Ақпарат жоқ'}
+- Докторлар саны: {university.doctors_count or 0}
+- PhD иелері: {university.phd_count or 0}
+- Кампус ауданы: {university.campus_area or 'Ақпарат жоқ'} га
+- Ғимараттар саны: {university.buildings_count or 'Ақпарат жоқ'}
 
-**Р‘РђТ’Р”РђР Р›РђРњРђР›РђР :**
-- Р‘Р°СЂР»С‹Т› Р±Р°Т“РґР°СЂР»Р°РјР°Р»Р°СЂ: {programs_count}
-- РћСЂС‚Р°С€Р° РѕТ›Сѓ Р°Т›С‹СЃС‹: {avg_price:,.0f} в‚ё
+**БАҒДАРЛАМАЛАР:**
+- Барлық бағдарламалар: {programs_count}
+- Орташа оқу ақысы: {avg_price:,.0f} ₸
 
-**Р“Р РђРќРўРўРђР  РњР•Рќ ТљРћР›Р”РђРЈ:**
-- Р“СЂР°РЅС‚С‚Р°СЂ СЃР°РЅС‹: {grants_count}
+**ГРАНТТАР МЕН ҚОЛДАУ:**
+- Гранттар саны: {grants_count}
 
-**РРќР¤Р РђРЎРўР РЈРљРўРЈР Рђ:**
-- Р–Р°С‚Р°Т›С…Р°РЅР°: {"Р‘Р°СЂ" if has_dormitory else "Р–РѕТ›"}
-- УСЃРєРµСЂРё РєР°С„РµРґСЂР°: {"Р‘Р°СЂ" if university.has_military_department else "Р–РѕТ›"}
+**ИНФРАСТРУКТУРА:**
+- Жатақхана: {"Бар" if has_dormitory else "Жоқ"}
+- Әскери кафедра: {"Бар" if university.has_military_department else "Жоқ"}
 
-**РўР РЈР”РћРЈРЎРўР РћР™РЎРўР’Рћ:**
-- РўСЂСѓРґРѕСѓСЃС‚СЂРѕР№СЃС‚РІРѕ РґРµТЈРіРµР№С–: {university.employment_rate or 'РђТ›РїР°СЂР°С‚ Р¶РѕТ›'}%
+**ТРУДОУСТРОЙСТВО:**
+- Трудоустройство деңгейі: {university.employment_rate or 'Ақпарат жоқ'}%
 
-**РњРРЎРЎРРЇ:**
-{university.mission or 'РљУ©СЂСЃРµС‚С–Р»РјРµРіРµРЅ'}
+**МИССИЯ:**
+{university.mission or 'Көрсетілмеген'}
 
-**РЎРРџРђРўРўРђРњРђ:**
-{university.description or 'РљУ©СЂСЃРµС‚С–Р»РјРµРіРµРЅ'}
+**СИПАТТАМА:**
+{university.description or 'Көрсетілмеген'}
 
 ---
 
-**РўРђРџРЎР«Р РњРђ:** 
-РўУ©РјРµРЅРґРµРіС– JSON С„РѕСЂРјР°С‚С‹РЅРґР° Р¶Р°СѓР°Рї Р±РµСЂС–ТЈС–Р·:
+**ТАПСЫРМА:** Төмендегі JSON форматында жауап беріңіз:
 
 {{
-  "overall_rating": <0-10 Р°СЂР°Р»С‹Т“С‹РЅРґР° Р¶Р°Р»РїС‹ СЂРµР№С‚РёРЅРі>,
+  "overall_rating": <0-10 аралығында жалпы рейтинг>,
   "categories": {{
-    "academic_level": <0-10, Р°РєР°РґРµРјРёСЏР»С‹Т› РґРµТЈРіРµР№>,
-    "infrastructure": <0-10, РёРЅС„СЂР°СЃС‚СЂСѓРєС‚СѓСЂР°>,
-    "employment": <0-10, Р¶Т±РјС‹СЃТ›Р° РѕСЂРЅР°Р»Р°СЃСѓ>,
-    "international": <0-10, С…Р°Р»С‹Т›Р°СЂР°Р»С‹Т› Р±Р°Р№Р»Р°РЅС‹СЃС‚Р°СЂ>,
-    "student_life": <0-10, СЃС‚СѓРґРµРЅС‚С‚С–Рє У©РјС–СЂ>,
-    "affordability": <0-10, Т›Р°СЂР¶С‹Р»С‹Т› Т›РѕР»Р¶РµС‚С–РјРґС–Р»С–Рє>
+    "academic_level": <0-10, академиялық деңгей>,
+    "infrastructure": <0-10, инфраструктура>,
+    "employment": <0-10, жұмысқа орналасу>,
+    "international": <0-10, халықаралық байланыстар>,
+    "student_life": <0-10, студенттік өмір>,
+    "affordability": <0-10, қаржылық қолжетімділік>
   }},
-  "strengths": [<3 Р±Р°СЃС‚С‹ Р°СЂС‚С‹Т›С€С‹Р»С‹Т›>],
-  "weaknesses": [<2 Р¶РµС‚С–СЃРїРµСѓС€С–Р»С–Рє>],
-  "recommendation": "<1 Р°Р±Р·Р°С†Р»С‹Т› Т±СЃС‹РЅС‹СЃ>",
-  "ideal_for": [<Т›Р°РЅРґР°Р№ СЃС‚СѓРґРµРЅС‚С‚РµСЂРіРµ СЃУ™Р№РєРµСЃ РєРµР»РµРґС–>]
+  "strengths": [<3 басты артықшылық>],
+  "weaknesses": [<2 жетіспеушілік>],
+  "recommendation": "<1 абзацтық ұсыныс>",
+  "ideal_for": [<қандай студенттерге сәйкес келеді>]
 }}
 
-РњРђТўР«Р—Р”Р«: РўРµРє Т›Р°РЅР° Т›РѕР» Р¶РµС‚С–РјРґС– РґРµСЂРµРєС‚РµСЂРіРµ СЃТЇР№РµРЅС–ТЈС–Р·. Р–Р°Р»Т“Р°РЅ Р°Т›РїР°СЂР°С‚ Т›РѕСЃРїР°ТЈС‹Р·.
+МАҢЫЗДЫ: Тек қана қол жетімді деректерге сүйеніңіз. Жалған ақпарат қоспаңыз.
 """
 
     async def compare_universities_ai(
@@ -181,22 +180,22 @@ class AIRatingService:
             user_preferences: Optional[Dict] = None
     ) -> Dict[str, Any]:
         """
-        РЈРЅРёРІРµСЂСЃРёС‚РµС‚С‚РµСЂРґС– AI Р°СЂТ›С‹Р»С‹ СЃР°Р»С‹СЃС‚С‹СЂСѓ
+        Университеттерді AI арқылы салыстыру
         user_preferences: {budget, interests, score, city_preference}
         """
 
         if len(university_ids) < 2:
-            return {"error": "РљРµРј РґРµРіРµРЅРґРµ 2 СѓРЅРёРІРµСЂСЃРёС‚РµС‚ РєРµСЂРµРє"}
+            return {"error": "Кем дегенде 2 университет керек"}
 
         if len(university_ids) > 5:
-            return {"error": "РњР°РєСЃРёРјСѓРј 5 СѓРЅРёРІРµСЂСЃРёС‚РµС‚ СЃР°Р»С‹СЃС‚С‹СЂСѓТ“Р° Р±РѕР»Р°РґС‹"}
+            return {"error": "Максимум 5 университет салыстыруға болады"}
 
-        # РЈРЅРёРІРµСЂСЃРёС‚РµС‚С‚РµСЂ РґРµСЂРµРєС‚РµСЂС–РЅ Р¶РёРЅР°Сѓ
+        # Университеттер деректерін жинау
         unis_query = select(University).where(University.id.in_(university_ids))
         unis_result = await db.execute(unis_query)
         universities = unis_result.scalars().all()
 
-        # УСЂР±С–СЂ СѓРЅРёРІРµСЂСЃРёС‚РµС‚ ТЇС€С–РЅ С‚РѕР»С‹Т› РґРµСЂРµРєС‚РµСЂ
+        # Әрбір университет үшін толық деректер
         uni_data = []
         for uni in universities:
             programs_count = await db.scalar(
@@ -232,7 +231,7 @@ class AIRatingService:
                 "description": uni.description
             })
 
-        # РЎР°Р»С‹СЃС‚С‹СЂСѓ РїСЂРѕРјРїС‚С‹
+        # Салыстыру промпты
         comparison_prompt = self._build_comparison_prompt(uni_data, user_preferences)
 
         response = await self.client.chat.completions.create(
@@ -241,9 +240,9 @@ class AIRatingService:
                 {
                     "role": "system",
                     "content": (
-                        "РЎС–Р· СѓРЅРёРІРµСЂСЃРёС‚РµС‚С‚РµСЂРґС– СЃР°Р»С‹СЃС‚С‹СЂР°С‚С‹РЅ РєРµТЈРµСЃС€С– Р±РѕР»Р°РјС‹Р·. "
-                        "РЎС‚СѓРґРµРЅС‚С‚С–ТЈ Т›Р°Р¶РµС‚С‚С–Р»С–РєС‚РµСЂС–РЅРµ СЃР°Р№ РµТЈ Р¶Р°Т›СЃС‹ РЅТ±СЃТ›Р°РЅС‹ С‚Р°Р±С‹ТЈС‹Р·. "
-                        "Р–Р°СѓР°РїС‚С‹ JSON С„РѕСЂРјР°С‚С‹РЅРґР° Р±РµСЂС–ТЈС–Р·."
+                        "Сіз университеттерді салыстыратын кеңесші боласыз. "
+                        "Студенттің қажеттіліктеріне сай ең жақсы нұсқаны табыңыз. "
+                        "Жауапты JSON форматында беріңіз."
                     )
                 },
                 {"role": "user", "content": comparison_prompt}
@@ -261,21 +260,21 @@ class AIRatingService:
             universities: List[Dict],
             user_prefs: Optional[Dict]
     ) -> str:
-        """РЎР°Р»С‹СЃС‚С‹СЂСѓ РїСЂРѕРјРїС‚С‹РЅ Т›Т±СЂР°СЃС‚С‹СЂСѓ"""
+        """Салыстыру промптын құрастыру"""
 
         unis_text = "\n\n".join([
             f"""
 **{i + 1}. {uni['name']}**
 - ID: {uni['id']}
-- ТљР°Р»Р°: {uni['city']}
-- РўТЇСЂС–: {uni['type']}
-- Р РµР№С‚РёРЅРі: {uni['rating']}/5
-- РЎС‚СѓРґРµРЅС‚С‚РµСЂ: {uni['students'] or 'Р‘РµР»РіС–СЃС–Р·'}
-- Р‘Р°Т“РґР°СЂР»Р°РјР°Р»Р°СЂ: {uni['programs']}
-- РћСЂС‚Р°С€Р° РѕТ›Сѓ Р°Т›С‹СЃС‹: {uni['avg_price']:,.0f} в‚ё
-- РњРёРЅРёРјР°Р»РґС‹ РѕТ›Сѓ Р°Т›С‹СЃС‹: {uni['min_price']:,.0f} в‚ё
-- РўСЂСѓРґРѕСѓСЃС‚СЂРѕР№СЃС‚РІРѕ: {uni['employment'] or 'Р‘РµР»РіС–СЃС–Р·'}%
-- Р–Р°С‚Р°Т›С…Р°РЅР°: {"Р‘Р°СЂ" if uni['has_dormitory'] else "Р–РѕТ›"}
+- Қала: {uni['city']}
+- Түрі: {uni['type']}
+- Рейтинг: {uni['rating']}/5
+- Студенттер: {uni['students'] or 'Белгісіз'}
+- Бағдарламалар: {uni['programs']}
+- Орташа оқу ақысы: {uni['avg_price']:,.0f} ₸
+- Минималды оқу ақысы: {uni['min_price']:,.0f} ₸
+- Трудоустройство: {uni['employment'] or 'Белгісіз'}%
+- Жатақхана: {"Бар" if uni['has_dormitory'] else "Жоқ"}
             """
             for i, uni in enumerate(universities)
         ])
@@ -283,42 +282,42 @@ class AIRatingService:
         prefs_text = ""
         if user_prefs:
             prefs_text = f"""
-**РЎРўРЈР”Р•РќРў ТљРђР›РђРЈР›РђР Р«:**
-- Р‘СЋРґР¶РµС‚: {user_prefs.get('budget', 'РљУ©СЂСЃРµС‚С–Р»РјРµРіРµРЅ')}
-- ТљС‹Р·С‹Т“СѓС€С‹Р»С‹Т›С‚Р°СЂ: {user_prefs.get('interests', 'РљУ©СЂСЃРµС‚С–Р»РјРµРіРµРЅ')}
-- Р•РќРў Р±Р°Р»Р»РґР°СЂС‹: {user_prefs.get('score', 'РљУ©СЂСЃРµС‚С–Р»РјРµРіРµРЅ')}
-- ТљР°Р»Р°СѓС‹ Р±РѕР№С‹РЅС€Р° Т›Р°Р»Р°: {user_prefs.get('city_preference', 'РљУ©СЂСЃРµС‚С–Р»РјРµРіРµРЅ')}
+**СТУДЕНТ ҚАЛАУЛАРЫ:**
+- Бюджет: {user_prefs.get('budget', 'Көрсетілмеген')}
+- Қызығушылықтар: {user_prefs.get('interests', 'Көрсетілмеген')}
+- ҰБТ (ЕНТ) балдары: {user_prefs.get('score', 'Көрсетілмеген')}
+- Қалауы бойынша қала: {user_prefs.get('city_preference', 'Көрсетілмеген')}
             """
 
         return f"""
-РўУ©РјРµРЅРґРµРіС– СѓРЅРёРІРµСЂСЃРёС‚РµС‚С‚РµСЂРґС– СЃР°Р»С‹СЃС‚С‹СЂС‹Рї, СЃС‚СѓРґРµРЅС‚ ТЇС€С–РЅ РµТЈ Р¶Р°Т›СЃС‹ РЅТ±СЃТ›Р°РЅС‹ Р°РЅС‹Т›С‚Р°ТЈС‹Р·:
+Төмендегі университеттерді салыстырып, студент үшін ең жақсы нұсқаны анықтаңыз:
 
 {unis_text}
 
 {prefs_text}
 
-**РўРђРџРЎР«Р РњРђ:**
-JSON С„РѕСЂРјР°С‚С‹РЅРґР° Р¶Р°СѓР°Рї Р±РµСЂС–ТЈС–Р·:
+**ТАПСЫРМА:**
+JSON форматында жауап беріңіз:
 
 {{
-  "recommended_university_id": <РµТЈ Р¶Р°Т›СЃС‹ РЅТ±СЃТ›Р° ID>,
+  "recommended_university_id": <ең жақсы нұсқа ID>,
   "ranking": [
-    {{"university_id": <id>, "rank": 1, "score": 95, "reason": "СЃРµР±РµР±С–"}},
+    {{"university_id": <id>, "rank": 1, "score": 95, "reason": "себебі"}},
     ...
   ],
   "comparison_table": {{
-    "academic": {{"winner_id": <id>, "analysis": "С‚Р°Р»РґР°Сѓ"}},
-    "price": {{"winner_id": <id>, "analysis": "С‚Р°Р»РґР°Сѓ"}},
-    "infrastructure": {{"winner_id": <id>, "analysis": "С‚Р°Р»РґР°Сѓ"}},
-    "location": {{"winner_id": <id>, "analysis": "С‚Р°Р»РґР°Сѓ"}}
+    "academic": {{"winner_id": <id>, "analysis": "талдау"}},
+    "price": {{"winner_id": <id>, "analysis": "талдау"}},
+    "infrastructure": {{"winner_id": <id>, "analysis": "талдау"}},
+    "location": {{"winner_id": <id>, "analysis": "талдау"}}
   }},
-  "final_recommendation": "<С‚РѕР»С‹Т› Т±СЃС‹РЅС‹СЃ 2-3 Р°Р±Р·Р°С†>",
+  "final_recommendation": "<толық ұсыныс 2-3 абзац>",
   "alternatives": [
-    {{"university_id": <id>, "reason": "РЅРµРіРµ Р±Р°Р»Р°РјР° Р±РѕР»С‹Рї С‚Р°Р±С‹Р»Р°РґС‹"}}
+    {{"university_id": <id>, "reason": "неге балама болып табылады"}}
   ]
 }}
 
-РЎС‚СѓРґРµРЅС‚С‚С–ТЈ Т›Р°Р»Р°СѓР»Р°СЂС‹РЅ РµСЃРєРµСЂС–Рї, РѕР±СЉРµРєС‚РёРІС‚С– С‚Р°Р»РґР°Сѓ Р¶Р°СЃР°ТЈС‹Р·.
+Студенттің қалауларын ескеріп, объективті талдау жасаңыз.
 """
 
     async def get_personalized_recommendations(
@@ -328,18 +327,18 @@ JSON С„РѕСЂРјР°С‚С‹РЅРґР° Р¶Р°СѓР°Рї Р±РµС
             limit: int = 5
     ) -> Dict[str, Any]:
         """
-        Р–РµРєРµР»РµРЅРґС–СЂС–Р»РіРµРЅ Т±СЃС‹РЅС‹СЃС‚Р°СЂ Р°Р»Сѓ
+        Жекелендірілген ұсыныстар алу
         user_profile: {
-            score: int (Р•РќРў Р±Р°Р»Р»РґР°СЂС‹),
-            budget: int (Р±СЋРґР¶РµС‚),
-            interests: str (Т›С‹Р·С‹Т“СѓС€С‹Р»С‹Т›С‚Р°СЂ),
-            preferred_city: str (Т›Р°Р»Р°СѓС‹ Т›Р°Р»Р°),
+            score: int (ҰБТ балдары),
+            budget: int (бюджет),
+            interests: str (қызығушылықтар),
+            preferred_city: str (қалауы қала),
             degree: str (bachelor/master/phd),
             need_dormitory: bool
         }
         """
 
-        # Р‘Р°Р·Р°Р»С‹Т› С„РёР»СЊС‚СЂР°С†РёСЏ
+        # Базалық фильтрация
         query = select(University)
 
         if user_profile.get('preferred_city'):
@@ -348,16 +347,16 @@ JSON С„РѕСЂРјР°С‚С‹РЅРґР° Р¶Р°СѓР°Рї Р±РµС
         if user_profile.get('need_dormitory'):
             query = query.where(University.has_dormitory == True)
 
-        # РўРѕРї 15 СѓРЅРёРІРµСЂСЃРёС‚РµС‚С‚С– Р°Р»Сѓ (AI РєРµР№С–РЅС–СЂРµРє С‚ТЇР·РµС‚РµРґС–)
+        # Топ 15 университетті алу (AI кейінірек түзетеді)
         query = query.order_by(University.rating.desc()).limit(15)
 
         result = await db.execute(query)
         candidates = result.scalars().all()
 
         if not candidates:
-            return {"error": "РљСЂРёС‚РµСЂРёР№Р»РµСЂРіРµ СЃУ™Р№РєРµСЃ СѓРЅРёРІРµСЂСЃРёС‚РµС‚ С‚Р°Р±С‹Р»РјР°РґС‹"}
+            return {"error": "Критерийлерге сәйкес университет табылмады"}
 
-        # УСЂР±С–СЂ РєР°РЅРґРёРґР°С‚ ТЇС€С–РЅ РґРµСЂРµРєС‚РµСЂ
+        # Әрбір кандидат үшін деректер
         candidates_data = []
         for uni in candidates:
             programs = await db.execute(
@@ -365,7 +364,7 @@ JSON С„РѕСЂРјР°С‚С‹РЅРґР° Р¶Р°СѓР°Рї Р±РµС
             )
             programs_list = programs.scalars().all()
 
-            # Р‘СЋРґР¶РµС‚РєРµ СЃУ™Р№РєРµСЃ Р±Р°Т“РґР°СЂР»Р°РјР°Р»Р°СЂРґС‹ С„РёР»СЊС‚СЂР»РµСѓ
+            # Бюджетке сәйкес бағдарламаларды фильтрлеу
             affordable_programs = [
                 p for p in programs_list
                 if p.price and user_profile.get('budget') and p.price <= user_profile['budget']
@@ -383,7 +382,7 @@ JSON С„РѕСЂРјР°С‚С‹РЅРґР° Р¶Р°СѓР°Рї Р±РµС
                 "description": uni.description[:300] if uni.description else ""
             })
 
-        # AI Т±СЃС‹РЅС‹СЃС‹РЅ Р°Р»Сѓ
+        # AI ұсынысын алу
         rec_prompt = self._build_recommendation_prompt(user_profile, candidates_data)
 
         response = await self.client.chat.completions.create(
@@ -392,8 +391,8 @@ JSON С„РѕСЂРјР°С‚С‹РЅРґР° Р¶Р°СѓР°Рї Р±РµС
                 {
                     "role": "system",
                     "content": (
-                        "РЎС–Р· СЃС‚СѓРґРµРЅС‚С‚РµСЂРіРµ СѓРЅРёРІРµСЂСЃРёС‚РµС‚ С‚Р°ТЈРґР°СѓРґР° РєУ©РјРµРєС‚РµСЃРµС‚С–РЅ РєРµТЈРµСЃС€С– Р±РѕР»Р°РјС‹Р·. "
-                        "РћР»Р°СЂРґС‹ТЈ РїСЂРѕС„РёР»С–РЅРµ СЃР°Р№ РµТЈ Р¶Р°Т›СЃС‹ 5 РЅТ±СЃТ›Р°РЅС‹ Т±СЃС‹РЅС‹ТЈС‹Р·."
+                        "Сіз студенттерге университет таңдауда көмектесетін кеңесші боласыз. "
+                        "Олардың профиліне сай ең жақсы 5 нұсқаны ұсыныңыз."
                     )
                 },
                 {"role": "user", "content": rec_prompt}
@@ -411,176 +410,45 @@ JSON С„РѕСЂРјР°С‚С‹РЅРґР° Р¶Р°СѓР°Рї Р±РµС
             profile: Dict,
             candidates: List[Dict]
     ) -> str:
-        """Т°СЃС‹РЅС‹СЃ РїСЂРѕРјРїС‚С‹РЅ Т›Т±СЂР°СЃС‚С‹СЂСѓ"""
+        """Ұсыныс промптын құрастыру"""
 
         candidates_text = "\n".join([
-            f"{i + 1}. {c['name']} (ID: {c['id']}) - Р РµР№С‚РёРЅРі: {c['rating']}, "
-            f"Р‘Р°Т“РґР°СЂР»Р°РјР°Р»Р°СЂ: {c['programs_total']}, "
-            f"ТљРѕР»Р¶РµС‚С–РјРґС–: {c['affordable_programs']}, "
-            f"Р–Р°С‚Р°Т›С…Р°РЅР°: {'Р‘Р°СЂ' if c['has_dormitory'] else 'Р–РѕТ›'}"
+            f"{i + 1}. {c['name']} (ID: {c['id']}) - Рейтинг: {c['rating']}, "
+            f"Бағдарламалар: {c['programs_total']}, "
+            f"Қолжетімді: {c['affordable_programs']}, "
+            f"Жатақхана: {'Бар' if c['has_dormitory'] else 'Жоқ'}"
             for i, c in enumerate(candidates)
         ])
 
         return f"""
-**РЎРўРЈР”Р•РќРў РџР РћР¤РР›Р†:**
-- Р•РќРў Р±Р°Р»Р»РґР°СЂС‹: {profile.get('score', 'РљУ©СЂСЃРµС‚С–Р»РјРµРіРµРЅ')}
-- Р‘СЋРґР¶РµС‚: {profile.get('budget', 'РљУ©СЂСЃРµС‚С–Р»РјРµРіРµРЅ')} в‚ё
-- ТљС‹Р·С‹Т“СѓС€С‹Р»С‹Т›С‚Р°СЂ: {profile.get('interests', 'РљУ©СЂСЃРµС‚С–Р»РјРµРіРµРЅ')}
-- ТљР°Р»Р°СѓС‹ Т›Р°Р»Р°: {profile.get('preferred_city', 'РљРµР· РєРµР»РіРµРЅ')}
-- Р”У™СЂРµР¶Рµ: {profile.get('degree', 'bachelor')}
-- Р–Р°С‚Р°Т›С…Р°РЅР° РєРµСЂРµРє: {"РУ™" if profile.get('need_dormitory') else "Р–РѕТ›"}
+**СТУДЕНТ ПРОФИЛІ:**
+- ҰБТ (ЕНТ) балдары: {profile.get('score', 'Көрсетілмеген')}
+- Бюджет: {profile.get('budget', 'Көрсетілмеген')} ₸
+- Қызығушылықтар: {profile.get('interests', 'Көрсетілмеген')}
+- Қалауы бойынша қала: {profile.get('preferred_city', 'Кез келген')}
+- Дәреже: {profile.get('degree', 'bachelor')}
+- Жатақхана керек: {"Иә" if profile.get('need_dormitory') else "Жоқ"}
 
-**РљРђРќР”РР”РђРўРўРђР :**
+**КАНДИДАТТАР:**
 {candidates_text}
 
-**РўРђРџРЎР«Р РњРђ:**
-Р•ТЈ Р¶Р°Т›СЃС‹ 5 СѓРЅРёРІРµСЂСЃРёС‚РµС‚С‚С– С‚Р°ТЈРґР°Рї, JSON С„РѕСЂРјР°С‚С‹РЅРґР° Р¶Р°СѓР°Рї Р±РµСЂС–ТЈС–Р·:
+**ТАПСЫРМА:**
+Ең жақсы 5 университетті таңдап, JSON форматында жауап беріңіз:
 
 {{
   "top_recommendations": [
     {{
       "university_id": <id>,
-      "match_score": <0-100 ТЇР№Р»РµСЃС–РјРґС–Р»С–Рє Р±Р°Р»Р»>,
-      "reasons": [<РЅРµРіРµ Т±СЃС‹РЅС‹Р»Р°РґС‹>],
-      "pros": [<Р°СЂС‚С‹Т›С€С‹Р»С‹Т›С‚Р°СЂ>],
-      "cons": [<РєРµРјС€С–Р»С–РєС‚РµСЂ>],
-      "suggested_programs": [<Т±СЃС‹РЅС‹Р»Р°С‚С‹РЅ Р±Р°Т“РґР°СЂР»Р°РјР°Р»Р°СЂ>]
+      "match_score": <0-100 үйлесімділік балл>,
+      "reasons": [<неге ұсынылады>],
+      "pros": [<артықшылықтар>],
+      "cons": [<кемшіліктер>],
+      "suggested_programs": [<ұсынылатын бағдарламалар>]
     }}
   ],
-  "overall_advice": "<Р¶Р°Р»РїС‹ РєРµТЈРµСЃ>",
-  "next_steps": [<РєРµР»РµСЃС– Т›Р°РґР°РјРґР°СЂ>]
+  "overall_advice": "<жалпы кеңес>",
+  "next_steps": [<келесі қадамдар>]
 }}
 
-РЎС‚СѓРґРµРЅС‚С‚С–ТЈ РјТЇРјРєС–РЅРґС–РєС‚РµСЂС– РјРµРЅ Т›С‹Р·С‹Т“СѓС€С‹Р»С‹Т›С‚Р°СЂС‹РЅ РµСЃРєРµСЂС–ТЈС–Р·.
+Студенттің мүмкіндіктері мен қызығушылықтарын ескеріңіз.
 """
-
-
-# API Endpoint ТЇС€С–РЅ Р¶Р°ТЈР° СЂРѕСѓС‚РµСЂ
-# app/routers/ai_rating.py
-
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
-from pydantic import BaseModel, Field
-from typing import List, Optional
-
-from app.db.database import get_db
-from app.dependencies import get_current_user, has_admin_role
-from app.db.models import User
-from app.services.ai_rating_service import AIRatingService
-
-router = APIRouter(prefix="/ai-rating", tags=["AI Rating"])
-
-
-class RatingRequest(BaseModel):
-    university_id: int
-
-
-class CompareRequest(BaseModel):
-    university_ids: List[int] = Field(..., min_items=2, max_items=5)
-    budget: Optional[int] = None
-    interests: Optional[str] = None
-    score: Optional[int] = None
-    city_preference: Optional[str] = None
-
-
-class RecommendationRequest(BaseModel):
-    score: int = Field(..., ge=0, le=140)
-    budget: Optional[int] = Field(None, ge=0)
-    interests: str
-    preferred_city: Optional[str] = None
-    degree: str = "bachelor"
-    need_dormitory: bool = False
-
-
-@router.post("/calculate/{university_id}")
-async def calculate_university_rating(
-        university_id: int,
-        db: AsyncSession = Depends(get_db),
-        current_user: User = Depends(get_current_user)
-):
-    """
-    РЈРЅРёРІРµСЂСЃРёС‚РµС‚ ТЇС€С–РЅ AI СЂРµР№С‚РёРЅРіС–РЅ РµСЃРµРїС‚РµСѓ
-    (РўРµРє Р°РґРјРёРЅРґРµСЂ ТЇС€С–РЅ)
-    """
-    if not has_admin_role(current_user):
-        raise HTTPException(403, "РўРµРє Р°РґРјРёРЅРґРµСЂ СЂРµР№С‚РёРЅРі РµСЃРµРїС‚РµР№ Р°Р»Р°РґС‹")
-
-    service = AIRatingService()
-    result = await service.calculate_ai_rating(university_id, db)
-
-    return result
-
-
-@router.post("/compare")
-async def compare_universities(
-        request: CompareRequest,
-        db: AsyncSession = Depends(get_db)
-):
-    """
-    РЈРЅРёРІРµСЂСЃРёС‚РµС‚С‚РµСЂРґС– AI Р°СЂТ›С‹Р»С‹ СЃР°Р»С‹СЃС‚С‹СЂСѓ
-    """
-    service = AIRatingService()
-
-    user_prefs = {
-        "budget": request.budget,
-        "interests": request.interests,
-        "score": request.score,
-        "city_preference": request.city_preference
-    }
-
-    result = await service.compare_universities_ai(
-        request.university_ids,
-        db,
-        user_prefs
-    )
-
-    return result
-
-
-@router.post("/recommend")
-async def get_recommendations(
-        request: RecommendationRequest,
-        db: AsyncSession = Depends(get_db)
-):
-    """
-    Р–РµРєРµР»РµРЅРґС–СЂС–Р»РіРµРЅ СѓРЅРёРІРµСЂСЃРёС‚РµС‚ Т±СЃС‹РЅС‹СЃС‚Р°СЂС‹РЅ Р°Р»Сѓ
-    """
-    service = AIRatingService()
-
-    result = await service.get_personalized_recommendations(
-        user_profile=request.model_dump(),
-        db=db
-    )
-
-    return result
-
-
-@router.post("/batch-calculate")
-async def batch_calculate_ratings(
-        db: AsyncSession = Depends(get_db),
-        current_user: User = Depends(get_current_user)
-):
-    """
-    Р‘Р°СЂР»С‹Т› СѓРЅРёРІРµСЂСЃРёС‚РµС‚С‚РµСЂ ТЇС€С–РЅ СЂРµР№С‚РёРЅРіС‚С– Т›Р°Р№С‚Р° РµСЃРµРїС‚РµСѓ
-    (РўРµРє Р°РґРјРёРЅРґРµСЂ ТЇС€С–РЅ)
-    """
-    if not has_admin_role(current_user):
-        raise HTTPException(403, "ТљРѕР» Р¶РµС‚С–РјРґС– РµРјРµСЃ")
-
-    from app.db.models import University
-    from sqlalchemy import select
-
-    unis = await db.execute(select(University))
-    all_unis = unis.scalars().all()
-
-    service = AIRatingService()
-    results = []
-
-    for uni in all_unis[:10]:  # РђР»Т“Р°С€Т›С‹ 10 ТЇС€С–РЅ (demo)
-        try:
-            result = await service.calculate_ai_rating(uni.id, db)
-            results.append({"university_id": uni.id, "status": "success", "rating": result.get("overall_rating")})
-        except Exception as e:
-            results.append({"university_id": uni.id, "status": "error", "error": str(e)})
-
-    return {"processed": len(results), "results": results}

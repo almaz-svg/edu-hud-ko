@@ -13,6 +13,8 @@ from app.schemas.user import UserAdminCreate, UserAdminListResponse, UserAdminUp
 from scripts.enrich_official_institutions import enrich_institutions_from_websites
 from scripts.import_json import import_university_from_json
 from scripts.sync_official_institutions import get_source_health_report, sync_official_sources
+from app.db.models import University
+from app.services.ai_rating_service import AIRatingService
 
 router = APIRouter(prefix='/admin', tags=['Admin'])
 
@@ -155,3 +157,40 @@ async def update_user(
     await db.commit()
     await db.refresh(user)
     return user
+
+@router.post('/calculate-ai-ratings')
+async def calculate_ai_ratings(
+    limit: int = Query(10, ge=1, le=50, description="Сколько вузов оценить за один запуск"),
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    """Массовый расчет рейтингов через ИИ для вузов без рейтинга"""
+    # Ищем вузы, у которых рейтинг еще 0 (чтобы не тратить токены на уже оцененные)
+    result = await db.execute(
+        select(University)
+        .where(University.rating == 0)
+        .limit(limit)
+    )
+    unis = result.scalars().all()
+
+    if not unis:
+        return {"status": "ok", "message": "Все вузы уже имеют рейтинг!", "results": []}
+
+    service = AIRatingService()
+    results = []
+
+    for uni in unis:
+        try:
+            # Сервис сам сделает запрос в OpenAI, обновит uni.rating и сделает db.commit()
+            res = await service.calculate_ai_rating(uni.id, db)
+            results.append({
+                "id": uni.id, 
+                "name": uni.name_ru, 
+                "new_rating": res.get("overall_rating"), 
+                "status": "success"
+            })
+        except Exception as e:
+            print(f"Ошибка ИИ оценки для {uni.name_ru}: {e}")
+            results.append({"id": uni.id, "name": uni.name_ru, "error": str(e), "status": "error"})
+
+    return {"status": "ok", "message": f"Оценено {len(results)} вузов", "results": results}
