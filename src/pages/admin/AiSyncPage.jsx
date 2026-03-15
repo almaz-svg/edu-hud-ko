@@ -1,5 +1,5 @@
 ﻿import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Bot, Database, RefreshCw, Sparkles, ArrowLeft, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
@@ -23,7 +23,7 @@ const messages = {
       ai: 'AI Sync',
     },
     descriptions: {
-      sync: 'Обновляет официальный реестр вузов и колледжей из gov.kz.',
+      sync: 'Обновляет официальный реестр вузов и колледжей из доступных источников и дополняет их структурированными данными.',
       enrich: 'Собирает программы, стоимость, гранты и общежития с официальных сайтов.',
       combined: 'Сначала обновляет реестр, затем запускает enrichment сайтов.',
       ai: 'Пересобирает AI knowledge base для ассистента.',
@@ -33,6 +33,24 @@ const messages = {
     failed: 'Операция завершилась с ошибкой',
     report: 'Отчет',
     emptyReport: 'После запуска здесь появится подробный отчет.',
+    sourceHealth: 'Source health',
+    sourceHealthText: 'Показывает, какой источник сейчас отвечает, какой пустой и какой требует JavaScript.',
+    refreshHealth: 'Обновить health',
+    kind: 'Тип',
+    items: 'Записей',
+    pages: 'Страниц',
+    latency: 'Задержка',
+    note: 'Примечание',
+    checkedAt: 'Проверено',
+    status: {
+      working: 'Работает',
+      synced: 'Синхронизирован',
+      empty: 'Пусто',
+      requires_js: 'Нужен JS',
+      error: 'Ошибка',
+      pending: 'Ожидание',
+      parsed: 'Разобран',
+    },
   },
   kz: {
     heading: 'Синхрондау орталығы',
@@ -49,7 +67,7 @@ const messages = {
       ai: 'AI Sync',
     },
     descriptions: {
-      sync: 'gov.kz сайтынан ЖОО мен колледждердің ресми тізілімін жаңартады.',
+      sync: 'Қолжетімді дереккөздерден ЖОО мен колледж тізілімін жаңартып, құрылымдалған деректермен толықтырады.',
       enrich: 'Ресми сайттардан бағдарламалар, бағалар, гранттар және жатақхана деректерін жинайды.',
       combined: 'Алдымен реестрді жаңартады, кейін сайт enrichment іске қосады.',
       ai: 'AI көмекшісі үшін knowledge base қайта құрады.',
@@ -59,6 +77,24 @@ const messages = {
     failed: 'Операция қате аяқталды',
     report: 'Есеп',
     emptyReport: 'Іске қосқаннан кейін толық есеп осында көрінеді.',
+    sourceHealth: 'Source health',
+    sourceHealthText: 'Қай дереккөз қазір жауап беріп тұрғанын, қайсысы бос екенін және қайсысына JavaScript керек екенін көрсетеді.',
+    refreshHealth: 'Health жаңарту',
+    kind: 'Түрі',
+    items: 'Жазбалар',
+    pages: 'Беттер',
+    latency: 'Кідіріс',
+    note: 'Ескерту',
+    checkedAt: 'Тексерілген уақыт',
+    status: {
+      working: 'Жұмыс істеп тұр',
+      synced: 'Синхрондалған',
+      empty: 'Бос',
+      requires_js: 'JS керек',
+      error: 'Қате',
+      pending: 'Күту',
+      parsed: 'Талданған',
+    },
   },
   en: {
     heading: 'Sync center',
@@ -75,7 +111,7 @@ const messages = {
       ai: 'AI Sync',
     },
     descriptions: {
-      sync: 'Refreshes the official universities and colleges registry from gov.kz.',
+      sync: 'Refreshes the institutions registry from available sources and adds structured source data.',
       enrich: 'Collects programs, tuition, grants and dormitory data from official websites.',
       combined: 'Runs registry sync first and then website enrichment.',
       ai: 'Rebuilds the AI assistant knowledge base.',
@@ -85,8 +121,36 @@ const messages = {
     failed: 'Operation failed',
     report: 'Report',
     emptyReport: 'A detailed report will appear here after you run an action.',
+    sourceHealth: 'Source health',
+    sourceHealthText: 'Shows which source is currently healthy, which is empty, and which one requires JavaScript.',
+    refreshHealth: 'Refresh health',
+    kind: 'Kind',
+    items: 'Items',
+    pages: 'Pages',
+    latency: 'Latency',
+    note: 'Note',
+    checkedAt: 'Checked at',
+    status: {
+      working: 'Working',
+      synced: 'Synced',
+      empty: 'Empty',
+      requires_js: 'Requires JS',
+      error: 'Error',
+      pending: 'Pending',
+      parsed: 'Parsed',
+    },
   },
 };
+
+const statusClassName = (status) => ({
+  working: 'bg-emerald-50 text-emerald-700',
+  synced: 'bg-emerald-50 text-emerald-700',
+  empty: 'bg-amber-50 text-amber-700',
+  requires_js: 'bg-violet-50 text-violet-700',
+  error: 'bg-rose-50 text-rose-700',
+  pending: 'bg-slate-100 text-slate-600',
+  parsed: 'bg-sky-50 text-sky-700',
+}[status] || 'bg-slate-100 text-slate-600');
 
 const AiSyncPage = () => {
   const navigate = useNavigate();
@@ -96,6 +160,13 @@ const AiSyncPage = () => {
   const [force, setForce] = useState(false);
   const [report, setReport] = useState(null);
   const [activeAction, setActiveAction] = useState('');
+
+  const healthQuery = useQuery({
+    queryKey: ['admin-source-health'],
+    queryFn: () => adminAPI.getSourceHealth().then((response) => response.data),
+    enabled: isAdmin,
+    staleTime: 30_000,
+  });
 
   const mutation = useMutation({
     mutationFn: async (action) => {
@@ -113,9 +184,11 @@ const AiSyncPage = () => {
     },
     onSuccess: (response) => {
       setReport(response.data);
+      healthQuery.refetch();
     },
     onError: (error) => {
       setReport({ error: error.response?.data || error.message || 'Unknown error' });
+      healthQuery.refetch();
     },
   });
 
@@ -129,6 +202,7 @@ const AiSyncPage = () => {
     { key: 'combined', icon: RefreshCw, title: t('actions.combined'), description: t('descriptions.combined'), color: 'from-violet-500 to-fuchsia-500' },
     { key: 'ai', icon: Bot, title: t('actions.ai'), description: t('descriptions.ai'), color: 'from-slate-800 to-slate-950' },
   ];
+  const healthItems = healthQuery.data?.sources || [];
 
   return (
     <div className="space-y-8">
@@ -193,6 +267,65 @@ const AiSyncPage = () => {
       </div>
 
       <Card className="border-slate-200 p-6 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">{t('sourceHealth')}</h2>
+            <p className="mt-2 text-sm text-slate-500">{t('sourceHealthText')}</p>
+            {healthQuery.data?.checked_at ? (
+              <p className="mt-2 text-xs text-slate-400">
+                {t('checkedAt')}: {new Date(healthQuery.data.checked_at).toLocaleString()}
+              </p>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            onClick={() => healthQuery.refetch()}
+            disabled={healthQuery.isFetching}
+            className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            <RefreshCw className={`h-4 w-4 ${healthQuery.isFetching ? 'animate-spin' : ''}`} />
+            {t('refreshHealth')}
+          </button>
+        </div>
+
+        {healthQuery.isLoading ? (
+          <div className="mt-4 rounded-2xl bg-slate-50 px-4 py-6 text-sm text-slate-500">{t('running')}</div>
+        ) : healthQuery.error ? (
+          <div className="mt-4 rounded-2xl bg-rose-50 px-4 py-6 text-sm text-rose-700">{t('failed')}</div>
+        ) : (
+          <div className="mt-6 grid gap-3 xl:grid-cols-2">
+            {healthItems.map((item) => (
+              <div key={`${item.label}-${item.url}`} className="rounded-3xl border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-semibold text-slate-900">{item.label}</div>
+                    <div className="mt-1 break-all text-xs text-slate-500">{item.url}</div>
+                  </div>
+                  <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${statusClassName(item.status)}`}>
+                    {t(`status.${item.status}`, item.status)}
+                  </span>
+                </div>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-4">
+                  <Metric label={t('kind')} value={item.kind} />
+                  <Metric label={t('items')} value={item.items_found ?? 0} />
+                  <Metric label={t('pages')} value={item.pages_fetched ?? item.detail_pages_fetched ?? 0} />
+                  <Metric label={t('latency')} value={item.latency_ms ? `${item.latency_ms} ms` : 'n/a'} />
+                </div>
+
+                {item.note || item.error ? (
+                  <div className="mt-4 rounded-2xl bg-white px-4 py-3 text-xs leading-6 text-slate-600">
+                    <span className="font-semibold text-slate-800">{t('note')}: </span>
+                    {item.note || item.error}
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card className="border-slate-200 p-6 shadow-sm">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-slate-900">{t('report')}</h2>
           {report?.error ? (
@@ -217,5 +350,12 @@ const AiSyncPage = () => {
     </div>
   );
 };
+
+const Metric = ({ label, value }) => (
+  <div className="rounded-2xl bg-white px-3 py-3">
+    <div className="text-[11px] uppercase tracking-[0.16em] text-slate-400">{label}</div>
+    <div className="mt-2 text-sm font-semibold text-slate-900">{value ?? 'n/a'}</div>
+  </div>
+);
 
 export default AiSyncPage;

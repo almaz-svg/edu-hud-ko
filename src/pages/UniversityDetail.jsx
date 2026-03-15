@@ -57,6 +57,8 @@ const messages = {
       bachelor: 'Бакалавриат',
       master: 'Магистратура',
       phd: 'Докторантура',
+      college: 'Программа колледжа',
+      residency: 'Резидентура',
     },
   },
   kz: {
@@ -93,6 +95,8 @@ const messages = {
       bachelor: 'Бакалавриат',
       master: 'Магистратура',
       phd: 'Докторантура',
+      college: 'Колледж бағдарламасы',
+      residency: 'Резидентура',
     },
   },
   en: {
@@ -129,6 +133,8 @@ const messages = {
       bachelor: 'Bachelor',
       master: 'Master',
       phd: 'PhD',
+      college: 'College program',
+      residency: 'Residency',
     },
   },
 };
