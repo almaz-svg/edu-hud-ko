@@ -1,20 +1,44 @@
 ﻿import { createContext, useContext, useEffect, useState } from 'react';
-import { authAPI } from '../api/axios';
+import { AUTH_UNAUTHORIZED_EVENT, authAPI } from '../api/axios';
 
 const AuthContext = createContext(null);
 
-export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+const readStoredUser = () => {
+  if (typeof window === 'undefined') {
+    return null;
+  }
 
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      fetchUser();
-    } else {
-      setLoading(false);
+  const rawUser = localStorage.getItem('user');
+  if (!rawUser) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(rawUser);
+  } catch {
+    localStorage.removeItem('user');
+    return null;
+  }
+};
+
+const clearStoredSession = () => {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+};
+
+export const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(() => readStoredUser());
+  const [loading, setLoading] = useState(() => {
+    if (typeof window === 'undefined') {
+      return true;
     }
-  }, []);
+    const token = localStorage.getItem('token');
+    const storedUser = readStoredUser();
+    return Boolean(token && !storedUser);
+  });
 
   const fetchUser = async () => {
     try {
@@ -25,13 +49,45 @@ export const AuthProvider = ({ children }) => {
       if (error.response?.status !== 401) {
         console.error('Failed to fetch user:', error);
       }
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
+      clearStoredSession();
       setUser(null);
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    const storedUser = readStoredUser();
+
+    if (!token) {
+      if (storedUser) {
+        localStorage.removeItem('user');
+        setUser(null);
+      }
+      setLoading(false);
+      return;
+    }
+
+    if (storedUser) {
+      setUser(storedUser);
+      setLoading(false);
+      return;
+    }
+
+    fetchUser();
+  }, []);
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      clearStoredSession();
+      setUser(null);
+      setLoading(false);
+    };
+
+    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+    return () => window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+  }, []);
 
   const login = async (email, password) => {
     try {
@@ -67,8 +123,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    clearStoredSession();
     setUser(null);
   };
 

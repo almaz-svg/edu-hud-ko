@@ -35,6 +35,8 @@ const messages = {
     emptyReport: 'После запуска здесь появится подробный отчет.',
     sourceHealth: 'Source health',
     sourceHealthText: 'Показывает, какой источник сейчас отвечает, какой пустой и какой требует JavaScript.',
+    sourceHealthIdle: 'Проверка источников отключена по умолчанию, чтобы не нагружать админку и внешние сайты. Запустите её вручную по кнопке.',
+    loadHealth: 'Запустить health',
     refreshHealth: 'Обновить health',
     kind: 'Тип',
     items: 'Записей',
@@ -79,6 +81,8 @@ const messages = {
     emptyReport: 'Іске қосқаннан кейін толық есеп осында көрінеді.',
     sourceHealth: 'Source health',
     sourceHealthText: 'Қай дереккөз қазір жауап беріп тұрғанын, қайсысы бос екенін және қайсысына JavaScript керек екенін көрсетеді.',
+    sourceHealthIdle: 'Дереккөз health тексеруі әдепкіде сөндірілген, себебі админка мен сыртқы сайттарға артық жүктеме түсірмейміз. Оны батырмамен қолмен іске қосыңыз.',
+    loadHealth: 'Health іске қосу',
     refreshHealth: 'Health жаңарту',
     kind: 'Түрі',
     items: 'Жазбалар',
@@ -123,6 +127,8 @@ const messages = {
     emptyReport: 'A detailed report will appear here after you run an action.',
     sourceHealth: 'Source health',
     sourceHealthText: 'Shows which source is currently healthy, which is empty, and which one requires JavaScript.',
+    sourceHealthIdle: 'Source health is disabled by default so the admin page does not immediately load external sources. Run it manually when needed.',
+    loadHealth: 'Run health',
     refreshHealth: 'Refresh health',
     kind: 'Kind',
     items: 'Items',
@@ -160,11 +166,12 @@ const AiSyncPage = () => {
   const [force, setForce] = useState(false);
   const [report, setReport] = useState(null);
   const [activeAction, setActiveAction] = useState('');
+  const [healthRequested, setHealthRequested] = useState(false);
 
   const healthQuery = useQuery({
     queryKey: ['admin-source-health'],
     queryFn: () => adminAPI.getSourceHealth().then((response) => response.data),
-    enabled: isAdmin,
+    enabled: false,
     staleTime: 30_000,
   });
 
@@ -184,11 +191,9 @@ const AiSyncPage = () => {
     },
     onSuccess: (response) => {
       setReport(response.data);
-      healthQuery.refetch();
     },
     onError: (error) => {
       setReport({ error: error.response?.data || error.message || 'Unknown error' });
-      healthQuery.refetch();
     },
   });
 
@@ -203,6 +208,10 @@ const AiSyncPage = () => {
     { key: 'ai', icon: Bot, title: t('actions.ai'), description: t('descriptions.ai'), color: 'from-slate-800 to-slate-950' },
   ];
   const healthItems = healthQuery.data?.sources || [];
+  const handleHealthFetch = () => {
+    setHealthRequested(true);
+    healthQuery.refetch();
+  };
 
   return (
     <div className="space-y-8">
@@ -279,16 +288,18 @@ const AiSyncPage = () => {
           </div>
           <button
             type="button"
-            onClick={() => healthQuery.refetch()}
+            onClick={handleHealthFetch}
             disabled={healthQuery.isFetching}
             className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-70"
           >
             <RefreshCw className={`h-4 w-4 ${healthQuery.isFetching ? 'animate-spin' : ''}`} />
-            {t('refreshHealth')}
+            {healthRequested ? t('refreshHealth') : t('loadHealth')}
           </button>
         </div>
 
-        {healthQuery.isLoading ? (
+        {!healthRequested ? (
+          <div className="mt-4 rounded-2xl bg-slate-50 px-4 py-6 text-sm text-slate-500">{t('sourceHealthIdle')}</div>
+        ) : healthQuery.isFetching ? (
           <div className="mt-4 rounded-2xl bg-slate-50 px-4 py-6 text-sm text-slate-500">{t('running')}</div>
         ) : healthQuery.error ? (
           <div className="mt-4 rounded-2xl bg-rose-50 px-4 py-6 text-sm text-rose-700">{t('failed')}</div>

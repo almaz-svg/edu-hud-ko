@@ -1,6 +1,7 @@
 ﻿import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+export const AUTH_UNAUTHORIZED_EVENT = 'auth:unauthorized';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -18,6 +19,25 @@ apiClient.interceptors.request.use(
     return config;
   },
   (error) => Promise.reject(error)
+);
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const requestUrl = error.config?.url || '';
+    const isAuthRequest = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
+
+    if (status === 401 && !isAuthRequest) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(AUTH_UNAUTHORIZED_EVENT, { detail: { url: requestUrl } }));
+      }
+    }
+
+    return Promise.reject(error);
+  }
 );
 
 export const authAPI = {
@@ -68,7 +88,7 @@ export const careerValidatorAPI = {
 export const adminAPI = {
   syncOfficialData: (params = {}) => apiClient.post('/admin/sync-official-data', null, { params }),
   enrichOfficialData: (params = {}) => apiClient.post('/admin/enrich-official-data', null, { params }),
-  getSourceHealth: () => apiClient.get('/admin/source-health'),
+  getSourceHealth: (params = {}) => apiClient.get('/admin/source-health', { params }),
   syncAIKnowledge: () => apiClient.post('/ai/sync'),
   getUsers: () => apiClient.get('/admin/users'),
   createUser: (data) => apiClient.post('/admin/users', data),
