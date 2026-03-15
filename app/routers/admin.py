@@ -1,55 +1,135 @@
-﻿from pathlib import Path
+﻿import asyncio
 import tempfile
-import asyncio
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import get_password_hash
-from app.db.database import get_db, AsyncSessionLocal
-from app.db.models import RoleEnum, User, University
+from app.db.database import AsyncSessionLocal, get_db
+from app.db.models import RoleEnum, University, User
 from app.dependencies import require_admin, require_super_admin
 from app.schemas.user import UserAdminCreate, UserAdminListResponse, UserAdminUpdate
+from app.services.ai_rating_service import AIRatingService
 from scripts.enrich_official_institutions import enrich_institutions_from_websites
 from scripts.import_json import import_university_from_json
 from scripts.sync_official_institutions import get_source_health_report, sync_official_sources
-from app.services.ai_rating_service import AIRatingService
 
 router = APIRouter(prefix='/admin', tags=['Admin'])
 
 
+async def bg_sync_official_data(include_enrichment: bool, enrichment_limit: int | None, force_enrichment: bool):
+    """Фоновая задача для синхронизации реестра и (опционально) обогащения."""
+    async with AsyncSessionLocal() as db:
+        try:
+            print("⏳ [ФОН] Запуск синхронизации реестра вузов...")
+            await sync_official_sources(db)
+            print("✅ [ФОН] Синхронизация реестра завершена.")
+            
+            if include_enrichment:
+                print("⏳ [ФОН] Запуск обогащения данных (парсинг)...")
+                await enrich_institutions_from_websites(db, limit=enrichment_limit, force=force_enrichment)
+                print("✅ [ФОН] Обогащение данных завершено.")
+        except Exception as e:
+            print(f"❌ [ФОН ОШИБКА] Сбой в процессе синхронизации: {e}")
+
+
+async def bg_enrich_official_data(limit: int | None, force: bool):
+    """Фоновая задача только для обогащения данных (парсинга сайтов)."""
+    async with AsyncSessionLocal() as db:
+        try:
+            print(f"⏳ [ФОН] Запуск парсинга сайтов (лимит: {limit})...")
+            await enrich_institutions_from_websites(db, limit=limit, force=force)
+            print("✅ [ФОН] Парсинг сайтов завершен.")
+        except Exception as e:
+            print(f"❌ [ФОН ОШИБКА] Сбой в процессе обогащения: {e}")
+
+
+async def process_ai_ratings_bg():
+    """Фоновая задача для генерации ИИ-описаний вузов."""
+    async with AsyncSessionLocal() as db:
+        try:
+            print("⏳ [ФОН] Запуск ИИ-оценки вузов...")
+            result = await db.execute(select(University).where(University.rating == 0))
+            unis = result.scalars().all()
+
+            if not unis:
+                print("✅ [ФОН] Нет вузов для оценки.")
+                return
+
+            service = AIRatingService()
+            for uni in unis:
+                try:
+                    await service.calculate_ai_rating(uni.id, db)
+                    await asyncio.sleep(1.5)  # Защита от rate limit OpenAI
+                except Exception as e:
+                    print(f"❌ [ФОН ОШИБКА] Сбой ИИ оценки для {uni.name_ru}: {e}")
+            
+            print("✅ [ФОН] ИИ-оценка всех вузов завершена.")
+        except Exception as e:
+            print(f"❌ [ФОН ОШИБКА] Глобальный сбой ИИ-воркера: {e}")
+
+
 @router.post('/sync-official-data')
 async def sync_official_data(
+    background_tasks: BackgroundTasks,
     include_enrichment: bool = Query(False),
     enrichment_limit: int | None = Query(None, ge=1, le=500),
     force_enrichment: bool = Query(False),
-    db: AsyncSession = Depends(get_db),
     _: User = Depends(require_admin),
 ):
-    sync_report = await sync_official_sources(db)
-    if not include_enrichment:
-        return {'sync': sync_report}
-
-    enrich_report = await enrich_institutions_from_websites(
-        db,
-        limit=enrichment_limit,
-        force=force_enrichment,
+    """Эндпоинт запускает синхронизацию реестра в фоне"""
+    background_tasks.add_task(
+        bg_sync_official_data, 
+        include_enrichment=include_enrichment, 
+        enrichment_limit=enrichment_limit, 
+        force_enrichment=force_enrichment
     )
     return {
-        'sync': sync_report,
-        'enrichment': enrich_report,
+        "status": "accepted",
+        "message": "Синхронизация реестра запущена в фоновом режиме. Вы можете закрыть страницу."
     }
 
 
 @router.post('/enrich-official-data')
 async def enrich_official_data(
+    background_tasks: BackgroundTasks,
     limit: int | None = Query(None, ge=1, le=500),
     force: bool = Query(False),
+    _: User = Depends(require_admin),
+):
+    """Эндпоинт запускает парсинг сайтов в фоне"""
+    background_tasks.add_task(
+        bg_enrich_official_data, 
+        limit=limit, 
+        force=force
+    )
+    return {
+        "status": "accepted",
+        "message": f"Обогащение данных (до {limit} записей) запущено в фоне. Процесс займет некоторое время."
+    }
+
+
+@router.post('/calculate-ai-ratings')
+async def calculate_ai_ratings(
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_admin),
 ):
-    return await enrich_institutions_from_websites(db, limit=limit, force=force)
+    """Эндпоинт запускает ИИ-генерацию в фоне"""
+    result = await db.execute(select(func.count(University.id)).where(University.rating == 0))
+    count = result.scalar()
+
+    if count == 0:
+        return {"status": "ok", "message": "Все вузы уже имеют рейтинг!"}
+
+    background_tasks.add_task(process_ai_ratings_bg)
+
+    return {
+        "status": "accepted", 
+        "message": f"Процесс запущен в фоне! ИИ оценит {count} вузов. Ожидайте появления результатов."
+    }
 
 
 @router.get('/source-health')
@@ -157,48 +237,3 @@ async def update_user(
     await db.commit()
     await db.refresh(user)
     return user
-
-
-async def process_ai_ratings_bg():
-    """Независимая фоновая задача для оценки вузов (работает вне HTTP-запроса)"""
-    # Создаем новую независимую сессию БД для фонового процесса
-    async with AsyncSessionLocal() as db:
-        result = await db.execute(select(University).where(University.rating == 0))
-        unis = result.scalars().all()
-
-        if not unis:
-            return
-
-        service = AIRatingService()
-        for uni in unis:
-            try:
-                # Сервис делает запрос в OpenAI и сохраняет результат в БД
-                await service.calculate_ai_rating(uni.id, db)
-                # Обязательная пауза, чтобы OpenAI не заблокировал за спам
-                await asyncio.sleep(1.5) 
-            except Exception as e:
-                print(f"Ошибка фоновой ИИ оценки для {uni.name_ru}: {e}")
-
-
-@router.post('/calculate-ai-ratings')
-async def calculate_ai_ratings(
-    background_tasks: BackgroundTasks,
-    db: AsyncSession = Depends(get_db),
-    _: User = Depends(require_admin),
-):
-    """Запуск массового расчета рейтингов через фоновые задачи"""
-    # Быстро считаем, сколько вузов осталось оценить, без загрузки всех данных
-    result = await db.execute(select(func.count(University.id)).where(University.rating == 0))
-    count = result.scalar()
-
-    if count == 0:
-        return {"status": "ok", "message": "Все вузы уже имеют рейтинг!"}
-
-    # Отправляем тяжелую работу в фоновый процесс
-    background_tasks.add_task(process_ai_ratings_bg)
-
-    # Моментально отвечаем фронтенду, чтобы не было ошибки 502
-    return {
-        "status": "ok", 
-        "message": f"Процесс запущен в фоновом режиме! ИИ оценит {count} вузов. Вы можете закрыть страницу, результаты появятся в каталоге в течение 10-15 минут."
-    }
