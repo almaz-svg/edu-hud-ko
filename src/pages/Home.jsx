@@ -26,8 +26,17 @@ const messages = {
     subheading: 'EduHub помогает школьникам, абитуриентам и родителям исследовать вузы и колледжи без хаоса: сравнивать варианты, сохранять сильные находки и получать понятные AI-подсказки.',
     openCatalog: 'Открыть каталог',
     openAssistant: 'Поговорить с AI',
-    stats: { institutions: 'Учреждений', programs: 'Программ', students: 'Студентов', cities: 'Городов' },
-    sections: { quickStart: 'С чего начать', featuredTools: 'Поддержка выбора', map: 'Карта учреждений' },
+    stats: {
+      institutions: 'Учреждений',
+      programs: 'Программ',
+      students: 'Студентов',
+      cities: 'Городов',
+    },
+    sections: {
+      quickStart: 'С чего начать',
+      featuredTools: 'Поддержка выбора',
+      map: 'Карта учреждений',
+    },
     quickStartLead: 'EduHub помогает двигаться от первого интереса к осознанному выбору без лишней тревоги.',
     quickStart: {
       catalog: 'Исследовать каталог',
@@ -40,14 +49,27 @@ const messages = {
       assistantText: 'Получите объяснение простым языком без перегруза цифрами.',
     },
     tools: {
-      assistant: { title: 'AI ассистент', description: 'Помогает быстро разобраться в программах, общежитиях, траекториях поступления и учебной нагрузке.' },
-      guide: { title: 'Профгид', description: 'Мягкий сценарий профориентации, который помогает понять сильные стороны и интересы.' },
-      validator: { title: 'Career Validator', description: 'Практический модуль для проверки резюме и подготовки к интервью без ощущения экзамена.' },
+      assistant: {
+        title: 'AI ассистент',
+        description: 'Помогает быстро разобраться в программах, общежитиях, траекториях поступления и учебной нагрузке.',
+      },
+      guide: {
+        title: 'Профгид',
+        description: 'Мягкий сценарий профориентации, который помогает понять сильные стороны и интересы.',
+      },
+      validator: {
+        title: 'Career Validator',
+        description: 'Практический модуль для проверки резюме и подготовки к интервью без ощущения экзамена.',
+      },
     },
     mapTitle: 'Посмотрите географию возможностей',
     mapText: 'Карта помогает быстро увидеть, где сосредоточены сильные университеты и колледжи, а затем перейти в каталог и сузить выбор.',
-    mapLead: 'Теперь карта вынесена в отдельный полноширинный блок, чтобы на больших экранах география возможностей читалась как самостоятельный инструмент, а не как вложенная карточка.',
-    mapSteps: ['Найдите интересные города и кластеры программ', 'Откройте каталог и сохраните сильные варианты', 'Перейдите к сравнению и уточните решение'],
+    mapLead: 'Карта вынесена в отдельный полноширинный блок, чтобы на больших экранах география возможностей читалась как самостоятельный инструмент, а не как вложенная карточка.',
+    mapSteps: [
+      'Найдите интересные города и кластеры программ',
+      'Откройте каталог и сохраните сильные варианты',
+      'Перейдите к сравнению и уточните решение',
+    ],
     toolsLead: 'Сначала исследуйте данные, затем задавайте вопросы и только потом переходите к решению.',
   },
   kz: {
@@ -56,8 +78,17 @@ const messages = {
     subheading: 'EduHub мектеп оқушыларына, талапкерлерге және ата-аналарға ЖОО мен колледждерді ретсіздіксіз зерттеуге көмектеседі: нұсқаларды салыстыруға, мықты таңдауларды сақтауға және түсінікті AI кеңесін алуға мүмкіндік береді.',
     openCatalog: 'Каталогты ашу',
     openAssistant: 'AI-мен сөйлесу',
-    stats: { institutions: 'Мекеме', programs: 'Бағдарлама', students: 'Студент', cities: 'Қала' },
-    sections: { quickStart: 'Неден бастауға болады', featuredTools: 'Таңдауды қолдау', map: 'Мекемелер картасы' },
+    stats: {
+      institutions: 'Мекеме',
+      programs: 'Бағдарлама',
+      students: 'Студент',
+      cities: 'Қала',
+    },
+    sections: {
+      quickStart: 'Неден бастауға болады',
+      featuredTools: 'Таңдауды қолдау',
+      map: 'Мекемелер картасы',
+    },
     quickStartLead: 'EduHub алғашқы қызығушылықтан саналы таңдауға дейін артық уайымсыз жетуге көмектеседі.',
     quickStart: {
       catalog: 'Каталогты зерттеу',
@@ -70,14 +101,27 @@ const messages = {
       assistantText: 'Артық жүктемесіз, қарапайым тілмен түсіндірме алыңыз.',
     },
     tools: {
-      assistant: { title: 'AI көмекші', description: 'Бағдарламалар, жатақхана, түсу жолдары және оқу жүктемесі бойынша тез түсінуге көмектеседі.' },
-      guide: { title: 'Кәсіп гиді', description: 'Қызығушылық пен күшті жақтарды түсінуге көмектесетін жұмсақ профориентация сценарийі.' },
-      validator: { title: 'Career Validator', description: 'Резюмені тексеруге және interview-ге дайындалуға арналған практикалық модуль.' },
+      assistant: {
+        title: 'AI көмекші',
+        description: 'Бағдарламалар, жатақхана, түсу жолдары және оқу жүктемесі бойынша тез түсінуге көмектеседі.',
+      },
+      guide: {
+        title: 'Кәсіп гиді',
+        description: 'Қызығушылық пен күшті жақтарды түсінуге көмектесетін жұмсақ профориентация сценарийі.',
+      },
+      validator: {
+        title: 'Career Validator',
+        description: 'Резюмені тексеруге және interview-ге дайындалуға арналған практикалық модуль.',
+      },
     },
     mapTitle: 'Мүмкіндіктер географиясын қараңыз',
     mapText: 'Карта мықты университеттер мен колледждер шоғырланған қалаларды тез көруге, кейін каталогқа өтіп таңдауды нақтылауға көмектеседі.',
-    mapLead: 'Карта енді үлкен экрандарда мүмкіндіктер географиясы айқынырақ көрінуі үшін жеке толық енді блокқа шығарылды.',
-    mapSteps: ['Қызықты қалалар мен бағдарлама кластерлерін табыңыз', 'Каталогқа өтіп, мықты нұсқаларды сақтаңыз', 'Салыстыруға өтіп, шешімді нақтылаңыз'],
+    mapLead: 'Карта үлкен экрандарда мүмкіндіктер географиясы анық көрінуі үшін жеке толық енді блокқа шығарылды.',
+    mapSteps: [
+      'Қызықты қалалар мен бағдарлама кластерлерін табыңыз',
+      'Каталогқа өтіп, мықты нұсқаларды сақтаңыз',
+      'Салыстыруға өтіп, шешімді нақтылаңыз',
+    ],
     toolsLead: 'Әуелі деректерді зерттеп, кейін сұрақ қойып, содан соң ғана шешімге көшіңіз.',
   },
   en: {
@@ -86,8 +130,17 @@ const messages = {
     subheading: 'EduHub helps students, applicants, and parents explore universities and colleges without chaos: compare options, save strong candidates, and get clear AI guidance.',
     openCatalog: 'Open catalog',
     openAssistant: 'Talk to AI',
-    stats: { institutions: 'Institutions', programs: 'Programs', students: 'Students', cities: 'Cities' },
-    sections: { quickStart: 'Where to begin', featuredTools: 'Decision support', map: 'Institutions map' },
+    stats: {
+      institutions: 'Institutions',
+      programs: 'Programs',
+      students: 'Students',
+      cities: 'Cities',
+    },
+    sections: {
+      quickStart: 'Where to begin',
+      featuredTools: 'Decision support',
+      map: 'Institutions map',
+    },
     quickStartLead: 'EduHub helps you move from first curiosity to a more confident decision without extra anxiety.',
     quickStart: {
       catalog: 'Browse the catalog',
@@ -100,14 +153,27 @@ const messages = {
       assistantText: 'Get plain-language guidance without drowning in numbers.',
     },
     tools: {
-      assistant: { title: 'AI assistant', description: 'Explains programs, dormitories, admission routes, and workload in a simple format.' },
-      guide: { title: 'Career Guide', description: 'A gentle guidance flow that helps reveal strengths, interests, and possible directions.' },
-      validator: { title: 'Career Validator', description: 'A practical module for resume review and interview prep without the feeling of an exam.' },
+      assistant: {
+        title: 'AI assistant',
+        description: 'Explains programs, dormitories, admission routes, and workload in a simple format.',
+      },
+      guide: {
+        title: 'Career Guide',
+        description: 'A gentle guidance flow that helps reveal strengths, interests, and possible directions.',
+      },
+      validator: {
+        title: 'Career Validator',
+        description: 'A practical module for resume review and interview prep without the feeling of an exam.',
+      },
     },
     mapTitle: 'Explore the geography of opportunities',
     mapText: 'Use the map to see where strong universities and colleges are concentrated, then jump into the catalog and narrow your options.',
     mapLead: 'The map now lives in a dedicated full-width block so it reads like a primary exploration tool rather than a nested side card.',
-    mapSteps: ['Find interesting cities and program clusters', 'Open the catalog and save strong options', 'Move to comparison and refine the final choice'],
+    mapSteps: [
+      'Find interesting cities and program clusters',
+      'Open the catalog and save strong options',
+      'Move to comparison and refine the final choice',
+    ],
     toolsLead: 'First explore the data, then ask questions, and only after that move toward a decision.',
   },
 };
@@ -200,16 +266,58 @@ const Home = () => {
   ];
 
   const quickStart = [
-    { title: t('quickStart.catalog'), description: t('quickStart.catalogText'), icon: Search, action: () => navigate('/catalog'), tone: 'bg-gradient-to-br from-sky-500 to-cyan-500' },
-    { title: t('quickStart.favorites'), description: t('quickStart.favoritesText'), icon: Heart, action: () => navigate('/favorites'), tone: 'bg-gradient-to-br from-rose-500 to-pink-500' },
-    { title: t('quickStart.compare'), description: t('quickStart.compareText'), icon: Star, action: () => navigate('/compare'), tone: 'bg-gradient-to-br from-amber-500 to-orange-500' },
-    { title: t('quickStart.assistant'), description: t('quickStart.assistantText'), icon: Bot, action: () => navigate('/ai-chat'), tone: 'bg-gradient-to-br from-violet-500 to-fuchsia-500' },
+    {
+      title: t('quickStart.catalog'),
+      description: t('quickStart.catalogText'),
+      icon: Search,
+      action: () => navigate('/catalog'),
+      tone: 'bg-gradient-to-br from-sky-500 to-cyan-500',
+    },
+    {
+      title: t('quickStart.favorites'),
+      description: t('quickStart.favoritesText'),
+      icon: Heart,
+      action: () => navigate('/favorites'),
+      tone: 'bg-gradient-to-br from-rose-500 to-pink-500',
+    },
+    {
+      title: t('quickStart.compare'),
+      description: t('quickStart.compareText'),
+      icon: Star,
+      action: () => navigate('/compare'),
+      tone: 'bg-gradient-to-br from-amber-500 to-orange-500',
+    },
+    {
+      title: t('quickStart.assistant'),
+      description: t('quickStart.assistantText'),
+      icon: Bot,
+      action: () => navigate('/ai-chat'),
+      tone: 'bg-gradient-to-br from-violet-500 to-fuchsia-500',
+    },
   ];
 
   const tools = [
-    { icon: Bot, title: t('tools.assistant.title'), description: t('tools.assistant.description'), path: '/ai-chat', gradient: 'bg-gradient-to-br from-sky-500 via-cyan-500 to-teal-500' },
-    { icon: Compass, title: t('tools.guide.title'), description: t('tools.guide.description'), path: '/career-guide', gradient: 'bg-gradient-to-br from-violet-500 via-fuchsia-500 to-pink-500' },
-    { icon: ClipboardCheck, title: t('tools.validator.title'), description: t('tools.validator.description'), path: '/career-validator', gradient: 'bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-500' },
+    {
+      icon: Bot,
+      title: t('tools.assistant.title'),
+      description: t('tools.assistant.description'),
+      path: '/ai-chat',
+      gradient: 'bg-gradient-to-br from-sky-500 via-cyan-500 to-teal-500',
+    },
+    {
+      icon: Compass,
+      title: t('tools.guide.title'),
+      description: t('tools.guide.description'),
+      path: '/career-guide',
+      gradient: 'bg-gradient-to-br from-violet-500 via-fuchsia-500 to-pink-500',
+    },
+    {
+      icon: ClipboardCheck,
+      title: t('tools.validator.title'),
+      description: t('tools.validator.description'),
+      path: '/career-validator',
+      gradient: 'bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-500',
+    },
   ];
 
   return (

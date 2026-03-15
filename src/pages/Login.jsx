@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, GraduationCap, HeartHandshake, MapPinned, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import LanguageSwitcher from '../components/common/LanguageSwitcher';
 import ThemeToggle from '../components/common/ThemeToggle';
+import { Card } from '../components/ui/Card';
 import { usePageTranslations } from '../utils/usePageTranslations';
-import Card from '../components/ui/Card'; // <-- Добавил недостающий импорт Card
 
 const messages = {
   ru: {
@@ -30,11 +30,11 @@ const messages = {
       'AI-помощник, профгид и карьерные сценарии в одном месте.',
     ],
     panelTitle: 'Путь в будущее проще, когда выбор не нужно держать в голове.',
-    slowBackendWarning: 'Сервер просыпается (это может занять до минуты). Пожалуйста, подождите...', // <-- Новое
+    slowBackendWarning: 'Сервер просыпается. Это может занять до минуты, пожалуйста, подождите.',
   },
   kz: {
     heading: 'Қайта қош келдіңіз',
-    subheading: 'Аккаунтқа кіріп, сақталған ЖОО, салыстырулар және AI кеңестерімен жолды жалғастырыңыз.',
+    subheading: 'Аккаунтқа кіріп, сақталған оқу орындары, салыстырулар және AI-кеңестермен жолыңызды жалғастырыңыз.',
     email: 'Электрондық пошта',
     password: 'Құпиясөз',
     show: 'Көрсету',
@@ -43,18 +43,18 @@ const messages = {
     passwordPlaceholder: 'Құпиясөзді енгізіңіз',
     submit: 'Аккаунтқа кіру',
     loading: 'Кіру...',
-    registerPrompt: 'Аккаунтыңыз жоқ па?',
+    registerPrompt: 'Әлі аккаунтыңыз жоқ па?',
     registerLink: 'Аккаунт ашу',
     defaultError: 'Кіру қатесі',
     badge: 'EduHub жеке кабинеті',
     featureTitle: 'Кіргеннен кейін не аласыз',
     features: [
       'Жеке shortlist және мықты нұсқаларға жылдам оралу.',
-      'Таңдалған карточкаларды жоғалтпай ЖОО мен колледждерді салыстыру.',
+      'Таңдалған карталарды жоғалтпай ЖОО мен колледждерді салыстыру.',
       'AI көмекші, кәсіп гиді және мансап сценарийлері бір жерде.',
     ],
     panelTitle: 'Таңдауды ойда ұстамай жасауға болатын кезде болашаққа қадам жеңілдейді.',
-    slowBackendWarning: 'Сервер оянуда (бұл бір минутқа дейін созылуы мүмкін). Күте тұрыңыз...', // <-- Новое
+    slowBackendWarning: 'Сервер оянып жатыр. Бұл бір минутқа дейін созылуы мүмкін, күте тұрыңыз.',
   },
   en: {
     heading: 'Welcome back',
@@ -78,7 +78,7 @@ const messages = {
       'AI assistant, career guide, and future-planning flows in one place.',
     ],
     panelTitle: 'The future feels calmer when your options are organized for you.',
-    slowBackendWarning: 'The server is waking up (this may take up to a minute). Please wait...', // <-- Новое
+    slowBackendWarning: 'The server is waking up. This may take up to a minute, please wait.',
   },
 };
 
@@ -88,40 +88,46 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [slowBackendWarning, setSlowBackendWarning] = useState(false); // <-- Стейт для предупреждения
+  const [slowBackendWarning, setSlowBackendWarning] = useState(false);
+  const warningTimerRef = useRef(null);
   const { login } = useAuth();
   const navigate = useNavigate();
   const { t } = usePageTranslations('login', messages);
+
+  const clearWarningTimer = () => {
+    if (warningTimerRef.current) {
+      window.clearTimeout(warningTimerRef.current);
+      warningTimerRef.current = null;
+    }
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
     setLoading(true);
-    setSlowBackendWarning(false); // Сбрасываем варнинг при новой попытке
+    setSlowBackendWarning(false);
+    clearWarningTimer();
 
-    // Запускаем таймер: если ответа нет 3 секунды, показываем юзеру, что сервер "просыпается"
-    const warningTimer = setTimeout(() => {
+    warningTimerRef.current = window.setTimeout(() => {
       setSlowBackendWarning(true);
     }, 3000);
 
     try {
       const result = await login(email, password);
-      
-      // Если ответ пришел быстрее (или наконец-то пришел), отменяем таймер
-      clearTimeout(warningTimer);
+      clearWarningTimer();
 
       if (result.success) {
         navigate('/home');
-      } else {
-        setError(result.error || t('defaultError'));
+        return;
       }
+
+      setError(result.error || t('defaultError'));
     } catch (err) {
-      clearTimeout(warningTimer);
-      // Если axios выкинет нашу кастомную ошибку о таймауте, мы её тут поймаем
+      clearWarningTimer();
       setError(err.message || t('defaultError'));
     } finally {
       setLoading(false);
-      setSlowBackendWarning(false); // Убираем желтую плашку после завершения запроса
+      setSlowBackendWarning(false);
     }
   };
 
@@ -158,6 +164,7 @@ const Login = () => {
                   {features.map((feature, index) => {
                     const icons = [HeartHandshake, MapPinned, GraduationCap];
                     const Icon = icons[index] || Sparkles;
+
                     return (
                       <div key={feature} className="student-cta-card rounded-[1.6rem] p-4">
                         <div className="flex items-start gap-3">
@@ -188,19 +195,17 @@ const Login = () => {
               <p className="mt-2 text-sm leading-6 app-text-muted">{t('subheading')}</p>
             </div>
 
-            {/* Блок для отображения красной ошибки */}
-            {error && (
+            {error ? (
               <div className="mb-6 rounded-[1.4rem] border border-rose-200 bg-rose-50/80 px-4 py-3 text-sm text-rose-700">
                 {error}
               </div>
-            )}
+            ) : null}
 
-            {/* Блок для отображения желтого предупреждения о долгом старте бэкенда */}
-            {slowBackendWarning && (
+            {slowBackendWarning ? (
               <div className="mb-6 rounded-[1.4rem] border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm text-amber-700">
                 {t('slowBackendWarning')}
               </div>
-            )}
+            ) : null}
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
@@ -239,6 +244,7 @@ const Login = () => {
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     className="absolute right-4 top-1/2 -translate-y-1/2 app-text-muted"
+                    aria-label={showPassword ? t('hide') : t('show')}
                   >
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
@@ -251,7 +257,7 @@ const Login = () => {
                 className="student-button-primary inline-flex w-full items-center justify-center gap-3 rounded-2xl px-6 py-4 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-70"
               >
                 <span>{loading ? t('loading') : t('submit')}</span>
-                {!loading && <ArrowRight className="h-5 w-5" />}
+                {!loading ? <ArrowRight className="h-5 w-5" /> : null}
               </button>
             </form>
 

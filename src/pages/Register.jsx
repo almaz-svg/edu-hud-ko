@@ -4,6 +4,7 @@ import { ArrowRight, GraduationCap, HeartHandshake, Sparkles, Stars, Target } fr
 import { useAuth } from '../context/AuthContext';
 import LanguageSwitcher from '../components/common/LanguageSwitcher';
 import ThemeToggle from '../components/common/ThemeToggle';
+import { Card } from '../components/ui/Card';
 import { usePageTranslations } from '../utils/usePageTranslations';
 
 const messages = {
@@ -15,6 +16,7 @@ const messages = {
     password: 'Пароль',
     confirmPassword: 'Подтверждение пароля',
     fullNamePlaceholder: 'Айбек Сейдазимов',
+    emailPlaceholder: 'student@example.com',
     passwordMismatch: 'Пароли не совпадают',
     registerError: 'Ошибка регистрации',
     submit: 'Зарегистрироваться',
@@ -38,6 +40,7 @@ const messages = {
     password: 'Құпиясөз',
     confirmPassword: 'Құпиясөзді растау',
     fullNamePlaceholder: 'Айбек Сейдазимов',
+    emailPlaceholder: 'student@example.com',
     passwordMismatch: 'Құпиясөздер сәйкес емес',
     registerError: 'Тіркелу қатесі',
     submit: 'Тіркелу',
@@ -61,6 +64,7 @@ const messages = {
     password: 'Password',
     confirmPassword: 'Confirm password',
     fullNamePlaceholder: 'Aibek Seidazimov',
+    emailPlaceholder: 'student@example.com',
     passwordMismatch: 'Passwords do not match',
     registerError: 'Registration failed',
     submit: 'Create account',
@@ -107,15 +111,21 @@ const Register = () => {
     setLoading(true);
     const { confirm_password: confirmPassword, ...registerData } = formData;
     void confirmPassword;
-    const result = await register({ ...registerData, role: 'user' });
 
-    if (result.success) {
-      navigate('/home');
-    } else {
+    try {
+      const result = await register({ ...registerData, role: 'user' });
+
+      if (result.success) {
+        navigate('/home');
+        return;
+      }
+
       setError(result.error || t('registerError'));
+    } catch (err) {
+      setError(err.message || t('registerError'));
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   const features = t('features', []);
@@ -141,11 +151,11 @@ const Register = () => {
               <p className="mt-2 text-sm leading-6 app-text-muted">{t('subheading')}</p>
             </div>
 
-            {error && (
+            {error ? (
               <div className="mb-6 rounded-[1.4rem] border border-rose-200 bg-rose-50/80 px-4 py-3 text-sm text-rose-700">
                 {error}
               </div>
-            )}
+            ) : null}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
@@ -169,7 +179,7 @@ const Register = () => {
                   value={formData.email}
                   onChange={handleChange}
                   className="student-input rounded-[1.5rem] px-4 py-3.5 text-sm"
-                  placeholder="student@example.com"
+                  placeholder={t('emailPlaceholder')}
                   required
                 />
               </div>
@@ -205,7 +215,7 @@ const Register = () => {
                 className="student-button-primary inline-flex w-full items-center justify-center gap-3 rounded-2xl px-6 py-4 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-70"
               >
                 <span>{loading ? t('loading') : t('submit')}</span>
-                {!loading && <ArrowRight className="h-5 w-5" />}
+                {!loading ? <ArrowRight className="h-5 w-5" /> : null}
               </button>
             </form>
 
@@ -241,6 +251,7 @@ const Register = () => {
                   {features.map((feature, index) => {
                     const icons = [HeartHandshake, Target, Sparkles];
                     const Icon = icons[index] || Sparkles;
+
                     return (
                       <div key={feature} className="student-cta-card rounded-[1.6rem] p-4">
                         <div className="flex items-start gap-3">
