@@ -2,7 +2,7 @@
 import tempfile
 from pathlib import Path
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,6 +18,7 @@ from scripts.sync_official_institutions import get_source_health_report, sync_of
 
 router = APIRouter(prefix='/admin', tags=['Admin'])
 
+# ФОНОВЫЕ ВОРКЕРЫ (Работают вне HTTP-цикла)
 
 async def bg_sync_official_data(include_enrichment: bool, enrichment_limit: int | None, force_enrichment: bool):
     """Фоновая задача для синхронизации реестра и (опционально) обогащения."""
@@ -71,20 +72,21 @@ async def process_ai_ratings_bg():
             print(f"❌ [ФОН ОШИБКА] Глобальный сбой ИИ-воркера: {e}")
 
 
+
 @router.post('/sync-official-data')
 async def sync_official_data(
-    background_tasks: BackgroundTasks,
     include_enrichment: bool = Query(False),
     enrichment_limit: int | None = Query(None, ge=1, le=500),
     force_enrichment: bool = Query(False),
     _: User = Depends(require_admin),
 ):
-    """Эндпоинт запускает синхронизацию реестра в фоне"""
-    background_tasks.add_task(
-        bg_sync_official_data, 
-        include_enrichment=include_enrichment, 
-        enrichment_limit=enrichment_limit, 
-        force_enrichment=force_enrichment
+    """Эндпоинт запускает синхронизацию реестра через независимый task"""
+    asyncio.create_task(
+        bg_sync_official_data(
+            include_enrichment=include_enrichment, 
+            enrichment_limit=enrichment_limit, 
+            force_enrichment=force_enrichment
+        )
     )
     return {
         "status": "accepted",
@@ -94,16 +96,13 @@ async def sync_official_data(
 
 @router.post('/enrich-official-data')
 async def enrich_official_data(
-    background_tasks: BackgroundTasks,
     limit: int | None = Query(None, ge=1, le=500),
     force: bool = Query(False),
     _: User = Depends(require_admin),
 ):
-    """Эндпоинт запускает парсинг сайтов в фоне"""
-    background_tasks.add_task(
-        bg_enrich_official_data, 
-        limit=limit, 
-        force=force
+    """Эндпоинт запускает парсинг сайтов через независимый task"""
+    asyncio.create_task(
+        bg_enrich_official_data(limit=limit, force=force)
     )
     return {
         "status": "accepted",
@@ -113,18 +112,17 @@ async def enrich_official_data(
 
 @router.post('/calculate-ai-ratings')
 async def calculate_ai_ratings(
-    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_admin),
 ):
-    """Эндпоинт запускает ИИ-генерацию в фоне"""
+    """Эндпоинт запускает ИИ-генерацию через независимый task"""
     result = await db.execute(select(func.count(University.id)).where(University.rating == 0))
     count = result.scalar()
 
     if count == 0:
         return {"status": "ok", "message": "Все вузы уже имеют рейтинг!"}
 
-    background_tasks.add_task(process_ai_ratings_bg)
+    asyncio.create_task(process_ai_ratings_bg())
 
     return {
         "status": "accepted", 
