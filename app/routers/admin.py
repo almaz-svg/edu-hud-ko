@@ -1,5 +1,6 @@
 ﻿from pathlib import Path
 import tempfile
+import asyncio
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import func, select
@@ -156,20 +157,15 @@ async def update_user(
 
     await db.commit()
     await db.refresh(user)
-    return user
-
-@router.post('/calculate-ai-ratings')
+    return user@router.post('/calculate-ai-ratings')
 async def calculate_ai_ratings(
-    limit: int = Query(10, ge=1, le=50, description="Сколько вузов оценить за один запуск"),
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_admin),
 ):
-    """Массовый расчет рейтингов через ИИ для вузов без рейтинга"""
-    # Ищем вузы, у которых рейтинг еще 0 (чтобы не тратить токены на уже оцененные)
+    """Массовый расчет рейтингов через ИИ для ВСЕХ вузов без рейтинга"""
     result = await db.execute(
         select(University)
         .where(University.rating == 0)
-        .limit(limit)
     )
     unis = result.scalars().all()
 
@@ -189,8 +185,11 @@ async def calculate_ai_ratings(
                 "new_rating": res.get("overall_rating"), 
                 "status": "success"
             })
+            
+            await asyncio.sleep(1)
+            
         except Exception as e:
             print(f"Ошибка ИИ оценки для {uni.name_ru}: {e}")
             results.append({"id": uni.id, "name": uni.name_ru, "error": str(e), "status": "error"})
 
-    return {"status": "ok", "message": f"Оценено {len(results)} вузов", "results": results}
+    return {"status": "ok", "message": f"Успешно оценено {len(results)} вузов", "results": results}

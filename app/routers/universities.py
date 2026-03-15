@@ -145,6 +145,8 @@ async def get_universities(
         min_rating: float | None = None,
         max_price: int | None = None,
         query: str | None = None,
+        sort_by: str = Query("rating"),          
+        sort_order: str = Query("desc"),
         limit: int = Query(20, ge=1, le=100),
         offset: int = Query(0, ge=0),
         db: AsyncSession = Depends(get_db)
@@ -185,7 +187,21 @@ async def get_universities(
             )
         )
 
-    stmt = stmt.order_by(University.rating.desc()).limit(limit).offset(offset)
+    # 1. Определяем колонку для сортировки
+    if sort_by == "students":
+        order_col = University.total_students
+    elif sort_by == "name":
+        order_col = University.name_ru
+    else:
+        order_col = University.rating  # По умолчанию сортируем по рейтингу
+
+    # 2. Применяем направление сортировки (nulls_last убирает пустые значения в конец)
+    if sort_order == "asc":
+        stmt = stmt.order_by(order_col.asc().nulls_last())
+    else:
+        stmt = stmt.order_by(order_col.desc().nulls_last())
+
+    stmt = stmt.limit(limit).offset(offset)
 
     result = await db.execute(stmt)
     universities = result.scalars().all()
