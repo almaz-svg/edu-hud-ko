@@ -4,7 +4,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.security import get_password_hash
+# Важно: не забудь импортировать verify_password
+from app.core.security import get_password_hash, verify_password 
 from app.db.models import RoleEnum, User
 
 
@@ -41,14 +42,36 @@ async def bootstrap_super_admin(db: AsyncSession) -> dict[str, str | bool]:
             'message': 'Super admin account created from environment variables',
         }
 
-    user.full_name = full_name
-    user.password_hash = get_password_hash(password)
-    user.role = RoleEnum.SUPER_ADMIN
-    await db.commit()
+    # --- ОПТИМИЗАЦИЯ СТАРТА СЕРВЕРА ---
+    # Проверяем, нужно ли вообще делать UPDATE
+    needs_update = False
 
+    if user.full_name != full_name:
+        user.full_name = full_name
+        needs_update = True
+        
+    if user.role != RoleEnum.SUPER_ADMIN:
+        user.role = RoleEnum.SUPER_ADMIN
+        needs_update = True
+
+    # Сверяем пароль. Если он совпадает с хэшем в базе, мы пропускаем тяжелый процесс хэширования
+    if not verify_password(password, user.password_hash):
+        user.password_hash = get_password_hash(password)
+        needs_update = True
+
+    if needs_update:
+        await db.commit()
+        return {
+            'enabled': True,
+            'status': 'updated',
+            'email': email,
+            'message': 'Super admin account synchronized from environment variables',
+        }
+
+    # Если ничего не поменялось, просто идем дальше, экономя время
     return {
         'enabled': True,
-        'status': 'updated',
+        'status': 'unchanged',
         'email': email,
-        'message': 'Super admin account synchronized from environment variables',
+        'message': 'Super admin account is already up-to-date',
     }
