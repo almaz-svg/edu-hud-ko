@@ -460,3 +460,39 @@ class AIService:
             response_format={'type': 'json_object'},
         )
         return AIService._clean_json_response(response.choices[0].message.content)
+
+    @staticmethod
+    async def extract_university_statistics(text: str) -> dict[str, Any]:
+        """
+        Использует LLM для извлечения статистики университета из сырого текста сайта.
+        """
+        if not settings.OPENAI_API_KEY:
+            print("⚠️ OPENAI_API_KEY не найден. AI Extraction пропущен.")
+            return {}
+
+        client = AIComponents.get_openai()
+        
+        # Строгий системный промпт, указывающий формат ключей (совпадает с моделями БД)
+        system_msg = (
+            'You are an expert data extractor parsing university websites in Kazakhstan. '
+            'Extract the following statistical information from the text and return strict JSON. '
+            'Keys MUST be exactly: "total_students" (int), "international_students" (int), '
+            '"total_teachers" (int), "doctors_count" (int), "phd_count" (int), '
+            '"employment_rate" (float, percentage), "campus_area" (float, hectares), "buildings_count" (int). '
+            'If a specific data point is missing or unclear, use null. Do not invent data.'
+        )
+        
+        try:
+            response = await client.chat.completions.create(
+                model=settings.OPENAI_MODEL,
+                messages=[
+                    {'role': 'system', 'content': system_msg},
+                    {'role': 'user', 'content': text[:6000]} # Берем первые 6000 символов (самое важное обычно там)
+                ],
+                temperature=0.0, # 0.0 для максимальной фактической точности, без креатива
+                response_format={'type': 'json_object'},
+            )
+            return AIService._clean_json_response(response.choices[0].message.content)
+        except Exception as e:
+            print(f"❌ AI Extraction Error: {e}")
+            return {}

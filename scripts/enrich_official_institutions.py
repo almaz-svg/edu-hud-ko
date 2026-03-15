@@ -8,10 +8,10 @@ import aiohttp
 from bs4 import BeautifulSoup
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.services.ai_service import AIService
 
 from app.db.models import DegreeType, Dormitory, Grant, Program, University
 from scripts.sync_official_institutions import normalize_url, normalize_whitespace
-
 PROGRAM_KEYWORDS = [
     'program', 'programme', 'specialt', 'education program', 'образователь', 'специальност',
     'бакалавр', 'магист', 'докторант', 'undergraduate', 'postgraduate', 'major',
@@ -25,6 +25,12 @@ GRANT_KEYWORDS = [
 DORMITORY_KEYWORDS = [
     'dorm', 'housing', 'residence', 'общежит', 'жатақ', 'campus life',
 ]
+
+ABOUT_KEYWORDS = [
+    'about', 'о нас', 'об университете', 'университет туралы', 'біз туралы', 
+    'цифры', 'факты', 'statistics', 'статистика', 'history', 'история', 'facts'
+]
+
 AMENITY_KEYWORDS = {
     'has_wifi': ['wifi', 'wi-fi', 'вайфай', 'wi fi'],
     'has_kitchen': ['kitchen', 'кухн'],
@@ -102,6 +108,7 @@ def extract_candidate_links(html: str, base_url: str) -> list[str]:
             + keyword_score(signature, TUITION_KEYWORDS) * 3
             + keyword_score(signature, GRANT_KEYWORDS) * 3
             + keyword_score(signature, DORMITORY_KEYWORDS) * 3
+            + keyword_score(signature, ABOUT_KEYWORDS) * 5  
         )
         if score <= 0:
             continue
@@ -514,6 +521,35 @@ async def enrich_university_from_website(
     grants = extract_grants(pages)
     dormitory = extract_dormitory(pages, university.name_ru)
 
+    print(f" Запуск AI Extraction для {university.name_ru}...")
+    
+    # Собираем весь текст со страниц в один большой блок
+    combined_text = "\n".join([page['text'] for page in pages])
+    
+    # Отправляем текст в LLM
+    ai_stats = await AIService.extract_university_statistics(combined_text)
+    
+    # Осторожно обновляем поля в БД, только если AI нашел данные
+    if ai_stats:
+        if ai_stats.get('total_students') is not None:
+            university.total_students = ai_stats['total_students']
+        if ai_stats.get('international_students') is not None:
+            university.international_students = ai_stats['international_students']
+        if ai_stats.get('total_teachers') is not None:
+            university.total_teachers = ai_stats['total_teachers']
+        if ai_stats.get('doctors_count') is not None:
+            university.doctors_count = ai_stats['doctors_count']
+        if ai_stats.get('phd_count') is not None:
+            university.phd_count = ai_stats['phd_count']
+        if ai_stats.get('employment_rate') is not None:
+            university.employment_rate = ai_stats['employment_rate']
+        if ai_stats.get('campus_area') is not None:
+            university.campus_area = ai_stats['campus_area']
+        if ai_stats.get('buildings_count') is not None:
+            university.buildings_count = ai_stats['buildings_count']
+            
+        print(f" AI нашел данные: Студентов: {ai_stats.get('total_students')}, Трудоустройство: {ai_stats.get('employment_rate')}%")
+
     program_stats = await upsert_program_rows(university, programs, tuition['tuition_min'], db)
     grant_stats = await upsert_grant_rows(university, grants, db)
     dormitory_stats = await upsert_dormitory_row(university, dormitory, db)
@@ -526,6 +562,8 @@ async def enrich_university_from_website(
 
     history_json = get_history_json(university)
     history_json['etl_meta'] = build_etl_meta(university, pages, programs, tuition, grants, dormitory)
+    # Сохраним сырой ответ AI в историю для дебага (по желанию)
+    history_json['etl_meta']['ai_extracted_stats'] = ai_stats 
     university.history_json = history_json
 
     await db.commit()
@@ -544,6 +582,7 @@ async def enrich_university_from_website(
         'grant_rows_updated': grant_stats['updated'],
         'dormitory_rows_created': dormitory_stats['created'],
         'dormitory_rows_updated': dormitory_stats['updated'],
+        'ai_stats_found': bool(ai_stats) # Добавляем флаг в репорт
     }
 
 
