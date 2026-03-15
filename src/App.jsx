@@ -29,7 +29,7 @@ const queryClient = new QueryClient({
   },
 });
 
-const PageLoader = () => <div className="flex min-h-[40vh] items-center justify-center text-sm text-slate-500">Loading...</div>;
+const PageLoader = () => <div className="flex min-h-[40vh] items-center justify-center text-sm app-text-muted">Loading...</div>;
 
 function App() {
   return (

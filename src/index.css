@@ -1,12 +1,7 @@
 @import "tailwindcss";
-
-/* Указываем Tailwind, где искать файл конфигурации.
-   Так как index.css лежит в src/, нам нужно выйти на уровень выше (../)
-*/
 @config "../tailwind.config.js";
 
 @theme {
-  /* Дублируем цвета здесь для гарантии работы */
   --color-primary-50: #eff6ff;
   --color-primary-100: #dbeafe;
   --color-primary-200: #bfdbfe;
@@ -20,29 +15,104 @@
 }
 
 @layer base {
-  body {
-    @apply bg-gradient-to-br from-slate-50 to-slate-100 text-slate-900 antialiased font-sans;
+  :root {
+    --bg: #f3f8fd;
+    --bg-muted: #e9f0f8;
+    --surface: rgba(255, 255, 255, 0.88);
+    --surface-solid: #ffffff;
+    --surface-muted: #f5f8fc;
+    --surface-strong: #e7eef7;
+    --text: #0f172a;
+    --text-soft: #1e293b;
+    --muted: #64748b;
+    --border: rgba(148, 163, 184, 0.24);
+    --accent: #0ea5e9;
+    --accent-strong: #0f172a;
+    --success: #0f766e;
+    --warning: #b45309;
+    --danger: #be123c;
+    --header-bg: rgba(255, 255, 255, 0.8);
+    --shell-glow-1: rgba(56, 189, 248, 0.18);
+    --shell-glow-2: rgba(16, 185, 129, 0.14);
+    --panel-shadow: 0 24px 60px -32px rgba(15, 23, 42, 0.18);
+    --card-shadow: 0 18px 42px -28px rgba(15, 23, 42, 0.2);
+    --hover-shadow: 0 24px 52px -24px rgba(15, 23, 42, 0.24);
+  }
+
+  :root[data-theme='dark'] {
+    --bg: #07111f;
+    --bg-muted: #0b1728;
+    --surface: rgba(11, 19, 34, 0.88);
+    --surface-solid: #101c30;
+    --surface-muted: #15243b;
+    --surface-strong: #1d3048;
+    --text: #e8f1fb;
+    --text-soft: #d3e0ef;
+    --muted: #9db0c5;
+    --border: rgba(148, 163, 184, 0.2);
+    --accent: #38bdf8;
+    --accent-strong: #0284c7;
+    --success: #2dd4bf;
+    --warning: #f59e0b;
+    --danger: #fb7185;
+    --header-bg: rgba(7, 17, 31, 0.84);
+    --shell-glow-1: rgba(14, 165, 233, 0.18);
+    --shell-glow-2: rgba(45, 212, 191, 0.1);
+    --panel-shadow: 0 28px 80px -36px rgba(2, 8, 23, 0.72);
+    --card-shadow: 0 22px 48px -30px rgba(2, 8, 23, 0.76);
+    --hover-shadow: 0 28px 56px -28px rgba(2, 8, 23, 0.82);
   }
 
   html {
     scroll-behavior: smooth;
+    background-color: var(--bg);
+  }
+
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at top left, var(--shell-glow-1), transparent 30%),
+      radial-gradient(circle at 85% 12%, var(--shell-glow-2), transparent 24%),
+      linear-gradient(180deg, var(--bg), var(--bg-muted));
+    color: var(--text);
+    @apply antialiased font-sans;
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  ::selection {
+    background: rgba(14, 165, 233, 0.2);
+    color: var(--text);
   }
 
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
+
   ::-webkit-scrollbar-track {
-    @apply bg-transparent;
+    background: transparent;
   }
+
   ::-webkit-scrollbar-thumb {
-    @apply bg-slate-300 rounded-full hover:bg-slate-400 transition-colors;
+    background: rgba(148, 163, 184, 0.55);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.8);
   }
 }
 
 @layer utilities {
   .glass {
-    @apply backdrop-blur-lg bg-white/80 border border-white/30;
+    @apply border border-white/30 bg-white/80 backdrop-blur-lg;
   }
 
   .text-balance {
@@ -55,10 +125,106 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 1;
   }
+
   .line-clamp-2 {
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+  }
+
+  .app-shell {
+    color: var(--text);
+  }
+
+  .app-panel {
+    background-color: var(--surface);
+    border-color: var(--border);
+    box-shadow: var(--panel-shadow);
+  }
+
+  .app-card {
+    background-color: var(--surface-solid);
+    border-color: var(--border);
+    color: var(--text);
+    box-shadow: var(--card-shadow);
+  }
+
+  .app-muted-panel {
+    background-color: var(--surface-muted);
+    border-color: var(--border);
+  }
+
+  .app-header {
+    background-color: var(--header-bg);
+    border-color: var(--border);
+    backdrop-filter: blur(24px);
+  }
+
+  .app-border {
+    border-color: var(--border);
+  }
+
+  .app-text-muted {
+    color: var(--muted);
+  }
+
+  .app-text-soft {
+    color: var(--text-soft);
+  }
+
+  .app-hover-surface:hover {
+    background-color: var(--surface-strong);
+  }
+
+  :root[data-theme='dark'] .bg-white,
+  :root[data-theme='dark'] .bg-white\/80,
+  :root[data-theme='dark'] .bg-white\/90,
+  :root[data-theme='dark'] .bg-white\/92,
+  :root[data-theme='dark'] .bg-white\/95 {
+    background-color: var(--surface-solid) !important;
+  }
+
+  :root[data-theme='dark'] .bg-slate-50,
+  :root[data-theme='dark'] .bg-slate-50\/60,
+  :root[data-theme='dark'] .bg-slate-100 {
+    background-color: var(--surface-muted) !important;
+  }
+
+  :root[data-theme='dark'] .border-slate-100,
+  :root[data-theme='dark'] .border-slate-200,
+  :root[data-theme='dark'] .border-slate-300 {
+    border-color: var(--border) !important;
+  }
+
+  :root[data-theme='dark'] .text-slate-900 {
+    color: var(--text) !important;
+  }
+
+  :root[data-theme='dark'] .text-slate-800,
+  :root[data-theme='dark'] .text-slate-700 {
+    color: var(--text-soft) !important;
+  }
+
+  :root[data-theme='dark'] .text-slate-600,
+  :root[data-theme='dark'] .text-slate-500,
+  :root[data-theme='dark'] .text-slate-400,
+  :root[data-theme='dark'] .text-slate-300 {
+    color: var(--muted) !important;
+  }
+
+  :root[data-theme='dark'] .bg-slate-900 {
+    background-color: var(--accent-strong) !important;
+  }
+
+  :root[data-theme='dark'] .hover\:bg-slate-50:hover,
+  :root[data-theme='dark'] .hover\:bg-slate-100:hover,
+  :root[data-theme='dark'] .hover\:bg-slate-200:hover {
+    background-color: var(--surface-strong) !important;
+  }
+
+  :root[data-theme='dark'] .hover\:bg-slate-800:hover,
+  :root[data-theme='dark'] .hover\:bg-slate-900:hover {
+    background-color: var(--accent) !important;
   }
 }
