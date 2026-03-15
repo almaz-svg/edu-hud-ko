@@ -1,65 +1,193 @@
-﻿import { useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpen, Bot, ClipboardCheck, Compass, Heart, MapPin, Sparkles, Star, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  Bot,
+  ClipboardCheck,
+  Compass,
+  Heart,
+  MapPin,
+  Search,
+  Sparkles,
+  Star,
+  Users,
+} from 'lucide-react';
 import { universitiesAPI } from '../api/axios';
 import KazakhstanInstitutionsMap from '../components/home/KazakhstanInstitutionsMap';
 import { Card } from '../components/ui/Card';
+import { cn } from '../utils/cn';
 import { usePageTranslations } from '../utils/usePageTranslations';
 
 const messages = {
   ru: {
     heroBadge: 'Живые данные и карта учреждений',
-    heading: 'Платформа аналитики вузов и колледжей Казахстана',
-    subheading: 'Каталог, избранное, сравнение, AI-помощник, профгид и интерактивная карта всех учреждений в одной системе.',
+    heading: 'Спокойно выберите свой следующий шаг в образовании',
+    subheading: 'EduHub помогает школьникам, абитуриентам и родителям исследовать вузы и колледжи без хаоса: сравнивать варианты, сохранять сильные находки и получать понятные AI-подсказки.',
     openCatalog: 'Открыть каталог',
-    openAssistant: 'Открыть AI чат',
+    openAssistant: 'Поговорить с AI',
     stats: { institutions: 'Учреждений', programs: 'Программ', students: 'Студентов', cities: 'Городов' },
-    sections: { quickStart: 'Быстрый старт', featuredTools: 'Ключевые инструменты', map: 'Карта Казахстана' },
-    quickStart: { catalog: 'Изучить каталог', favorites: 'Открыть избранное', compare: 'Сравнить учреждения', assistant: 'Задать вопрос AI' },
-    tools: {
-      assistant: { title: 'AI ассистент', description: 'Ответы по вузам, программам, общежитиям и маршрутам выбора.' },
-      guide: { title: 'Профгид', description: 'Адаптивный сценарий профориентации на основе ваших ответов.' },
-      validator: { title: 'Career Validator', description: 'Проверка резюме и интервью с учетом роли и навыков.' },
+    sections: { quickStart: 'С чего начать', featuredTools: 'Поддержка выбора', map: 'Карта учреждений' },
+    quickStartLead: 'EduHub помогает двигаться от первого интереса к осознанному выбору без лишней тревоги.',
+    quickStart: {
+      catalog: 'Исследовать каталог',
+      catalogText: 'Отберите города, стоимость, общежитие и рейтинг в одном месте.',
+      favorites: 'Собрать избранное',
+      favoritesText: 'Сохраняйте варианты, к которым хотите вернуться позже.',
+      compare: 'Сравнить варианты',
+      compareText: 'Увидьте различия по рейтингам, программам и стоимости.',
+      assistant: 'Задать вопрос AI',
+      assistantText: 'Получите объяснение простым языком без перегруза цифрами.',
     },
+    tools: {
+      assistant: { title: 'AI ассистент', description: 'Помогает быстро разобраться в программах, общежитиях, траекториях поступления и учебной нагрузке.' },
+      guide: { title: 'Профгид', description: 'Мягкий сценарий профориентации, который помогает понять сильные стороны и интересы.' },
+      validator: { title: 'Career Validator', description: 'Практический модуль для проверки резюме и подготовки к интервью без ощущения экзамена.' },
+    },
+    mapTitle: 'Посмотрите географию возможностей',
+    mapText: 'Карта помогает быстро увидеть, где сосредоточены сильные университеты и колледжи, а затем перейти в каталог и сузить выбор.',
+    mapSteps: ['Найдите интересные города и кластеры программ', 'Откройте каталог и сохраните сильные варианты', 'Перейдите к сравнению и уточните решение'],
+    toolsLead: 'Сначала исследуйте данные, затем задавайте вопросы и только потом переходите к решению.',
   },
   kz: {
     heroBadge: 'Тірі деректер және мекемелер картасы',
-    heading: 'Қазақстан ЖОО мен колледж аналитикасы платформасы',
-    subheading: 'Каталог, таңдаулылар, салыстыру, AI көмекші, кәсіп гиді және барлық мекемелердің интерактивті картасы бір жүйеде.',
+    heading: 'Білімдегі келесі қадамыңызды сабырмен таңдаңыз',
+    subheading: 'EduHub мектеп оқушыларына, талапкерлерге және ата-аналарға ЖОО мен колледждерді ретсіздіксіз зерттеуге көмектеседі: нұсқаларды салыстыруға, мықты таңдауларды сақтауға және түсінікті AI кеңесін алуға мүмкіндік береді.',
     openCatalog: 'Каталогты ашу',
-    openAssistant: 'AI чатты ашу',
+    openAssistant: 'AI-мен сөйлесу',
     stats: { institutions: 'Мекеме', programs: 'Бағдарлама', students: 'Студент', cities: 'Қала' },
-    sections: { quickStart: 'Жылдам бастау', featuredTools: 'Негізгі құралдар', map: 'Қазақстан картасы' },
-    quickStart: { catalog: 'Каталогты зерттеу', favorites: 'Таңдаулыларды ашу', compare: 'Мекемелерді салыстыру', assistant: 'AI-ға сұрақ қою' },
-    tools: {
-      assistant: { title: 'AI көмекші', description: 'ЖОО, бағдарламалар, жатақхана және таңдау траекториясы бойынша жауаптар.' },
-      guide: { title: 'Кәсіп гиді', description: 'Жауаптарыңызға сүйенген бейімделетін бағдар.' },
-      validator: { title: 'Career Validator', description: 'Рөл мен дағдыларға сай резюме тексеруі және interview.' },
+    sections: { quickStart: 'Неден бастауға болады', featuredTools: 'Таңдауды қолдау', map: 'Мекемелер картасы' },
+    quickStartLead: 'EduHub алғашқы қызығушылықтан саналы таңдауға дейін артық уайымсыз жетуге көмектеседі.',
+    quickStart: {
+      catalog: 'Каталогты зерттеу',
+      catalogText: 'Қала, баға, жатақхана және рейтинг бойынша сүзгілерді бір жерден қолданыңыз.',
+      favorites: 'Таңдаулыларды жинау',
+      favoritesText: 'Кейін қайта қарағыңыз келетін нұсқаларды сақтаңыз.',
+      compare: 'Нұсқаларды салыстыру',
+      compareText: 'Рейтинг, бағдарлама және баға бойынша айырмашылықтарды көріңіз.',
+      assistant: 'AI-ға сұрақ қою',
+      assistantText: 'Артық жүктемесіз, қарапайым тілмен түсіндірме алыңыз.',
     },
+    tools: {
+      assistant: { title: 'AI көмекші', description: 'Бағдарламалар, жатақхана, түсу жолдары және оқу жүктемесі бойынша тез түсінуге көмектеседі.' },
+      guide: { title: 'Кәсіп гиді', description: 'Қызығушылық пен күшті жақтарды түсінуге көмектесетін жұмсақ профориентация сценарийі.' },
+      validator: { title: 'Career Validator', description: 'Резюмені тексеруге және interview-ге дайындалуға арналған практикалық модуль.' },
+    },
+    mapTitle: 'Мүмкіндіктер географиясын қараңыз',
+    mapText: 'Карта мықты университеттер мен колледждер шоғырланған қалаларды тез көруге, кейін каталогқа өтіп таңдауды нақтылауға көмектеседі.',
+    mapSteps: ['Қызықты қалалар мен бағдарлама кластерлерін табыңыз', 'Каталогқа өтіп, мықты нұсқаларды сақтаңыз', 'Салыстыруға өтіп, шешімді нақтылаңыз'],
+    toolsLead: 'Әуелі деректерді зерттеп, кейін сұрақ қойып, содан соң ғана шешімге көшіңіз.',
   },
   en: {
     heroBadge: 'Live data and institutions map',
-    heading: 'Kazakhstan universities and colleges analytics platform',
-    subheading: 'Catalog, favorites, comparison, AI assistant, career guidance, and an interactive map of all institutions in one system.',
+    heading: 'Choose your next step in education with more clarity',
+    subheading: 'EduHub helps students, applicants, and parents explore universities and colleges without chaos: compare options, save strong candidates, and get clear AI guidance.',
     openCatalog: 'Open catalog',
-    openAssistant: 'Open AI chat',
+    openAssistant: 'Talk to AI',
     stats: { institutions: 'Institutions', programs: 'Programs', students: 'Students', cities: 'Cities' },
-    sections: { quickStart: 'Quick start', featuredTools: 'Featured tools', map: 'Kazakhstan map' },
-    quickStart: { catalog: 'Browse catalog', favorites: 'Open favorites', compare: 'Compare institutions', assistant: 'Ask AI' },
-    tools: {
-      assistant: { title: 'AI assistant', description: 'Answers about institutions, programs, dormitories, and selection paths.' },
-      guide: { title: 'Career Guide', description: 'Adaptive guidance based on your answers and context.' },
-      validator: { title: 'Career Validator', description: 'Resume validation and interview flow adjusted to role and skills.' },
+    sections: { quickStart: 'Where to begin', featuredTools: 'Decision support', map: 'Institutions map' },
+    quickStartLead: 'EduHub helps you move from first curiosity to a more confident decision without extra anxiety.',
+    quickStart: {
+      catalog: 'Browse the catalog',
+      catalogText: 'Filter by city, tuition, dormitory, and rating in one place.',
+      favorites: 'Build your shortlist',
+      favoritesText: 'Save options you want to revisit later.',
+      compare: 'Compare options',
+      compareText: 'See differences in ratings, programs, and pricing quickly.',
+      assistant: 'Ask AI',
+      assistantText: 'Get plain-language guidance without drowning in numbers.',
     },
+    tools: {
+      assistant: { title: 'AI assistant', description: 'Explains programs, dormitories, admission routes, and workload in a simple format.' },
+      guide: { title: 'Career Guide', description: 'A gentle guidance flow that helps reveal strengths, interests, and possible directions.' },
+      validator: { title: 'Career Validator', description: 'A practical module for resume review and interview prep without the feeling of an exam.' },
+    },
+    mapTitle: 'Explore the geography of opportunities',
+    mapText: 'Use the map to see where strong universities and colleges are concentrated, then jump into the catalog and narrow your options.',
+    mapSteps: ['Find interesting cities and program clusters', 'Open the catalog and save strong options', 'Move to comparison and refine the final choice'],
+    toolsLead: 'First explore the data, then ask questions, and only after that move toward a decision.',
   },
+};
+
+const MetricCard = ({ icon, label, value }) => {
+  const Icon = icon;
+
+  return (
+    <div className="student-hero-panel rounded-3xl p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">{label}</div>
+          <div className="mt-3 text-2xl font-bold text-[color:var(--text)] sm:text-3xl">{value}</div>
+        </div>
+        <div className="rounded-2xl bg-white/75 p-3 text-sky-700 shadow-sm">
+          <Icon className="h-5 w-5" />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const QuickStartCard = ({ icon, title, description, onClick, tone }) => {
+  const Icon = icon;
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="student-cta-card group flex h-full flex-col rounded-[1.75rem] p-5 text-left transition duration-300 hover:-translate-y-1 hover:shadow-hover"
+    >
+      <div className={cn('inline-flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-lg', tone)}>
+        <Icon className="h-5 w-5" />
+      </div>
+      <div className="mt-5 text-lg font-semibold text-[color:var(--text)]">{title}</div>
+      <p className="mt-2 flex-1 text-sm leading-6 app-text-muted">{description}</p>
+      <div className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-sky-700">
+        <span>{title}</span>
+        <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+      </div>
+    </button>
+  );
+};
+
+const ToolCard = ({ icon, title, description, onClick, gradient }) => {
+  const Icon = icon;
+
+  return (
+    <Card className="overflow-hidden p-0">
+      <div className={cn('px-6 py-6 text-white', gradient)}>
+        <div className="inline-flex rounded-2xl bg-white/15 p-3 backdrop-blur-sm">
+          <Icon className="h-6 w-6" />
+        </div>
+        <div className="mt-5 text-xl font-bold">{title}</div>
+      </div>
+      <div className="p-6">
+        <p className="text-sm leading-6 app-text-muted">{description}</p>
+        <button
+          type="button"
+          onClick={onClick}
+          className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-[color:var(--accent-strong)] px-4 py-3 text-sm font-semibold text-white transition hover:opacity-95"
+        >
+          <ArrowRight className="h-4 w-4" />
+          {title}
+        </button>
+      </div>
+    </Card>
+  );
 };
 
 const Home = () => {
   const navigate = useNavigate();
   const { t } = usePageTranslations('homePage', messages);
 
-  const { data: stats } = useQuery({ queryKey: ['stats'], queryFn: () => universitiesAPI.getStats().then((res) => res.data) });
-  const { data: mapData } = useQuery({ queryKey: ['institutions-map'], queryFn: () => universitiesAPI.getMapData().then((res) => res.data) });
+  const { data: stats } = useQuery({
+    queryKey: ['stats'],
+    queryFn: () => universitiesAPI.getStats().then((res) => res.data),
+  });
+
+  const { data: mapData } = useQuery({
+    queryKey: ['institutions-map'],
+    queryFn: () => universitiesAPI.getMapData().then((res) => res.data),
+  });
 
   const metricCards = [
     { label: t('stats.institutions'), value: stats?.total_universities || 0, icon: BookOpen },
@@ -69,88 +197,126 @@ const Home = () => {
   ];
 
   const quickStart = [
-    { title: t('quickStart.catalog'), icon: BookOpen, action: () => navigate('/catalog') },
-    { title: t('quickStart.favorites'), icon: Heart, action: () => navigate('/favorites') },
-    { title: t('quickStart.compare'), icon: Star, action: () => navigate('/compare') },
-    { title: t('quickStart.assistant'), icon: Bot, action: () => navigate('/ai-chat') },
+    { title: t('quickStart.catalog'), description: t('quickStart.catalogText'), icon: Search, action: () => navigate('/catalog'), tone: 'bg-gradient-to-br from-sky-500 to-cyan-500' },
+    { title: t('quickStart.favorites'), description: t('quickStart.favoritesText'), icon: Heart, action: () => navigate('/favorites'), tone: 'bg-gradient-to-br from-rose-500 to-pink-500' },
+    { title: t('quickStart.compare'), description: t('quickStart.compareText'), icon: Star, action: () => navigate('/compare'), tone: 'bg-gradient-to-br from-amber-500 to-orange-500' },
+    { title: t('quickStart.assistant'), description: t('quickStart.assistantText'), icon: Bot, action: () => navigate('/ai-chat'), tone: 'bg-gradient-to-br from-violet-500 to-fuchsia-500' },
   ];
 
   const tools = [
-    { icon: Bot, title: t('tools.assistant.title'), description: t('tools.assistant.description'), path: '/ai-chat', color: 'from-sky-500 to-cyan-500' },
-    { icon: Compass, title: t('tools.guide.title'), description: t('tools.guide.description'), path: '/career-guide', color: 'from-violet-500 to-fuchsia-500' },
-    { icon: ClipboardCheck, title: t('tools.validator.title'), description: t('tools.validator.description'), path: '/career-validator', color: 'from-emerald-500 to-teal-500' },
+    { icon: Bot, title: t('tools.assistant.title'), description: t('tools.assistant.description'), path: '/ai-chat', gradient: 'bg-gradient-to-br from-sky-500 via-cyan-500 to-teal-500' },
+    { icon: Compass, title: t('tools.guide.title'), description: t('tools.guide.description'), path: '/career-guide', gradient: 'bg-gradient-to-br from-violet-500 via-fuchsia-500 to-pink-500' },
+    { icon: ClipboardCheck, title: t('tools.validator.title'), description: t('tools.validator.description'), path: '/career-validator', gradient: 'bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-500' },
   ];
 
   return (
     <div className="space-y-8">
-      <section className="rounded-3xl bg-linear-to-br from-slate-950 via-slate-900 to-cyan-900 px-6 py-8 text-white shadow-xl shadow-slate-900/20">
-        <div className="max-w-4xl">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-medium backdrop-blur-sm">
-            <Sparkles className="h-4 w-4" />
-            {t('heroBadge')}
+      <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8 sm:py-10 lg:px-10">
+        <div className="student-soft-grid absolute inset-0 opacity-70" />
+        <div className="relative z-10 grid gap-8 lg:grid-cols-[1.2fr_0.9fr]">
+          <div className="max-w-3xl">
+            <div className="student-hero-chip inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium">
+              <Sparkles className="h-4 w-4 text-sky-500" />
+              {t('heroBadge')}
+            </div>
+            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[color:var(--text)] sm:text-5xl">{t('heading')}</h1>
+            <p className="mt-4 max-w-2xl text-sm leading-7 app-text-muted sm:text-base">{t('subheading')}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => navigate('/catalog')}
+                className="inline-flex items-center gap-2 rounded-2xl bg-[color:var(--accent-strong)] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-95"
+              >
+                {t('openCatalog')}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/ai-chat')}
+                className="inline-flex items-center gap-2 rounded-2xl border border-[color:var(--border)] bg-white/70 px-5 py-3 text-sm font-semibold text-[color:var(--text-soft)] transition hover:bg-white"
+              >
+                {t('openAssistant')}
+              </button>
+            </div>
           </div>
-          <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">{t('heading')}</h1>
-          <p className="mt-4 max-w-3xl text-sm text-slate-200 sm:text-base">{t('subheading')}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <button type="button" onClick={() => navigate('/catalog')} className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-100">
-              {t('openCatalog')}
-              <ArrowRight className="h-4 w-4" />
-            </button>
-            <button type="button" onClick={() => navigate('/ai-chat')} className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/15">
-              {t('openAssistant')}
-            </button>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {metricCards.map((metric) => (
+              <MetricCard key={metric.label} icon={metric.icon} label={metric.label} value={metric.value} />
+            ))}
           </div>
         </div>
       </section>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {metricCards.map((metric) => (
-          <Card key={metric.label} className="border-slate-200 p-5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm text-slate-500">{metric.label}</div>
-                <div className="mt-2 text-2xl font-bold text-slate-900">{metric.value}</div>
-              </div>
-              <div className="rounded-2xl bg-slate-100 p-3 text-slate-700"><metric.icon className="h-5 w-5" /></div>
-            </div>
-          </Card>
-        ))}
-      </div>
-
-      <section>
-        <h2 className="mb-4 text-xl font-bold text-slate-900">{t('sections.quickStart')}</h2>
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-2xl font-bold text-[color:var(--text)]">{t('sections.quickStart')}</h2>
+          <p className="mt-2 text-sm app-text-muted">{t('quickStartLead')}</p>
+        </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {quickStart.map((item) => (
-            <button key={item.title} type="button" onClick={item.action} className="rounded-3xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-              <div className="inline-flex rounded-2xl bg-slate-100 p-3 text-slate-700"><item.icon className="h-5 w-5" /></div>
-              <div className="mt-4 text-base font-semibold text-slate-900">{item.title}</div>
-            </button>
+            <QuickStartCard
+              key={item.title}
+              icon={item.icon}
+              title={item.title}
+              description={item.description}
+              onClick={item.action}
+              tone={item.tone}
+            />
           ))}
         </div>
       </section>
 
-      <section>
-        <h2 className="mb-4 text-xl font-bold text-slate-900">{t('sections.map')}</h2>
-        <KazakhstanInstitutionsMap mapData={mapData} />
+      <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+        <Card className="overflow-hidden p-0">
+          <div className="border-b app-border px-6 py-5">
+            <h2 className="text-2xl font-bold text-[color:var(--text)]">{t('sections.map')}</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 app-text-muted">{t('mapText')}</p>
+          </div>
+          <div className="p-4 sm:p-5">
+            <KazakhstanInstitutionsMap mapData={mapData} />
+          </div>
+        </Card>
+
+        <Card className="student-cta-card p-6">
+          <div className="inline-flex rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-500 p-3 text-white shadow-lg shadow-sky-500/20">
+            <MapPin className="h-6 w-6" />
+          </div>
+          <h3 className="mt-5 text-2xl font-bold text-[color:var(--text)]">{t('mapTitle')}</h3>
+          <p className="mt-3 text-sm leading-7 app-text-muted">{t('mapText')}</p>
+          <div className="mt-6 grid gap-3">
+            {t('mapSteps', []).map((step, index) => (
+              <div key={step} className="student-pill rounded-2xl px-4 py-3 text-sm font-medium">
+                {index + 1}. {step}
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/catalog')}
+            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-[color:var(--accent-strong)] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-95"
+          >
+            {t('openCatalog')}
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </Card>
       </section>
 
-      <section>
-        <h2 className="mb-4 text-xl font-bold text-slate-900">{t('sections.featuredTools')}</h2>
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-2xl font-bold text-[color:var(--text)]">{t('sections.featuredTools')}</h2>
+          <p className="mt-2 text-sm app-text-muted">{t('toolsLead')}</p>
+        </div>
         <div className="grid gap-6 lg:grid-cols-3">
           {tools.map((tool) => (
-            <Card key={tool.title} className="overflow-hidden border-slate-200 p-0 shadow-sm">
-              <div className={`bg-gradient-to-br ${tool.color} px-6 py-6 text-white`}>
-                <tool.icon className="h-8 w-8" />
-                <div className="mt-4 text-xl font-bold">{tool.title}</div>
-              </div>
-              <div className="p-6">
-                <p className="text-sm text-slate-500">{tool.description}</p>
-                <button type="button" onClick={() => navigate(tool.path)} className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
-                  <ArrowRight className="h-4 w-4" />
-                  {tool.title}
-                </button>
-              </div>
-            </Card>
+            <ToolCard
+              key={tool.title}
+              icon={tool.icon}
+              title={tool.title}
+              description={tool.description}
+              gradient={tool.gradient}
+              onClick={() => navigate(tool.path)}
+            />
           ))}
         </div>
       </section>

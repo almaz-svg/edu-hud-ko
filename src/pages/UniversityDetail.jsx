@@ -1,7 +1,9 @@
-﻿import { useMemo } from 'react';
+import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
+  ArrowLeft,
+  BadgeCheck,
   BookOpen,
   Building2,
   CheckCircle2,
@@ -40,7 +42,7 @@ const messages = {
     contacts: 'Контакты',
     programs: 'Программы',
     officialPreview: 'ETL preview с официального сайта',
-    officialPreviewText: 'Этот блок собран автоматически из официального сайта учреждения и помогает быстро увидеть найденные сигналы до полной ручной верификации.',
+    officialPreviewText: 'Этот блок собирается автоматически из официального сайта и помогает быстро увидеть полезные сигналы до полной ручной проверки.',
     sourcePages: 'Источник',
     dormitory: 'Общежитие',
     grants: 'Гранты и стипендии',
@@ -54,6 +56,18 @@ const messages = {
     founded: 'Основан',
     employment: 'Трудоустройство',
     pricePerYear: 'в год',
+    quickFacts: 'Быстрые ориентиры',
+    heroLead: 'Собрали в одном месте основную информацию, контакты, программы и сигналы с официального сайта, чтобы выбор был спокойнее.',
+    backToCatalog: 'Назад к каталогу',
+    overview: 'Что важно знать сейчас',
+    noDescription: 'Описание пока не заполнено. Ниже доступны структурированные данные, контакты и ETL preview.',
+    availability: 'Доступность',
+    dormitoryAvailable: 'Общежитие подтверждено',
+    dormitoryUnknown: 'Данные об общежитии уточняются',
+    grantsAvailable: 'Есть сигналы по грантам',
+    grantsUnknown: 'Грантовые данные уточняются',
+    monthly: 'в месяц',
+    na: 'n/a',
     degree: {
       bachelor: 'Бакалавриат',
       master: 'Магистратура',
@@ -78,7 +92,7 @@ const messages = {
     contacts: 'Байланыс',
     programs: 'Бағдарламалар',
     officialPreview: 'Ресми сайттан ETL preview',
-    officialPreviewText: 'Бұл блок мекеменің ресми сайтынан автоматты түрде жиналды және толық қолмен тексеруге дейін негізгі сигналдарды тез көруге көмектеседі.',
+    officialPreviewText: 'Бұл блок ресми сайттан автоматты түрде жиналады және толық қолмен тексеруге дейін маңызды сигналдарды тез көруге көмектеседі.',
     sourcePages: 'Дереккөз',
     dormitory: 'Жатақхана',
     grants: 'Гранттар мен шәкіртақылар',
@@ -92,6 +106,18 @@ const messages = {
     founded: 'Құрылған',
     employment: 'Жұмысқа орналасу',
     pricePerYear: 'жылына',
+    quickFacts: 'Жылдам бағдарлар',
+    heroLead: 'Негізгі ақпаратты, байланыстарды, бағдарламаларды және ресми сайттан алынған сигналдарды бір жерде жинадық.',
+    backToCatalog: 'Каталогқа оралу',
+    overview: 'Қазір білу маңызды',
+    noDescription: 'Сипаттама әлі толтырылмаған. Төменде құрылымдалған деректер, байланыстар және ETL preview берілген.',
+    availability: 'Қолжетімділік',
+    dormitoryAvailable: 'Жатақхана бар',
+    dormitoryUnknown: 'Жатақхана деректері нақтылануда',
+    grantsAvailable: 'Грант бойынша сигналдар бар',
+    grantsUnknown: 'Грант деректері нақтылануда',
+    monthly: 'айына',
+    na: 'n/a',
     degree: {
       bachelor: 'Бакалавриат',
       master: 'Магистратура',
@@ -116,7 +142,7 @@ const messages = {
     contacts: 'Contacts',
     programs: 'Programs',
     officialPreview: 'Official website ETL preview',
-    officialPreviewText: 'This block is collected automatically from the official website and helps you quickly inspect extracted signals before full manual verification.',
+    officialPreviewText: 'This block is collected automatically from the official website and helps you inspect useful signals before full manual verification.',
     sourcePages: 'Source pages',
     dormitory: 'Dormitory',
     grants: 'Grants and scholarships',
@@ -130,6 +156,18 @@ const messages = {
     founded: 'Founded',
     employment: 'Employment',
     pricePerYear: 'per year',
+    quickFacts: 'Quick facts',
+    heroLead: 'We gathered the main details, contacts, programs, and official-site signals in one place so the decision feels calmer.',
+    backToCatalog: 'Back to catalog',
+    overview: 'What matters right now',
+    noDescription: 'No description has been added yet. Structured data, contacts, and the ETL preview are still available below.',
+    availability: 'Availability',
+    dormitoryAvailable: 'Dormitory confirmed',
+    dormitoryUnknown: 'Dormitory data is being clarified',
+    grantsAvailable: 'Grant signals available',
+    grantsUnknown: 'Grant data is being clarified',
+    monthly: 'per month',
+    na: 'n/a',
     degree: {
       bachelor: 'Bachelor',
       master: 'Master',
@@ -140,34 +178,117 @@ const messages = {
   },
 };
 
-function formatMoney(value) {
+const localeMap = {
+  ru: 'ru-RU',
+  kz: 'kk-KZ',
+  en: 'en-GB',
+};
+
+function formatMoney(value, language, fallback) {
   if (value == null) {
-    return 'n/a';
+    return fallback;
   }
-  return `${value.toLocaleString()} KZT`;
+
+  return `${new Intl.NumberFormat(localeMap[language] || 'en-GB').format(value)} KZT`;
 }
 
-function formatDate(value) {
+function formatDate(value, language) {
   if (!value) {
     return null;
   }
+
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return new Intl.DateTimeFormat('en-GB', {
+
+  return new Intl.DateTimeFormat(localeMap[language] || 'en-GB', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   }).format(date);
 }
 
+function extractTuitionRange(university, preview) {
+  const prices = (university?.programs || [])
+    .map((program) => program.price)
+    .filter((price) => price != null);
+
+  if (prices.length > 0) {
+    return {
+      min: Math.min(...prices),
+      max: Math.max(...prices),
+    };
+  }
+
+  if (preview?.tuition_min != null || preview?.tuition_max != null) {
+    return {
+      min: preview.tuition_min,
+      max: preview.tuition_max,
+    };
+  }
+
+  return null;
+}
+
+const MetricCard = ({ icon, label, value, accentClass = 'from-sky-500 to-cyan-500' }) => {
+  const Icon = icon;
+
+  return (
+    <Card className="student-cta-card p-5">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{label}</div>
+          <div className="mt-3 text-2xl font-bold text-[color:var(--text)]">{value}</div>
+        </div>
+        <div className={cn('rounded-2xl bg-gradient-to-br p-3 text-white shadow-lg', accentClass)}>
+          <Icon className="h-5 w-5" />
+        </div>
+      </div>
+    </Card>
+  );
+};
+
+const ContactRow = ({ icon, value }) => {
+  const Icon = icon;
+
+  return (
+    <div className="flex items-start gap-3 rounded-2xl student-subtle-panel px-4 py-3">
+      <div className="student-icon-badge rounded-2xl p-2">
+        <Icon className="h-4 w-4" />
+      </div>
+      <div className="min-w-0 flex-1 break-words text-sm app-text-soft">{value}</div>
+    </div>
+  );
+};
+
+const PreviewBox = ({ title, icon, children }) => {
+  const Icon = icon;
+
+  return (
+    <div className="rounded-[1.6rem] border app-border bg-[color:var(--surface-solid)] p-4">
+      <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[color:var(--text)]">
+        <Icon className="h-4 w-4 text-sky-600" />
+        {title}
+      </div>
+      {children}
+    </div>
+  );
+};
+
+const FreshnessRow = ({ label, value, fallback }) => (
+  <div className="flex items-center justify-between gap-4 rounded-2xl student-subtle-panel px-4 py-3 text-sm">
+    <span className="app-text-muted">{label}</span>
+    <span className="font-semibold text-[color:var(--text)]">{value || fallback}</span>
+  </div>
+);
+
 const UniversityDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
-  const { t, localizeEntityField } = usePageTranslations('universityDetail', messages);
+  const { t, localizeEntityField, language } = usePageTranslations('universityDetail', messages);
 
   const { data: uni, isLoading } = useQuery({
     queryKey: ['university', id],
@@ -187,6 +308,7 @@ const UniversityDetail = () => {
       if (!isAuthenticated) {
         throw new Error('AUTH_REQUIRED');
       }
+
       return isFavorite ? favoritesAPI.removeFromFavorites(id) : favoritesAPI.addToFavorites(id);
     },
     onSuccess: () => {
@@ -208,118 +330,232 @@ const UniversityDetail = () => {
   }[uni?.type] || uni?.type || t('public')), [t, uni?.type]);
 
   if (isLoading) {
-    return <div className="py-16 text-center text-slate-500">{t('loading')}</div>;
+    return (
+      <Card className="rounded-[2rem] py-16 text-center">
+        <div className="text-base font-medium text-[color:var(--text)]">{t('loading')}</div>
+      </Card>
+    );
   }
 
   if (!uni) {
-    return <div className="py-16 text-center text-slate-500">{t('notFound')}</div>;
+    return (
+      <Card className="rounded-[2rem] py-16 text-center">
+        <div className="text-base font-medium text-[color:var(--text)]">{t('notFound')}</div>
+        <button
+          type="button"
+          onClick={() => navigate('/catalog')}
+          className="student-button-secondary mt-5 rounded-2xl px-5 py-3 text-sm font-semibold"
+        >
+          {t('backToCatalog')}
+        </button>
+      </Card>
+    );
   }
 
   const preview = uni.etl_preview;
   const previewPrograms = preview?.programs_preview || [];
   const previewGrants = preview?.grants_preview || [];
   const previewDormitory = preview?.dormitory_summary;
-  const displayedPrograms = uni.programs?.length ? uni.programs : [];
+  const displayedPrograms = Array.isArray(uni.programs) ? uni.programs : [];
   const institutionKindLabel = uni.institution_kind === 'college' ? t('college') : t('university');
+  const tuitionRange = extractTuitionRange(uni, preview);
+  const favoriteLabel = isFavorite ? t('removeFavorite') : t('addFavorite');
+  const heroTitle = localizeEntityField(uni);
+  const description = uni.description || uni.mission || t('noDescription');
+
+  const quickFacts = [
+    {
+      label: t('students'),
+      value: uni.total_students ? uni.total_students.toLocaleString(localeMap[language] || 'en-GB') : t('na'),
+      icon: School,
+      accentClass: 'from-sky-500 to-cyan-500',
+    },
+    {
+      label: t('employment'),
+      value: uni.employment_rate != null ? `${uni.employment_rate}%` : t('na'),
+      icon: CheckCircle2,
+      accentClass: 'from-emerald-500 to-teal-500',
+    },
+    {
+      label: t('founded'),
+      value: uni.founded_year || t('na'),
+      icon: RefreshCw,
+      accentClass: 'from-violet-500 to-fuchsia-500',
+    },
+    {
+      label: t('tuition'),
+      value: tuitionRange
+        ? `${formatMoney(tuitionRange.min, language, t('na'))}${tuitionRange.max && tuitionRange.max !== tuitionRange.min ? ` - ${formatMoney(tuitionRange.max, language, t('na'))}` : ''}`
+        : t('na'),
+      icon: Wallet,
+      accentClass: 'from-amber-500 to-orange-500',
+    },
+  ];
+
+  const availability = [
+    {
+      icon: Building2,
+      label: t('dormitory'),
+      value: previewDormitory?.description || (uni.has_dormitory ? t('dormitoryAvailable') : t('dormitoryUnknown')),
+    },
+    {
+      icon: Sparkles,
+      label: t('grants'),
+      value: previewGrants.length ? t('grantsAvailable') : t('grantsUnknown'),
+    },
+  ];
 
   return (
     <div className="space-y-8 pb-10">
-      <section className="overflow-hidden rounded-3xl bg-linear-to-br from-slate-950 via-slate-900 to-cyan-900 text-white shadow-xl shadow-slate-900/20">
-        <div className="grid gap-6 px-6 py-8 lg:grid-cols-[120px_1fr_auto] lg:items-end">
-          <div className="flex h-28 w-28 items-center justify-center rounded-3xl bg-white/10 p-4 backdrop-blur-sm">
-            {uni.logo_url ? (
-              <img src={uni.logo_url} alt={localizeEntityField(uni)} className="h-full w-full rounded-2xl object-contain" />
-            ) : (
-              <Building2 className="h-12 w-12 text-white/80" />
-            )}
-          </div>
-
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-cyan-100">{institutionKindLabel}</span>
-              <span className="rounded-full bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-100">{typeLabel}</span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">
-                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                {formatRating(uni.rating)}
-              </span>
-            </div>
-            <h1 className="mt-4 text-4xl font-bold tracking-tight">{localizeEntityField(uni)}</h1>
-            <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-slate-200">
-              <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4" />{uni.city}</span>
-              {uni.website && <span className="inline-flex items-center gap-2"><Globe className="h-4 w-4" />{uni.website.replace(/^https?:\/\//, '')}</span>}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-3 lg:justify-end">
+      <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8 lg:px-10">
+        <div className="student-soft-grid absolute inset-0 opacity-60" />
+        <div className="relative z-10 grid gap-8 xl:grid-cols-[1.2fr_0.8fr]">
+          <div className="max-w-3xl">
             <button
               type="button"
-              onClick={() => favoriteMutation.mutate()}
-              disabled={favoriteMutation.isPending}
-              className={cn(
-                'inline-flex items-center gap-2 rounded-2xl border px-4 py-3 text-sm font-semibold transition',
-                isFavorite ? 'border-rose-300 bg-rose-50 text-rose-700' : 'border-white/15 bg-white/10 text-white hover:bg-white/15',
-                favoriteMutation.isPending && 'cursor-wait opacity-70'
-              )}
+              onClick={() => navigate('/catalog')}
+              className="student-badge rounded-full px-4 py-2 text-sm font-medium"
             >
-              <Heart className={cn('h-4 w-4', isFavorite && 'fill-current')} />
-              {isFavorite ? t('removeFavorite') : t('addFavorite')}
+              <ArrowLeft className="h-4 w-4 text-sky-600" />
+              {t('backToCatalog')}
             </button>
-            {uni.website && (
-              <a
-                href={uni.website}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-100"
+
+            <div className="mt-5 flex flex-wrap gap-2">
+              <span className="student-hero-chip rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em]">
+                {institutionKindLabel}
+              </span>
+              <span className="student-hero-chip rounded-full px-4 py-2 text-sm font-medium">
+                {typeLabel}
+              </span>
+              <span className="student-hero-chip inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold">
+                <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                {formatRating(uni.rating, { empty: t('na') })}
+              </span>
+            </div>
+
+            <div className="mt-6 flex items-start gap-4">
+              <div className="student-hero-panel flex h-20 w-20 shrink-0 items-center justify-center rounded-[1.75rem] p-3 shadow-lg">
+                {uni.logo_url ? (
+                  <img src={uni.logo_url} alt={heroTitle} className="h-full w-full rounded-[1.2rem] object-contain" />
+                ) : (
+                  <Building2 className="h-10 w-10 text-sky-700" />
+                )}
+              </div>
+              <div>
+                <h1 className="text-4xl font-bold tracking-tight text-[color:var(--text)] sm:text-5xl">{heroTitle}</h1>
+                <p className="mt-4 max-w-2xl text-sm leading-7 app-text-muted sm:text-base">{t('heroLead')}</p>
+                <div className="mt-4 flex flex-wrap items-center gap-4 text-sm app-text-soft">
+                  <span className="inline-flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-sky-600" />
+                    {uni.city || t('na')}
+                  </span>
+                  {uni.website && (
+                    <span className="inline-flex items-center gap-2">
+                      <Globe className="h-4 w-4 text-sky-600" />
+                      {uni.website.replace(/^https?:\/\//, '')}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => favoriteMutation.mutate()}
+                disabled={favoriteMutation.isPending}
+                className={cn(
+                  'inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold transition',
+                  isFavorite ? 'bg-rose-600 text-white shadow-lg shadow-rose-500/20' : 'student-button-primary',
+                  favoriteMutation.isPending && 'cursor-wait opacity-70'
+                )}
               >
-                <ExternalLink className="h-4 w-4" />
-                {t('visitSite')}
-              </a>
-            )}
+                <Heart className={cn('h-4 w-4', isFavorite && 'fill-current')} />
+                {favoriteLabel}
+              </button>
+              {uni.website && (
+                <a
+                  href={uni.website}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="student-button-secondary inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                  {t('visitSite')}
+                </a>
+              )}
+            </div>
+          </div>
+
+          <div className="student-hero-panel rounded-[2rem] p-6">
+            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-700">{t('quickFacts')}</div>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              {quickFacts.map((item) => (
+                <MetricCard
+                  key={item.label}
+                  icon={item.icon}
+                  label={item.label}
+                  value={item.value}
+                  accentClass={item.accentClass}
+                />
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <MetricCard icon={School} label={t('students')} value={uni.total_students ? uni.total_students.toLocaleString() : 'n/a'} />
-        <MetricCard icon={CheckCircle2} label={t('employment')} value={uni.employment_rate != null ? `${uni.employment_rate}%` : 'n/a'} />
-        <MetricCard icon={RefreshCw} label={t('founded')} value={uni.founded_year || 'n/a'} />
-      </div>
-
-      <div className="grid gap-8 lg:grid-cols-[1.45fr_0.95fr]">
+      <div className="grid gap-8 xl:grid-cols-[1.2fr_0.8fr]">
         <div className="space-y-8">
           <section>
-            <h2 className="mb-4 text-xl font-bold text-slate-900">{t('about')}</h2>
-            <Card className="border-slate-200 p-6 shadow-sm">
-              <p className="whitespace-pre-line text-sm leading-7 text-slate-600">{uni.description || uni.mission || 'n/a'}</p>
+            <div className="mb-4">
+              <h2 className="text-2xl font-bold text-[color:var(--text)]">{t('about')}</h2>
+              <p className="mt-2 text-sm app-text-muted">{t('overview')}</p>
+            </div>
+            <Card className="student-cta-card p-6">
+              <p className="whitespace-pre-line text-sm leading-7 app-text-soft">{description}</p>
             </Card>
           </section>
 
           <section>
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-xl font-bold text-slate-900">{t('programs')}</h2>
-              <span className="text-sm text-slate-400">{displayedPrograms.length || previewPrograms.length}</span>
+            <div className="mb-4 flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-2xl font-bold text-[color:var(--text)]">{t('programs')}</h2>
+                <p className="mt-2 text-sm app-text-muted">{displayedPrograms.length || previewPrograms.length}</p>
+              </div>
             </div>
-            {displayedPrograms.length ? (
+
+            {displayedPrograms.length > 0 ? (
               <div className="space-y-3">
                 {displayedPrograms.map((program) => (
-                  <Card key={program.id} className="border-slate-200 p-4 shadow-sm">
-                    <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-                      <div>
-                        <h3 className="text-base font-semibold text-slate-900">{localizeEntityField(program)}</h3>
-                        <div className="mt-1 text-sm text-slate-500">{t(`degree.${program.degree}`, program.degree)}</div>
+                  <Card key={program.id} className="student-cta-card p-5">
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                      <div className="min-w-0">
+                        <div className="student-badge rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em]">
+                          <BookOpen className="h-3.5 w-3.5 text-sky-600" />
+                          {t(`degree.${program.degree}`, program.degree)}
+                        </div>
+                        <h3 className="mt-3 text-lg font-semibold text-[color:var(--text)]">
+                          {localizeEntityField(program)}
+                        </h3>
                       </div>
-                      <div className="text-sm font-semibold text-slate-700">{program.price != null ? `${formatMoney(program.price)} ${t('pricePerYear')}` : 'n/a'}</div>
+                      <div className="rounded-[1.4rem] student-subtle-panel px-4 py-3 text-sm font-semibold text-[color:var(--text)]">
+                        {program.price != null
+                          ? `${formatMoney(program.price, language, t('na'))} ${t('pricePerYear')}`
+                          : t('na')}
+                      </div>
                     </div>
                   </Card>
                 ))}
               </div>
             ) : (
-              <Card className="border-slate-200 p-6 shadow-sm">
-                <p className="text-sm text-slate-500">{t('noPrograms')}</p>
+              <Card className="student-cta-card p-6">
+                <p className="text-sm leading-7 app-text-muted">{t('noPrograms')}</p>
                 {previewPrograms.length > 0 && (
                   <div className="mt-4 flex flex-wrap gap-2">
                     {previewPrograms.map((program) => (
-                      <span key={program} className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-700">{program}</span>
+                      <span key={program} className="student-pill rounded-full px-3 py-1 text-sm font-medium">
+                        {program}
+                      </span>
                     ))}
                   </div>
                 )}
@@ -328,121 +564,126 @@ const UniversityDetail = () => {
           </section>
 
           <section>
-            <h2 className="mb-4 text-xl font-bold text-slate-900">{t('officialPreview')}</h2>
-            <Card className="space-y-5 border-slate-200 p-6 shadow-sm">
-              <p className="text-sm leading-7 text-slate-600">{t('officialPreviewText')}</p>
+            <div className="mb-4">
+              <h2 className="text-2xl font-bold text-[color:var(--text)]">{t('officialPreview')}</h2>
+              <p className="mt-2 text-sm leading-6 app-text-muted">{t('officialPreviewText')}</p>
+            </div>
+
+            <Card className="student-cta-card space-y-5 p-6">
               {preview ? (
-                <div className="space-y-5">
-                  <div className="grid gap-4 md:grid-cols-2">
+                <>
+                  <div className="grid gap-4 lg:grid-cols-2">
                     <PreviewBox title={t('tuition')} icon={Wallet}>
-                      <div className="text-sm text-slate-700">{formatMoney(preview.tuition_min)} - {formatMoney(preview.tuition_max)}</div>
+                      <div className="text-sm font-semibold text-[color:var(--text)]">
+                        {formatMoney(preview.tuition_min, language, t('na'))} - {formatMoney(preview.tuition_max, language, t('na'))}
+                      </div>
                       {(preview.tuition_mentions || []).slice(0, 2).map((item) => (
-                        <p key={item} className="mt-2 text-xs leading-6 text-slate-500">{item}</p>
+                        <p key={item} className="mt-2 text-xs leading-6 app-text-muted">{item}</p>
                       ))}
                     </PreviewBox>
+
                     <PreviewBox title={t('dormitory')} icon={Building2}>
                       {previewDormitory ? (
-                        <div className="space-y-2 text-sm text-slate-700">
-                          <div>{previewDormitory.description || 'n/a'}</div>
-                          <div>{formatMoney(previewDormitory.price_per_month)} / month</div>
+                        <div className="space-y-2 text-sm app-text-soft">
+                          <div>{previewDormitory.description || t('na')}</div>
+                          <div className="font-semibold text-[color:var(--text)]">
+                            {formatMoney(previewDormitory.price_per_month, language, t('na'))} {t('monthly')}
+                          </div>
                         </div>
-                      ) : <div className="text-sm text-slate-500">n/a</div>}
+                      ) : (
+                        <div className="text-sm app-text-muted">{t('na')}</div>
+                      )}
                     </PreviewBox>
                   </div>
 
                   <PreviewBox title={t('grants')} icon={Sparkles}>
-                    {previewGrants.length ? (
+                    {previewGrants.length > 0 ? (
                       <div className="space-y-2">
                         {previewGrants.map((grant) => (
-                          <div key={grant} className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700">{grant}</div>
+                          <div key={grant} className="rounded-2xl student-subtle-panel px-4 py-3 text-sm app-text-soft">
+                            {grant}
+                          </div>
                         ))}
                       </div>
-                    ) : <div className="text-sm text-slate-500">n/a</div>}
+                    ) : (
+                      <div className="text-sm app-text-muted">{t('na')}</div>
+                    )}
                   </PreviewBox>
 
                   <PreviewBox title={t('sourcePages')} icon={Globe}>
-                    {(preview.source_pages || []).length ? (
+                    {(preview.source_pages || []).length > 0 ? (
                       <div className="flex flex-col gap-2">
                         {preview.source_pages.map((url) => (
-                          <a key={url} href={url} target="_blank" rel="noreferrer" className="truncate text-sm text-sky-700 hover:text-sky-800 hover:underline">{url}</a>
+                          <a
+                            key={url}
+                            href={url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="truncate text-sm font-medium text-sky-700 hover:text-sky-800 hover:underline"
+                          >
+                            {url}
+                          </a>
                         ))}
                       </div>
-                    ) : <div className="text-sm text-slate-500">n/a</div>}
+                    ) : (
+                      <div className="text-sm app-text-muted">{t('na')}</div>
+                    )}
                   </PreviewBox>
-                </div>
+                </>
               ) : (
-                <div className="text-sm text-slate-500">{t('noPreview')}</div>
+                <div className="rounded-[1.6rem] student-subtle-panel px-5 py-5 text-sm app-text-muted">
+                  {t('noPreview')}
+                </div>
               )}
             </Card>
           </section>
         </div>
 
         <div className="space-y-6">
-          <Card className="border-slate-200 p-6 shadow-sm">
-            <h2 className="mb-4 text-lg font-bold text-slate-900">{t('contacts')}</h2>
-            <div className="space-y-3 text-sm text-slate-600">
-              <ContactRow icon={Phone} value={uni.phone || uni.admission_phone || 'n/a'} />
-              <ContactRow icon={MapPin} value={uni.address || uni.city || 'n/a'} />
-              <ContactRow icon={Globe} value={uni.email || uni.website || 'n/a'} />
+          <Card className="student-cta-card p-6">
+            <div className="flex items-center gap-2 text-[color:var(--text)]">
+              <BadgeCheck className="h-5 w-5 text-sky-600" />
+              <h2 className="text-lg font-bold">{t('availability')}</h2>
+            </div>
+            <div className="mt-4 space-y-3">
+              {availability.map((item) => {
+                const Icon = item.icon;
+
+                return (
+                  <div key={item.label} className="rounded-[1.6rem] student-subtle-panel px-4 py-4">
+                    <div className="flex items-center gap-3">
+                      <div className="student-icon-badge rounded-2xl p-2">
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-semibold text-[color:var(--text)]">{item.label}</div>
+                        <div className="mt-1 text-sm app-text-muted">{item.value}</div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </Card>
 
-          <Card className="border-slate-200 p-6 shadow-sm">
-            <h2 className="mb-4 text-lg font-bold text-slate-900">{t('dataFreshness')}</h2>
-            <div className="space-y-3 text-sm text-slate-600">
-              <FreshnessRow label={t('registrySync')} value={formatDate(uni.last_synced_at)} />
-              <FreshnessRow label={t('websiteEtl')} value={formatDate(uni.last_enriched_at)} />
+          <Card className="student-cta-card p-6">
+            <h2 className="text-lg font-bold text-[color:var(--text)]">{t('contacts')}</h2>
+            <div className="mt-4 space-y-3">
+              <ContactRow icon={Phone} value={uni.phone || uni.admission_phone || t('na')} />
+              <ContactRow icon={MapPin} value={uni.address || uni.city || t('na')} />
+              <ContactRow icon={Globe} value={uni.email || uni.website || t('na')} />
+            </div>
+          </Card>
+
+          <Card className="student-cta-card p-6">
+            <h2 className="text-lg font-bold text-[color:var(--text)]">{t('dataFreshness')}</h2>
+            <div className="mt-4 space-y-3">
+              <FreshnessRow label={t('registrySync')} value={formatDate(uni.last_synced_at, language)} fallback={t('na')} />
+              <FreshnessRow label={t('websiteEtl')} value={formatDate(uni.last_enriched_at, language)} fallback={t('na')} />
             </div>
           </Card>
         </div>
       </div>
-    </div>
-  );
-};
-
-const MetricCard = ({ icon, label, value }) => {
-  const IconComponent = icon;
-  return (
-    <Card className="border-slate-200 p-5 shadow-sm">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="text-sm text-slate-500">{label}</div>
-          <div className="mt-2 text-2xl font-bold text-slate-900">{value}</div>
-        </div>
-        <div className="rounded-2xl bg-slate-100 p-3 text-slate-700">
-          <IconComponent className="h-5 w-5" />
-        </div>
-      </div>
-    </Card>
-  );
-};
-
-const ContactRow = ({ icon, value }) => {
-  const IconComponent = icon;
-  return (
-    <div className="flex items-start gap-3">
-      <div className="rounded-xl bg-slate-100 p-2 text-slate-500"><IconComponent className="h-4 w-4" /></div>
-      <div className="flex-1 break-words">{value}</div>
-    </div>
-  );
-};
-
-const FreshnessRow = ({ label, value }) => (
-  <div className="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3">
-    <span>{label}</span>
-    <span className="font-medium text-slate-900">{value || 'n/a'}</span>
-  </div>
-);
-
-const PreviewBox = ({ title, icon, children }) => {
-  const IconComponent = icon;
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
-      <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
-        <IconComponent className="h-4 w-4 text-slate-500" />
-        {title}
-      </div>
-      {children}
     </div>
   );
 };

@@ -1,6 +1,16 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Mic, Send, Sparkles, StopCircle, User, Volume2, VolumeX } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Mic,
+  Send,
+  Sparkles,
+  StopCircle,
+  User,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { aiAPI } from '../api/axios';
 import EveBot from '../components/ui/EveBot';
 import { Card } from '../components/ui/Card';
@@ -8,12 +18,155 @@ import { cn } from '../utils/cn';
 import { useLanguage } from '../context/useLanguage';
 
 const COPY = {
-  ru: { title: 'AI ассистент', online: 'Онлайн', listening: 'Слушаю...', speaking: 'Говорю...', thinking: 'Думаю...', welcome: 'Привет! Я AI-помощник по платформе. Спросите про вузы, колледжи, программы, гранты и траектории выбора.', unsupported: 'Этот браузер не поддерживает голосовой ввод.', mute: 'Выключить звук', unmute: 'Включить звук', enableMic: 'Нажмите и говорите', stopMic: 'Остановить запись', placeholder: 'Напишите сообщение...', placeholderListening: 'Слушаю... говорите свободно', footer: 'Нажмите на микрофон для записи. Enter отправляет сообщение.', botIdle: 'Чем могу помочь?', botListening: 'Слушаю вас внимательно...', botThinking: 'Анализирую запрос...', botSpeaking: 'Отвечаю...', apiError: 'Не удалось получить ответ от сервера. Попробуйте позже.' },
-  kz: { title: 'AI көмекші', online: 'Онлайн', listening: 'Тыңдап тұрмын...', speaking: 'Сөйлеп тұрмын...', thinking: 'Ойланып тұрмын...', welcome: 'Сәлем! Мен платформа бойынша AI көмекшімін. ЖОО, колледж, бағдарлама, грант және таңдау траекториясы жайлы сұраңыз.', unsupported: 'Бұл браузер дауыстық енгізуді қолдамайды.', mute: 'Дыбысты өшіру', unmute: 'Дыбысты қосу', enableMic: 'Басып сөйлеңіз', stopMic: 'Жазуды тоқтату', placeholder: 'Хабарлама жазыңыз...', placeholderListening: 'Тыңдап тұрмын... еркін сөйлеңіз', footer: 'Жазу үшін микрофонды басыңыз. Enter хабарламаны жібереді.', botIdle: 'Қалай көмектесе аламын?', botListening: 'Сізді мұқият тыңдап тұрмын...', botThinking: 'Сұранысты талдап жатырмын...', botSpeaking: 'Жауап беріп тұрмын...', apiError: 'Серверден жауап алу мүмкін болмады. Кейінірек қайталаңыз.' },
-  en: { title: 'AI assistant', online: 'Online', listening: 'Listening...', speaking: 'Speaking...', thinking: 'Thinking...', welcome: 'Hi! I am your AI assistant for the platform. Ask about universities, colleges, programs, grants, and decision paths.', unsupported: 'This browser does not support speech input.', mute: 'Mute audio', unmute: 'Enable audio', enableMic: 'Press and speak', stopMic: 'Stop recording', placeholder: 'Type a message...', placeholderListening: 'Listening... speak freely', footer: 'Press the microphone to record. Enter sends the message.', botIdle: 'How can I help?', botListening: 'Listening carefully...', botThinking: 'Analyzing your question...', botSpeaking: 'Answering...', apiError: 'Could not get a response from the server. Please try again later.' },
+  ru: {
+    badge: 'AI-помощник',
+    title: 'Спокойный разговор о выборе',
+    subtitle: 'Спросите про вузы, программы, гранты, общежитие или следующий шаг. Ответы даются простым языком и без перегруза.',
+    online: 'Готов к диалогу',
+    listening: 'Слушаю...',
+    speaking: 'Озвучиваю ответ...',
+    thinking: 'Думаю над ответом...',
+    welcome: 'Привет! Я AI-помощник EduHub. Помогу сравнить варианты, объяснить разницу между программами и подготовиться к следующему шагу.',
+    unsupported: 'Этот браузер не поддерживает голосовой ввод.',
+    mute: 'Выключить озвучку',
+    unmute: 'Включить озвучку',
+    voiceOn: 'Озвучка включена',
+    voiceOff: 'Озвучка выключена',
+    enableMic: 'Нажмите и говорите',
+    stopMic: 'Остановить запись',
+    placeholder: 'Напишите сообщение...',
+    placeholderListening: 'Слушаю... говорите свободно',
+    footer: 'Enter отправляет сообщение, Shift+Enter переносит строку.',
+    botIdle: 'Чем могу помочь сейчас?',
+    botListening: 'Слушаю внимательно...',
+    botThinking: 'Собираю ответ...',
+    botSpeaking: 'Озвучиваю рекомендации...',
+    apiError: 'Не удалось получить ответ от сервера. Попробуйте позже.',
+    back: 'Назад',
+    statusTitle: 'Что умеет помощник',
+    tips: [
+      'Объясняет разницу между вузами и колледжами простыми словами.',
+      'Помогает уточнить, какой путь ближе по интересам и ограничениям.',
+      'Подсказывает, что стоит сравнить перед окончательным решением.',
+    ],
+    suggestions: [
+      'Помоги выбрать вуз для IT в Алматы',
+      'Чем колледж отличается от университета?',
+      'На что смотреть при выборе общежития?',
+    ],
+    promptTitle: 'Быстрый старт',
+    voiceErrorTitle: 'Голосовой режим недоступен',
+  },
+  kz: {
+    badge: 'AI көмекші',
+    title: 'Таңдау туралы тыныш әңгіме',
+    subtitle: 'ЖОО, бағдарлама, грант, жатақхана немесе келесі қадам туралы сұраңыз. Жауаптар қарапайым тілмен беріледі.',
+    online: 'Диалогқа дайын',
+    listening: 'Тыңдап тұрмын...',
+    speaking: 'Жауапты оқып тұрмын...',
+    thinking: 'Жауап дайындап жатырмын...',
+    welcome: 'Сәлем! Мен EduHub AI көмекшісімін. Нұсқаларды салыстыруға, бағдарламалар арасындағы айырманы түсіндіруге және келесі қадамды анықтауға көмектесемін.',
+    unsupported: 'Бұл браузер дауыстық енгізуді қолдамайды.',
+    mute: 'Озвучканы өшіру',
+    unmute: 'Озвучканы қосу',
+    voiceOn: 'Озвучка қосулы',
+    voiceOff: 'Озвучка өшірулі',
+    enableMic: 'Басып сөйлеңіз',
+    stopMic: 'Жазуды тоқтату',
+    placeholder: 'Хабарлама жазыңыз...',
+    placeholderListening: 'Тыңдап тұрмын... еркін сөйлеңіз',
+    footer: 'Enter хабарламаны жібереді, Shift+Enter жаңа жол ашады.',
+    botIdle: 'Қазір қалай көмектесе аламын?',
+    botListening: 'Мұқият тыңдап тұрмын...',
+    botThinking: 'Жауап дайындап жатырмын...',
+    botSpeaking: 'Ұсынысты оқып тұрмын...',
+    apiError: 'Серверден жауап алу мүмкін болмады. Кейінірек қайталаңыз.',
+    back: 'Артқа',
+    statusTitle: 'Көмекші не істей алады',
+    tips: [
+      'ЖОО мен колледж айырмасын қарапайым тілде түсіндіреді.',
+      'Қызығушылық пен шектеулерге қарай келесі қадамды нақтылауға көмектеседі.',
+      'Соңғы шешім алдында нені салыстыру керек екенін көрсетеді.',
+    ],
+    suggestions: [
+      'Алматыда IT үшін ЖОО таңдауға көмектес',
+      'Колледж бен университеттің айырмасы қандай?',
+      'Жатақхана таңдағанда неге қарау керек?',
+    ],
+    promptTitle: 'Жылдам бастау',
+    voiceErrorTitle: 'Дауыстық режим қолжетімсіз',
+  },
+  en: {
+    badge: 'AI assistant',
+    title: 'A calmer conversation about your choice',
+    subtitle: 'Ask about universities, programs, scholarships, dormitories, or your next step. Answers stay practical and easy to read.',
+    online: 'Ready for a chat',
+    listening: 'Listening...',
+    speaking: 'Reading the answer...',
+    thinking: 'Thinking through your question...',
+    welcome: 'Hi! I am the EduHub AI assistant. I can help compare options, explain program differences, and make the next step feel clearer.',
+    unsupported: 'This browser does not support speech input.',
+    mute: 'Mute voice',
+    unmute: 'Enable voice',
+    voiceOn: 'Voice enabled',
+    voiceOff: 'Voice disabled',
+    enableMic: 'Press and speak',
+    stopMic: 'Stop recording',
+    placeholder: 'Type a message...',
+    placeholderListening: 'Listening... speak freely',
+    footer: 'Press Enter to send, Shift+Enter for a new line.',
+    botIdle: 'How can I help right now?',
+    botListening: 'Listening carefully...',
+    botThinking: 'Preparing a response...',
+    botSpeaking: 'Reading recommendations...',
+    apiError: 'Could not get a response from the server. Please try again later.',
+    back: 'Back',
+    statusTitle: 'What the assistant can do',
+    tips: [
+      'Explains university and college differences in plain language.',
+      'Helps you narrow the next step based on interests and constraints.',
+      'Highlights what to compare before making a final decision.',
+    ],
+    suggestions: [
+      'Help me choose an IT university in Almaty',
+      'What is the difference between a college and a university?',
+      'What should I compare before choosing a dormitory?',
+    ],
+    promptTitle: 'Quick start',
+    voiceErrorTitle: 'Voice mode unavailable',
+  },
 };
 
-const speechLocale = { ru: 'ru-RU', kz: 'kk-KZ', en: 'en-US' };
+const speechLocale = {
+  ru: 'ru-RU',
+  kz: 'kk-KZ',
+  en: 'en-US',
+};
+
+const MessageBubble = ({ message }) => (
+  <div className={cn('flex gap-4', message.role === 'user' && 'flex-row-reverse')}>
+    <div
+      className={cn(
+        'flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-lg',
+        message.role === 'user'
+          ? 'bg-gradient-to-br from-slate-900 to-slate-700 text-white'
+          : 'student-icon-badge text-sky-700'
+      )}
+    >
+      {message.role === 'user' ? <User className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
+    </div>
+    <div
+      className={cn(
+        'max-w-[88%] rounded-[1.5rem] px-4 py-4 text-sm leading-7 shadow-sm md:text-[15px]',
+        message.role === 'user'
+          ? 'rounded-tr-md bg-gradient-to-br from-slate-900 to-slate-700 text-white'
+          : 'rounded-tl-md border app-border bg-[color:var(--surface-solid)] text-[color:var(--text)]'
+      )}
+    >
+      {message.content}
+    </div>
+  </div>
+);
 
 const AiChatPage = () => {
   const navigate = useNavigate();
@@ -31,7 +184,7 @@ const AiChatPage = () => {
   const [supportError, setSupportError] = useState(null);
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null);
-  const synthesisRef = useRef(window.speechSynthesis);
+  const synthesisRef = useRef(typeof window !== 'undefined' ? window.speechSynthesis : null);
 
   const statusText = useMemo(() => {
     if (isListening) return copy.listening;
@@ -40,9 +193,22 @@ const AiChatPage = () => {
     return copy.online;
   }, [copy, isListening, isSpeaking, isLoading]);
 
-  const addMessage = (role, content) => setMessages((prev) => [...prev, { id: Date.now() + Math.random(), role, content }]);
+  const botState = useMemo(() => {
+    if (isListening) return copy.botListening;
+    if (isLoading) return copy.botThinking;
+    if (isSpeaking) return copy.botSpeaking;
+    return copy.botIdle;
+  }, [copy, isListening, isLoading, isSpeaking]);
+
+  const addMessage = (role, content) => {
+    setMessages((prev) => [...prev, { id: Date.now() + Math.random(), role, content }]);
+  };
+
   const speakText = (text) => {
-    if (!voiceEnabled || !text || !synthesisRef.current) return;
+    if (!voiceEnabled || !text || !synthesisRef.current) {
+      return;
+    }
+
     synthesisRef.current.cancel();
     const utterance = new SpeechSynthesisUtterance(text.replace(/[*#]/g, ''));
     utterance.lang = voiceLocale;
@@ -56,46 +222,93 @@ const AiChatPage = () => {
     const welcome = { id: 1, role: 'assistant', content: copy.welcome };
     const synthesis = synthesisRef.current;
     setMessages([welcome]);
-    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-      setSupportError(copy.unsupported);
-      return undefined;
-    }
+    setSupportError(null);
+
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setSupportError(copy.unsupported);
+      return () => synthesis?.cancel();
+    }
+
     const recognition = new SpeechRecognition();
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.lang = voiceLocale;
     recognition.onstart = () => setIsListening(true);
     recognition.onend = () => setIsListening(false);
-    recognition.onresult = (event) => setInput(Array.from(event.results).map((result) => result[0].transcript).join(''));
-    recognition.onerror = (event) => { if (event.error === 'not-allowed' || event.error === 'audio-capture') setIsListening(false); };
+    recognition.onresult = (event) => {
+      setInput(Array.from(event.results).map((result) => result[0].transcript).join(''));
+    };
+    recognition.onerror = (event) => {
+      if (event.error === 'not-allowed' || event.error === 'audio-capture') {
+        setSupportError(copy.unsupported);
+      }
+      setIsListening(false);
+    };
     recognitionRef.current = recognition;
-    if (initialMessage) { setInput(initialMessage); }
-    return () => { synthesis?.cancel(); try { recognition.stop(); } catch { /* ignore */ } };
+
+    if (initialMessage) {
+      setInput(initialMessage);
+    }
+
+    return () => {
+      synthesis?.cancel();
+      try {
+        recognition.stop();
+      } catch {
+        // ignore stop errors on cleanup
+      }
+    };
   }, [copy, initialMessage, voiceLocale]);
 
-  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, isLoading]);
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isLoading]);
 
   const toggleListening = async () => {
-    if (!recognitionRef.current) return;
-    if (isListening) { recognitionRef.current.stop(); return; }
-    if (isSpeaking) synthesisRef.current?.cancel();
+    if (!recognitionRef.current) {
+      setSupportError(copy.unsupported);
+      return;
+    }
+
+    if (isListening) {
+      recognitionRef.current.stop();
+      return;
+    }
+
+    if (isSpeaking) {
+      synthesisRef.current?.cancel();
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setSupportError(copy.unsupported);
+      return;
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach((track) => track.stop());
       recognitionRef.current.lang = voiceLocale;
       recognitionRef.current.start();
+      setSupportError(null);
     } catch {
       setSupportError(copy.unsupported);
     }
   };
 
   const handleSendMessage = async (message = input) => {
-    if (!message.trim() || isLoading) return;
-    if (isListening) recognitionRef.current?.stop();
+    if (!message.trim() || isLoading) {
+      return;
+    }
+
+    if (isListening) {
+      recognitionRef.current?.stop();
+    }
+
     addMessage('user', message);
     setInput('');
     setIsLoading(true);
+
     try {
       const response = await aiAPI.chat({ question: message, language });
       const answer = response.data.answer || copy.apiError;
@@ -109,9 +322,206 @@ const AiChatPage = () => {
     }
   };
 
-  return <div className="relative flex h-[calc(100vh-6rem)] flex-col overflow-hidden animate-fade-in"><div className="absolute left-0 top-0 -z-10 h-full w-full overflow-hidden pointer-events-none"><div className="absolute right-[-10%] top-[-10%] h-[500px] w-[500px] rounded-full bg-blue-200/20 blur-3xl" /><div className="absolute bottom-[-10%] left-[-10%] h-[500px] w-[500px] rounded-full bg-cyan-200/20 blur-3xl" /></div><div className="mb-6 flex items-center justify-between px-4 shrink-0"><div className="flex items-center gap-4"><button onClick={() => navigate(-1)} className="rounded-xl border border-slate-200 bg-white p-2 shadow-sm transition-colors hover:bg-slate-50"><ArrowLeft className="h-5 w-5 text-slate-600" /></button><div><h1 className="text-2xl font-bold text-slate-900">{copy.title}</h1><div className="flex items-center gap-2 text-sm text-slate-500"><span className={cn('h-2 w-2 rounded-full', isSpeaking || isListening ? 'bg-green-500 animate-pulse' : 'bg-slate-300')} />{statusText}</div></div></div><button onClick={() => { const next = !voiceEnabled; setVoiceEnabled(next); if (!next) synthesisRef.current?.cancel(); }} className={cn('rounded-xl p-3 transition-all', voiceEnabled ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-400')} title={voiceEnabled ? copy.mute : copy.unmute}>{voiceEnabled ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}</button></div><div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-2"><div className="relative hidden flex-col items-center justify-center lg:flex"><div className="scale-125"><EveBot state={isListening ? 'listening' : isLoading ? 'processing' : isSpeaking ? 'speaking' : 'idle'} /></div><div className="mt-8 max-w-md text-center">{supportError ? <div className="flex items-center justify-center gap-2 text-red-500"><AlertCircle className="h-5 w-5" />{supportError}</div> : <><h3 className="mb-2 text-xl font-medium text-slate-800">{isListening ? copy.botListening : isLoading ? copy.botThinking : isSpeaking ? copy.botSpeaking : copy.botIdle}</h3><p className="text-sm text-slate-500">{voiceEnabled ? copy.unmute : copy.mute}</p></>}</div></div><div className="flex min-h-0 flex-col"><Card className="flex min-h-0 flex-1 flex-col overflow-hidden border-slate-200 bg-white/80 shadow-xl backdrop-blur-md"><div className="flex-1 space-y-6 overflow-y-auto p-6">{messages.map((msg) => <div key={msg.id} className={cn('flex gap-4', msg.role === 'user' && 'flex-row-reverse')}><div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-md', msg.role === 'user' ? 'bg-gradient-to-br from-indigo-500 to-purple-600 text-white' : 'border border-blue-100 bg-white text-blue-500')}>{msg.role === 'user' ? <User className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}</div><div className={cn('max-w-[85%] whitespace-pre-wrap rounded-2xl p-4 text-sm shadow-sm md:text-base', msg.role === 'user' ? 'rounded-tr-none bg-gradient-to-r from-indigo-500 to-purple-600 text-white' : 'rounded-tl-none border border-slate-100 bg-white text-slate-700')}>{msg.content}</div></div>)}{isLoading && <div className="flex gap-4"><div className="flex h-10 w-10 items-center justify-center rounded-full border border-blue-100 bg-white text-blue-500 shadow-md"><Sparkles className="h-5 w-5" /></div><div className="flex items-center gap-2 rounded-2xl rounded-tl-none border border-slate-100 bg-white p-4 shadow-sm"><div className="h-2 w-2 animate-bounce rounded-full bg-blue-400" /><div className="h-2 w-2 animate-bounce rounded-full bg-blue-400" style={{ animationDelay: '0.2s' }} /><div className="h-2 w-2 animate-bounce rounded-full bg-blue-400" style={{ animationDelay: '0.4s' }} /></div></div>}<div ref={messagesEndRef} /></div><div className="shrink-0 border-t border-slate-100 bg-white p-4"><div className="flex items-end gap-3"><button onClick={toggleListening} disabled={!!supportError} title={isListening ? copy.stopMic : copy.enableMic} className={cn('relative flex-shrink-0 rounded-2xl p-4 shadow-md transition-all duration-300', isListening ? 'bg-red-500 text-white shadow-red-200' : 'bg-gradient-to-br from-blue-500 to-cyan-500 text-white hover:scale-105 hover:shadow-lg', supportError && 'cursor-not-allowed opacity-50 grayscale')}>{isListening && <span className="absolute -right-1 -top-1 h-3 w-3 animate-ping rounded-full bg-red-400" />}{isListening ? <StopCircle className="h-6 w-6" /> : <Mic className="h-6 w-6" />}</button><div className="relative flex-1 rounded-2xl border border-slate-200 bg-slate-50 transition-all focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100"><textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendMessage(); } }} placeholder={isListening ? copy.placeholderListening : copy.placeholder} className="max-h-32 min-h-[50px] w-full resize-none border-none bg-transparent px-4 py-3 focus:ring-0" rows="1" disabled={isLoading} /></div><button onClick={() => handleSendMessage()} disabled={!input.trim() || isLoading} className={cn('flex-shrink-0 rounded-2xl p-4 shadow-md transition-all duration-300', input.trim() && !isLoading ? 'bg-slate-800 text-white hover:scale-105 hover:bg-slate-900' : 'cursor-not-allowed bg-slate-100 text-slate-300')}><Send className="h-6 w-6" /></button></div><p className="mt-2 text-center text-xs text-slate-400">{supportError || copy.footer}</p></div></Card></div></div></div>;
+  return (
+    <div className="space-y-6 pb-6">
+      <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8 lg:px-10">
+        <div className="student-soft-grid absolute inset-0 opacity-60" />
+        <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+          <div className="max-w-3xl">
+            <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
+              <Sparkles className="h-4 w-4 text-sky-600" />
+              {copy.badge}
+            </div>
+            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[color:var(--text)] sm:text-5xl">{copy.title}</h1>
+            <p className="mt-4 max-w-2xl text-sm leading-7 app-text-muted sm:text-base">{copy.subtitle}</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => navigate(-1)}
+                className="student-button-secondary inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                {copy.back}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !voiceEnabled;
+                  setVoiceEnabled(next);
+                  if (!next) {
+                    synthesisRef.current?.cancel();
+                  }
+                }}
+                className="student-button-muted inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold"
+                title={voiceEnabled ? copy.mute : copy.unmute}
+              >
+                {voiceEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                {voiceEnabled ? copy.voiceOn : copy.voiceOff}
+              </button>
+            </div>
+          </div>
+
+          <div className="student-hero-panel rounded-[1.8rem] px-5 py-5 lg:min-w-[280px]">
+            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-700">{copy.online}</div>
+            <div className="mt-3 flex items-center gap-3 text-sm font-medium text-[color:var(--text)]">
+              <span
+                className={cn(
+                  'h-3 w-3 rounded-full',
+                  isSpeaking || isListening || isLoading ? 'animate-pulse bg-emerald-500' : 'bg-sky-500'
+                )}
+              />
+              {statusText}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-6 xl:grid-cols-[0.78fr_1.22fr]">
+        <Card className="student-cta-card min-h-[520px] p-6">
+          <div className="flex h-full flex-col justify-between gap-6">
+            <div>
+              <div className="mb-6 flex justify-center">
+                <div className="scale-[0.92] sm:scale-100">
+                  <EveBot state={isListening ? 'listening' : isLoading ? 'processing' : isSpeaking ? 'speaking' : 'idle'} />
+                </div>
+              </div>
+              <div className="text-center">
+                <h2 className="text-2xl font-bold text-[color:var(--text)]">{botState}</h2>
+                <p className="mt-3 text-sm leading-7 app-text-muted">{copy.subtitle}</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-[0.2em] app-text-muted">{copy.statusTitle}</div>
+                <div className="mt-3 space-y-2">
+                  {copy.tips.map((tip) => (
+                    <div key={tip} className="rounded-2xl student-subtle-panel px-4 py-3 text-sm app-text-soft">
+                      {tip}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {supportError && (
+                <div className="rounded-[1.5rem] border border-amber-200 bg-amber-50/80 px-4 py-4 text-sm text-amber-700">
+                  <div className="flex items-start gap-3">
+                    <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+                    <div>
+                      <div className="font-semibold">{copy.voiceErrorTitle}</div>
+                      <div className="mt-1 leading-6">{supportError}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </Card>
+
+        <Card className="student-cta-card min-h-[520px] p-0">
+          <div className="flex h-full flex-col">
+            <div className="border-b app-border px-6 py-5">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-lg font-semibold text-[color:var(--text)]">{copy.promptTitle}</div>
+                  <div className="mt-2 text-sm app-text-muted">{statusText}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleListening}
+                  disabled={Boolean(supportError)}
+                  className={cn(
+                    'relative inline-flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-lg transition',
+                    isListening
+                      ? 'bg-red-500 shadow-red-500/20'
+                      : 'bg-gradient-to-br from-sky-500 to-cyan-500 shadow-sky-500/20 hover:-translate-y-0.5',
+                    supportError && 'cursor-not-allowed opacity-50 grayscale'
+                  )}
+                  title={isListening ? copy.stopMic : copy.enableMic}
+                >
+                  {isListening && <span className="absolute -right-1 -top-1 h-3 w-3 animate-ping rounded-full bg-red-300" />}
+                  {isListening ? <StopCircle className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 space-y-5 overflow-y-auto px-6 py-6">
+              {messages.length === 1 && !isLoading && (
+                <div className="rounded-[1.6rem] student-notice px-5 py-5">
+                  <div className="text-xs font-semibold uppercase tracking-[0.2em] app-text-muted">{copy.promptTitle}</div>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {copy.suggestions.map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        onClick={() => setInput(suggestion)}
+                        className="student-button-secondary rounded-full px-4 py-2 text-sm font-medium"
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {messages.map((message) => (
+                <MessageBubble key={message.id} message={message} />
+              ))}
+
+              {isLoading && (
+                <div className="flex gap-4">
+                  <div className="student-icon-badge flex h-11 w-11 items-center justify-center rounded-2xl text-sky-700">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <div className="flex items-center gap-2 rounded-[1.5rem] rounded-tl-md border app-border bg-[color:var(--surface-solid)] px-4 py-4 shadow-sm">
+                    <div className="h-2 w-2 animate-bounce rounded-full bg-sky-400" />
+                    <div className="h-2 w-2 animate-bounce rounded-full bg-sky-400" style={{ animationDelay: '0.2s' }} />
+                    <div className="h-2 w-2 animate-bounce rounded-full bg-sky-400" style={{ animationDelay: '0.4s' }} />
+                  </div>
+                </div>
+              )}
+
+              <div ref={messagesEndRef} />
+            </div>
+
+            <div className="border-t app-border px-6 py-5">
+              <div className="flex items-end gap-3">
+                <div className="flex-1">
+                  <textarea
+                    value={input}
+                    onChange={(event) => setInput(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' && !event.shiftKey) {
+                        event.preventDefault();
+                        handleSendMessage();
+                      }
+                    }}
+                    placeholder={isListening ? copy.placeholderListening : copy.placeholder}
+                    className="student-textarea min-h-[120px] rounded-[1.6rem] px-4 py-4 text-sm"
+                    disabled={isLoading}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleSendMessage()}
+                  disabled={!input.trim() || isLoading}
+                  className={cn(
+                    'inline-flex h-14 w-14 items-center justify-center rounded-2xl transition',
+                    input.trim() && !isLoading
+                      ? 'student-button-primary'
+                      : 'cursor-not-allowed border app-border bg-[color:var(--surface-muted)] text-[color:var(--muted)]'
+                  )}
+                >
+                  <Send className="h-5 w-5" />
+                </button>
+              </div>
+              <p className="mt-3 text-xs app-text-muted">{supportError || copy.footer}</p>
+            </div>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
 };
 
 export default AiChatPage;
-
-
