@@ -2,12 +2,12 @@
 import tempfile
 import asyncio
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status, BackgroundTasks
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import get_password_hash
-from app.db.database import get_db
+from app.db.database import get_db, AsyncSessionLocal
 from app.db.models import RoleEnum, User, University
 from app.dependencies import require_admin, require_super_admin
 from app.schemas.user import UserAdminCreate, UserAdminListResponse, UserAdminUpdate
@@ -159,39 +159,46 @@ async def update_user(
     return user
 
 
+async def process_ai_ratings_bg():
+    """Независимая фоновая задача для оценки вузов (работает вне HTTP-запроса)"""
+    # Создаем новую независимую сессию БД для фонового процесса
+    async with AsyncSessionLocal() as db:
+        result = await db.execute(select(University).where(University.rating == 0))
+        unis = result.scalars().all()
+
+        if not unis:
+            return
+
+        service = AIRatingService()
+        for uni in unis:
+            try:
+                # Сервис делает запрос в OpenAI и сохраняет результат в БД
+                await service.calculate_ai_rating(uni.id, db)
+                # Обязательная пауза, чтобы OpenAI не заблокировал за спам
+                await asyncio.sleep(1.5) 
+            except Exception as e:
+                print(f"Ошибка фоновой ИИ оценки для {uni.name_ru}: {e}")
+
+
 @router.post('/calculate-ai-ratings')
 async def calculate_ai_ratings(
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_admin),
 ):
-    """Массовый расчет рейтингов через ИИ для ВСЕХ вузов без рейтинга"""
-    result = await db.execute(
-        select(University)
-        .where(University.rating == 0)
-    )
-    unis = result.scalars().all()
+    """Запуск массового расчета рейтингов через фоновые задачи"""
+    # Быстро считаем, сколько вузов осталось оценить, без загрузки всех данных
+    result = await db.execute(select(func.count(University.id)).where(University.rating == 0))
+    count = result.scalar()
 
-    if not unis:
-        return {"status": "ok", "message": "Все вузы уже имеют рейтинг!", "results": []}
+    if count == 0:
+        return {"status": "ok", "message": "Все вузы уже имеют рейтинг!"}
 
-    service = AIRatingService()
-    results = []
+    # Отправляем тяжелую работу в фоновый процесс
+    background_tasks.add_task(process_ai_ratings_bg)
 
-    for uni in unis:
-        try:
-            # Сервис сам сделает запрос в OpenAI, обновит uni.rating и сделает db.commit()
-            res = await service.calculate_ai_rating(uni.id, db)
-            results.append({
-                "id": uni.id, 
-                "name": uni.name_ru, 
-                "new_rating": res.get("overall_rating"), 
-                "status": "success"
-            })
-            
-            await asyncio.sleep(1)
-            
-        except Exception as e:
-            print(f"Ошибка ИИ оценки для {uni.name_ru}: {e}")
-            results.append({"id": uni.id, "name": uni.name_ru, "error": str(e), "status": "error"})
-
-    return {"status": "ok", "message": f"Успешно оценено {len(results)} вузов", "results": results}
+    # Моментально отвечаем фронтенду, чтобы не было ошибки 502
+    return {
+        "status": "ok", 
+        "message": f"Процесс запущен в фоновом режиме! ИИ оценит {count} вузов. Вы можете закрыть страницу, результаты появятся в каталоге в течение 10-15 минут."
+    }
