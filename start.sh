@@ -1,11 +1,11 @@
 #!/bin/sh
 
-# Останавливаем скрипт при любой ошибке
 set -e
 
-echo "🚀 Применяем миграции базы данных..."
+PORT="${PORT:-8080}"
+
+echo "Applying database migrations..."
 alembic upgrade head
 
-echo "🔥 Запускаем сервер..."
-# Запускаем uvicorn на 0.0.0.0, порт 8080 (как у тебя в коде)
-exec uvicorn app.main:app --host 0.0.0.0 --port 8080
+echo "Starting server on port ${PORT}..."
+exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT}"

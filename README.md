@@ -42,6 +42,47 @@ Swagger:
 
 - `http://localhost:8000/docs`
 
+## Render Docker deploy
+
+Backend deployment is now configured for Render Docker runtime instead of the native Python runtime.
+
+Repository files involved:
+
+- `render.yaml`
+- `University_DataHub_Backend/Dockerfile`
+- `University_DataHub_Backend/start.sh`
+
+Important Render notes:
+
+- The container listens on `0.0.0.0:$PORT`.
+- If `PORT` is not set locally, startup falls back to `8080`.
+- `start.sh` applies `alembic upgrade head` before starting `uvicorn`.
+- Health check path is `/health`.
+
+If you create the service manually in Render:
+
+- Runtime: `Docker`
+- Root Directory: `University_DataHub_Backend`
+- Dockerfile Path: `./Dockerfile`
+- Health Check Path: `/health`
+
+Required environment variables on Render:
+
+- `DATABASE_URL`
+- `SECRET_KEY`
+- `OPENAI_API_KEY` for AI features
+- `SUPER_ADMIN_EMAIL`
+- `SUPER_ADMIN_PASSWORD`
+
+Optional environment variables:
+
+- `SUPER_ADMIN_FULL_NAME`
+- `OPENAI_MODEL`
+- `AUTO_SYNC_ENABLED`
+- `AUTO_ENRICH_ENABLED`
+
+Note: the local `uploads/` directory inside a Render web service is ephemeral unless you attach persistent storage or move file storage to an external service.
+
 ## Product rules after P0
 
 - Rating scale is unified to `0..5` across API and UI.
