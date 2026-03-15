@@ -161,7 +161,7 @@ const Catalog = () => {
   const locale = language === 'kz' ? 'kk-KZ' : language === 'ru' ? 'ru-RU' : 'en-US';
   const [searchParams, setSearchParams] = useSearchParams();
   const [filters, setFilters] = useState(() => readFilters(searchParams));
-  const [viewMode, setViewMode] = useState('grid');
+  const [viewMode, setViewMode] = useState('list');
   const [showFilters, setShowFilters] = useState(false);
   const [favoriteBusyId, setFavoriteBusyId] = useState(null);
   const [compareNotice, setCompareNotice] = useState('');
