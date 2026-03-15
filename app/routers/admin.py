@@ -12,7 +12,7 @@ from app.dependencies import require_admin, require_super_admin
 from app.schemas.user import UserAdminCreate, UserAdminListResponse, UserAdminUpdate
 from scripts.enrich_official_institutions import enrich_institutions_from_websites
 from scripts.import_json import import_university_from_json
-from scripts.sync_official_institutions import sync_official_sources
+from scripts.sync_official_institutions import get_source_health_report, sync_official_sources
 
 router = APIRouter(prefix='/admin', tags=['Admin'])
 
@@ -48,6 +48,13 @@ async def enrich_official_data(
     _: User = Depends(require_admin),
 ):
     return await enrich_institutions_from_websites(db, limit=limit, force=force)
+
+
+@router.get('/source-health')
+async def source_health(
+    _: User = Depends(require_admin),
+):
+    return await get_source_health_report()
 
 
 @router.post('/upload-json')

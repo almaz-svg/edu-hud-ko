@@ -191,12 +191,16 @@ def parse_first_int(pattern: str, text: str) -> int | None:
 
 def detect_degree(text: str, page_context: str) -> DegreeType | None:
     combined = f'{text} {page_context}'.lower()
+    if any(token in combined for token in ('резидент', 'интернатур', 'residency')):
+        return DegreeType.RESIDENCY
     if any(token in combined for token in ('докторан', 'phd', 'doctorate')):
         return DegreeType.PHD
     if any(token in combined for token in ('магистр', 'master', 'postgraduate')):
         return DegreeType.MASTER
     if any(token in combined for token in ('бакалавр', 'bachelor', 'undergraduate')):
         return DegreeType.BACHELOR
+    if any(token in combined for token in ('колледж', 'specialty', 'technical and vocational')):
+        return DegreeType.COLLEGE
     return None
 
 
@@ -342,7 +346,14 @@ async def upsert_program_rows(
 ) -> dict[str, int]:
     result = await db.execute(select(Program).where(Program.university_id == university.id))
     existing_rows = result.scalars().all()
-    existing_by_name = {row.name_ru.lower(): row for row in existing_rows}
+    existing_by_primary = {
+        (row.name_ru.lower(), row.degree.value if row.degree else ''): row
+        for row in existing_rows
+    }
+    existing_by_name = {
+        (row.name_ru.lower(), row.degree.value if row.degree else ''): row
+        for row in existing_rows
+    }
     created = 0
     updated = 0
 
@@ -350,7 +361,8 @@ async def upsert_program_rows(
         if item.get('degree') is None:
             continue
         name = item['name']
-        row = existing_by_name.get(name.lower())
+        key = (name.lower(), item['degree'].value if item.get('degree') else '')
+        row = existing_by_name.get(key) or existing_by_primary.get(key)
         if row is None:
             row = Program(
                 university_id=university.id,
@@ -360,7 +372,8 @@ async def upsert_program_rows(
                 description=f"Imported from official website: {item['source_url']}",
             )
             db.add(row)
-            existing_by_name[name.lower()] = row
+            existing_by_name[key] = row
+            existing_by_primary[key] = row
             created += 1
             continue
 

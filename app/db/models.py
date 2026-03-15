@@ -30,6 +30,8 @@ class DegreeType(str, enum.Enum):
     BACHELOR = "bachelor"
     MASTER = "master"
     PHD = "phd"
+    COLLEGE = "college"
+    RESIDENCY = "residency"
 
 
 # ============ МОДЕЛИ ПОЛЬЗОВАТЕЛЕЙ ============

@@ -7,7 +7,7 @@ from typing import List
 
 from app.db.database import get_db
 from app.db.models import (
-    University, Program, User, Faculty, Grant,
+    DegreeType, University, Program, User, Faculty, Grant,
     Dormitory, Partnership, Favorite, Admission
 )
 from app.schemas.university import (
@@ -69,6 +69,16 @@ def _detail_payload(university: University) -> dict:
         } if etl_meta else None,
     })
     return payload
+
+
+def _parse_degree_filter(value: str | None) -> DegreeType | None:
+    if not value:
+        return None
+    normalized = value.strip().lower()
+    for degree in DegreeType:
+        if degree.value == normalized or degree.name.lower() == normalized:
+            return degree
+    return None
 
 
 async def _ensure_university_exists(university_id: int, db: AsyncSession) -> University:
@@ -344,8 +354,9 @@ async def search_programs(
     """Поиск программ по фильтрам"""
     stmt = select(Program).join(University)
 
-    if degree:
-        stmt = stmt.where(Program.degree == degree)
+    parsed_degree = _parse_degree_filter(degree)
+    if parsed_degree:
+        stmt = stmt.where(Program.degree == parsed_degree)
 
     if min_price:
         stmt = stmt.where(Program.price >= min_price)

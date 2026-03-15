@@ -6,7 +6,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import get_db
-from app.db.models import Favorite, Grant, Program, University, User
+from app.db.models import DegreeType, Favorite, Grant, Program, University, User
 from app.dependencies import get_current_user_optional
 
 router = APIRouter(prefix='/catalog', tags=['Catalog'])
@@ -125,6 +125,16 @@ def resolve_has_dormitory(university: University) -> bool:
     return bool(university.has_dormitory or get_etl_meta(university).get('dormitory_summary'))
 
 
+def parse_degree_filter(value: Optional[str]) -> Optional[DegreeType]:
+    if not value:
+        return None
+    normalized = value.strip().lower()
+    for degree in DegreeType:
+        if degree.value == normalized or degree.name.lower() == normalized:
+            return degree
+    return None
+
+
 @router.get('/universities', response_model=CatalogResponse)
 async def get_catalog(
     query: Optional[str] = None,
@@ -185,8 +195,9 @@ async def get_catalog(
             price_subquery = price_subquery.where(Program.price <= max_price)
         conditions.append(University.id.in_(price_subquery))
 
-    if degree:
-        degree_subquery = select(Program.university_id).where(Program.degree == degree).distinct()
+    parsed_degree = parse_degree_filter(degree)
+    if parsed_degree:
+        degree_subquery = select(Program.university_id).where(Program.degree == parsed_degree).distinct()
         conditions.append(University.id.in_(degree_subquery))
 
     if has_grants:

@@ -14,6 +14,8 @@ class DegreeTypeEnum(str, Enum):
     BACHELOR = "bachelor"
     MASTER = "master"
     PHD = "phd"
+    COLLEGE = "college"
+    RESIDENCY = "residency"
 
 
 # ============= ДЕПАРТАМЕНТЫ/КАФЕДРЫ =============
@@ -299,6 +301,7 @@ class UniversityDetailResponse(UniversityBase):
     last_synced_at: Optional[str] = None
     last_enriched_at: Optional[str] = None
     etl_preview: Optional[dict] = None
+    contacts_json: Optional[dict] = None
     programs: List[ProgramResponse] = []
     faculties: List[FacultyResponse] = []
     grants: List[GrantResponse] = []

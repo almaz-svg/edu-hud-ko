@@ -10,6 +10,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import University, UniversityType
+from scripts.source_structured_enrichment import (
+    extract_structured_source_payload,
+    merge_contact_payload,
+    upsert_dormitory_row,
+    upsert_grant_rows,
+    upsert_program_rows,
+)
 
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=40)
 REQUEST_HEADERS = {
@@ -470,6 +477,25 @@ def build_item(source: dict[str, Any], name: str, city: str | None, **kwargs: An
     }
 
 
+def attach_detail_payload(item: dict[str, Any], detail_html: str) -> dict[str, Any]:
+    detail_url = item.get('source_record_url') or item.get('source_url')
+    payload = extract_structured_source_payload(
+        html=detail_html,
+        page_url=detail_url,
+        institution_kind=item.get('institution_kind') or 'university',
+        source_label=item.get('source_label') or 'source directory',
+        university_name=item.get('name_ru') or item.get('full_name') or 'Institution',
+    )
+    source_contacts = payload.get('source_contacts') or {}
+    item.update(payload)
+    item['website'] = item.get('website') or next(iter(source_contacts.get('websites') or []), None)
+    item['email'] = item.get('email') or next(iter(source_contacts.get('emails') or []), None)
+    item['phone'] = item.get('phone') or next(iter(source_contacts.get('phones') or []), None)
+    item['admission_phone'] = item.get('admission_phone') or source_contacts.get('admission_phone')
+    item['address'] = item.get('address') or next(iter(source_contacts.get('addresses') or []), None)
+    return item
+
+
 def extract_menu_links_by_heading(soup: BeautifulSoup, heading_text: str, base_url: str) -> list[str]:
     for heading in soup.find_all(['div', 'span', 'h2', 'h3']):
         if heading_text.lower() not in normalize_whitespace(heading.get_text(' ', strip=True)).lower():
@@ -558,7 +584,16 @@ async def parse_univery_source(session: aiohttp.ClientSession, source: dict[str,
     for page_url, page_html in pages:
         items.extend(parse_univery_city_page(page_html, page_url, source))
 
-    return deduplicate_items(items), {'status': 'parsed', 'pages_fetched': len(pages)}
+    detail_urls = unique_preserve([item['source_record_url'] for item in items if item.get('source_record_url')])
+    detail_pages = await fetch_with_limit(session, detail_urls)
+    details_by_url = {page_url: page_html for page_url, page_html in detail_pages}
+    enriched_items = [attach_detail_payload(item, details_by_url[item['source_record_url']]) if details_by_url.get(item.get('source_record_url')) else item for item in items]
+
+    return deduplicate_items(enriched_items), {
+        'status': 'parsed',
+        'pages_fetched': len(pages) + len(detail_pages),
+        'detail_pages_fetched': len(detail_pages),
+    }
 
 
 def parse_kolledzhi_region_page(html: str, page_url: str, source: dict[str, Any]) -> list[dict[str, Any]]:
@@ -608,7 +643,16 @@ async def parse_kolledzhi_source(session: aiohttp.ClientSession, source: dict[st
     for page_url, page_html in pages:
         items.extend(parse_kolledzhi_region_page(page_html, page_url, source))
 
-    return deduplicate_items(items), {'status': 'parsed', 'pages_fetched': len(pages)}
+    detail_urls = unique_preserve([item['source_record_url'] for item in items if item.get('source_record_url')])
+    detail_pages = await fetch_with_limit(session, detail_urls)
+    details_by_url = {page_url: page_html for page_url, page_html in detail_pages}
+    enriched_items = [attach_detail_payload(item, details_by_url[item['source_record_url']]) if details_by_url.get(item.get('source_record_url')) else item for item in items]
+
+    return deduplicate_items(enriched_items), {
+        'status': 'parsed',
+        'pages_fetched': len(pages) + len(detail_pages),
+        'detail_pages_fetched': len(detail_pages),
+    }
 
 
 def parse_vipusknik_detail_page(html: str, page_url: str, source: dict[str, Any]) -> dict[str, Any] | None:
@@ -628,7 +672,7 @@ def parse_vipusknik_detail_page(html: str, page_url: str, source: dict[str, Any]
     images = [normalize_url(urljoin(page_url, image.get('src', '').strip())) for image in soup.select('img[src]')]
     logo_url = next((image for image in images if image and 'vipusknik_logo' not in image), None)
 
-    return build_item(
+    item = build_item(
         source,
         name,
         city,
@@ -637,6 +681,7 @@ def parse_vipusknik_detail_page(html: str, page_url: str, source: dict[str, Any]
         logo_url=logo_url,
         source_record_url=page_url,
     )
+    return attach_detail_payload(item, html)
 
 
 async def parse_vipusknik_source(session: aiohttp.ClientSession, source: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -704,6 +749,13 @@ def find_existing_university(item: dict[str, Any], by_name_city: dict[str, Unive
 async def upsert_institutions(items: list[dict[str, Any]], db: AsyncSession) -> dict[str, int]:
     created = 0
     updated = 0
+    programs_created = 0
+    programs_updated = 0
+    grants_created = 0
+    grants_updated = 0
+    dormitories_created = 0
+    dormitories_updated = 0
+    contacts_enriched = 0
     now_iso = datetime.now(timezone.utc).isoformat()
 
     existing = (await db.execute(select(University))).scalars().all()
@@ -741,6 +793,14 @@ async def upsert_institutions(items: list[dict[str, Any]], db: AsyncSession) -> 
             'institution_kind': item['institution_kind'],
             'last_synced_at': now_iso,
         })
+        source_catalog_meta = dict(history_json.get('source_catalog_meta') or {})
+        if item.get('source_preview'):
+            source_catalog_meta[item['source_label']] = {
+                **item['source_preview'],
+                'synced_at': now_iso,
+            }
+        if source_catalog_meta:
+            history_json['source_catalog_meta'] = source_catalog_meta
         history_json['sync_meta'] = sync_meta
 
         university.name_ru = item['name_ru']
@@ -760,8 +820,44 @@ async def upsert_institutions(items: list[dict[str, Any]], db: AsyncSession) -> 
         if not university.description:
             university.description = item.get('description') or f"Registry import for {item['institution_kind']} from {item['source_label']}."
 
+        if university.id is None:
+            await db.flush()
+
+        if merge_contact_payload(university, item.get('source_contacts') or {}):
+            contacts_enriched += 1
+
+        source_tuition = item.get('source_tuition') or {}
+        program_stats = await upsert_program_rows(
+            university,
+            item.get('source_programs') or [],
+            source_tuition.get('tuition_min'),
+            db,
+        )
+        grant_stats = await upsert_grant_rows(university, item.get('source_grants') or [], db)
+        dormitory_stats = await upsert_dormitory_row(university, item.get('source_dormitory'), db)
+
+        programs_created += program_stats['created']
+        programs_updated += program_stats['updated']
+        grants_created += grant_stats['created']
+        grants_updated += grant_stats['updated']
+        dormitories_created += dormitory_stats['created']
+        dormitories_updated += dormitory_stats['updated']
+
+        if item.get('source_dormitory'):
+            university.has_dormitory = True
+
     await db.commit()
-    return {'created': created, 'updated': updated}
+    return {
+        'created': created,
+        'updated': updated,
+        'program_rows_created': programs_created,
+        'program_rows_updated': programs_updated,
+        'grant_rows_created': grants_created,
+        'grant_rows_updated': grants_updated,
+        'dormitory_rows_created': dormitories_created,
+        'dormitory_rows_updated': dormitories_updated,
+        'contacts_enriched': contacts_enriched,
+    }
 
 
 async def parse_source(session: aiohttp.ClientSession, source: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -777,12 +873,53 @@ async def parse_source(session: aiohttp.ClientSession, source: dict[str, Any]) -
     raise ValueError(f'Unknown parser: {parser}')
 
 
+async def get_source_health_report() -> dict[str, Any]:
+    report = {
+        'checked_at': datetime.now(timezone.utc).isoformat(),
+        'sources': [],
+    }
+
+    async with aiohttp.ClientSession(headers=REQUEST_HEADERS) as session:
+        for source in REGISTRY_SOURCES:
+            started_at = datetime.now(timezone.utc)
+            entry = {
+                'kind': source['kind'],
+                'label': source['label'],
+                'url': source['url'],
+                'items_found': 0,
+                'status': 'pending',
+            }
+            try:
+                items, meta = await parse_source(session, source)
+                latency_ms = int((datetime.now(timezone.utc) - started_at).total_seconds() * 1000)
+                entry.update(meta)
+                entry['items_found'] = len(items)
+                entry['latency_ms'] = latency_ms
+                if len(items) > 0 and entry.get('status') in {'pending', 'parsed'}:
+                    entry['status'] = 'working'
+                elif len(items) == 0 and entry.get('status') == 'parsed':
+                    entry['status'] = 'empty'
+            except Exception as exc:  # pragma: no cover - network variability
+                entry['status'] = 'error'
+                entry['error'] = str(exc)
+            report['sources'].append(entry)
+
+    return report
+
+
 async def sync_official_sources(db: AsyncSession) -> dict[str, Any]:
     report = {
         'started_at': datetime.now(timezone.utc).isoformat(),
         'sources': [],
         'created': 0,
         'updated': 0,
+        'program_rows_created': 0,
+        'program_rows_updated': 0,
+        'grant_rows_created': 0,
+        'grant_rows_updated': 0,
+        'dormitory_rows_created': 0,
+        'dormitory_rows_updated': 0,
+        'contacts_enriched': 0,
         'errors': [],
     }
 
@@ -812,6 +949,13 @@ async def sync_official_sources(db: AsyncSession) -> dict[str, Any]:
                     source_report.update(sync_result)
                     report['created'] += sync_result['created']
                     report['updated'] += sync_result['updated']
+                    report['program_rows_created'] += sync_result['program_rows_created']
+                    report['program_rows_updated'] += sync_result['program_rows_updated']
+                    report['grant_rows_created'] += sync_result['grant_rows_created']
+                    report['grant_rows_updated'] += sync_result['grant_rows_updated']
+                    report['dormitory_rows_created'] += sync_result['dormitory_rows_created']
+                    report['dormitory_rows_updated'] += sync_result['dormitory_rows_updated']
+                    report['contacts_enriched'] += sync_result['contacts_enriched']
             except Exception as exc:  # pragma: no cover - network variability
                 await db.rollback()
                 source_report['status'] = 'error'
