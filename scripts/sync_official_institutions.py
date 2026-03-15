@@ -1,6 +1,7 @@
 ﻿import asyncio
+import copy
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
@@ -62,6 +63,12 @@ EXTERNAL_WEBSITE_BLACKLIST = {
 }
 MAX_CONCURRENT_FETCHES = 10
 MAX_VIPUSKNIK_DETAIL_PAGES = 180
+SOURCE_HEALTH_CACHE_TTL_SECONDS = 600
+_source_health_cache: dict[str, Any] = {
+    'report': None,
+    'cached_at': None,
+}
+_source_health_lock = asyncio.Lock()
 
 CITY_COORDINATES = {
     'Алматы': (43.2389, 76.8897),
@@ -873,7 +880,22 @@ async def parse_source(session: aiohttp.ClientSession, source: dict[str, Any]) -
     raise ValueError(f'Unknown parser: {parser}')
 
 
-async def get_source_health_report() -> dict[str, Any]:
+def _build_cached_source_health_response(
+    report: dict[str, Any],
+    cached_at: datetime,
+    ttl_seconds: int,
+    *,
+    cached: bool,
+) -> dict[str, Any]:
+    payload = copy.deepcopy(report)
+    payload['cached'] = cached
+    payload['cached_at'] = cached_at.isoformat()
+    payload['cache_ttl_seconds'] = ttl_seconds
+    payload['cache_expires_at'] = (cached_at + timedelta(seconds=ttl_seconds)).isoformat()
+    return payload
+
+
+async def _collect_source_health_report() -> dict[str, Any]:
     report = {
         'checked_at': datetime.now(timezone.utc).isoformat(),
         'sources': [],
@@ -905,6 +927,47 @@ async def get_source_health_report() -> dict[str, Any]:
             report['sources'].append(entry)
 
     return report
+
+
+async def get_source_health_report(
+    force_refresh: bool = False,
+    ttl_seconds: int = SOURCE_HEALTH_CACHE_TTL_SECONDS,
+) -> dict[str, Any]:
+    now = datetime.now(timezone.utc)
+    cached_report = _source_health_cache.get('report')
+    cached_at = _source_health_cache.get('cached_at')
+    if not force_refresh and cached_report and isinstance(cached_at, datetime):
+        if (now - cached_at).total_seconds() < ttl_seconds:
+            return _build_cached_source_health_response(
+                cached_report,
+                cached_at,
+                ttl_seconds,
+                cached=True,
+            )
+
+    async with _source_health_lock:
+        now = datetime.now(timezone.utc)
+        cached_report = _source_health_cache.get('report')
+        cached_at = _source_health_cache.get('cached_at')
+        if not force_refresh and cached_report and isinstance(cached_at, datetime):
+            if (now - cached_at).total_seconds() < ttl_seconds:
+                return _build_cached_source_health_response(
+                    cached_report,
+                    cached_at,
+                    ttl_seconds,
+                    cached=True,
+                )
+
+        report = await _collect_source_health_report()
+        cached_at = datetime.now(timezone.utc)
+        _source_health_cache['report'] = copy.deepcopy(report)
+        _source_health_cache['cached_at'] = cached_at
+        return _build_cached_source_health_response(
+            report,
+            cached_at,
+            ttl_seconds,
+            cached=False,
+        )
 
 
 async def sync_official_sources(db: AsyncSession) -> dict[str, Any]:
@@ -978,3 +1041,4 @@ async def main() -> None:
 
 if __name__ == '__main__':
     asyncio.run(main())
+

@@ -52,9 +52,10 @@ async def enrich_official_data(
 
 @router.get('/source-health')
 async def source_health(
+    force: bool = Query(False),
     _: User = Depends(require_admin),
 ):
-    return await get_source_health_report()
+    return await get_source_health_report(force_refresh=force)
 
 
 @router.post('/upload-json')
