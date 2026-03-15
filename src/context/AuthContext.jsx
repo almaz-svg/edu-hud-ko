@@ -20,8 +20,11 @@ export const AuthProvider = ({ children }) => {
     try {
       const response = await authAPI.getMe();
       setUser(response.data);
+      localStorage.setItem('user', JSON.stringify(response.data));
     } catch (error) {
-      console.error('Failed to fetch user:', error);
+      if (error.response?.status !== 401) {
+        console.error('Failed to fetch user:', error);
+      }
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       setUser(null);
@@ -33,9 +36,15 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       const response = await authAPI.login({ username: email, password });
-      const { access_token } = response.data;
+      const { access_token, user: loggedInUser } = response.data;
       localStorage.setItem('token', access_token);
-      await fetchUser();
+      if (loggedInUser) {
+        setUser(loggedInUser);
+        localStorage.setItem('user', JSON.stringify(loggedInUser));
+        setLoading(false);
+      } else {
+        await fetchUser();
+      }
       return { success: true };
     } catch (error) {
       return {
