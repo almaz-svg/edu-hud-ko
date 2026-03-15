@@ -1,4 +1,6 @@
-﻿from pydantic import BaseModel, EmailStr, Field
+﻿from typing import Optional
+
+from pydantic import BaseModel, EmailStr, Field
 
 
 class UserBase(BaseModel):
@@ -37,3 +39,4 @@ class UserAdminListResponse(UserResponse):
 class Token(BaseModel):
     access_token: str
     token_type: str
+    user: Optional[UserResponse] = None
