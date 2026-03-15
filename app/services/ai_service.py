@@ -90,7 +90,7 @@ class AIService:
             text = (
                 f'University: {uni.name_ru}. '
                 f'City: {uni.city}. '
-                f'Rating: {uni.rating}/10. '
+                f'Rating: {uni.rating}/5. '
                 f'Type: {uni.type}. '
                 f'Founded: {uni.founded_year}. '
                 f'Students: {uni.total_students}. '
@@ -330,7 +330,7 @@ class AIService:
         candidates_text = '\n\n'.join([
             f"ID {item['id']}: {item['name']}\n"
             f"- City: {item['city']}\n"
-            f"- Rating: {item['rating']}/10\n"
+            f"- Rating: {item['rating']}/5\n"
             f"- Programs: {item['programs_available']}\n"
             f"- Minimum price: {item['min_price']} KZT/year\n"
             f"- Grants: {item['grants']}\n"
@@ -411,7 +411,7 @@ class AIService:
         client = AIComponents.get_openai()
         data_text = '\n\n'.join([
             f"{item['name']}:\n"
-            f"- Rating: {item['rating']}/10\n"
+            f"- Rating: {item['rating']}/5\n"
             f"- Students: {item['students']}\n"
             f"- Programs: {item['programs']}\n"
             f"- Average price: {item['avg_price']} KZT\n"

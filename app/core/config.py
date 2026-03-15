@@ -8,8 +8,6 @@ current_file_dir = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(os.path.dirname(current_file_dir))
 ENV_PATH = os.path.join(ROOT_DIR, '.env')
 
-print(f'INFO: Ищем .env файл по пути: {ENV_PATH}')
-
 
 def normalize_database_url(url: str) -> str:
     if not url:
@@ -50,7 +48,7 @@ class Settings(BaseSettings):
     DB_PORT: str | None = None
     DB_NAME: str | None = None
 
-    SECRET_KEY: str = 'dev_secret_key'
+    SECRET_KEY: str | None = None
     ALGORITHM: str = 'HS256'
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     DATABASE_URL: str | None = None
@@ -69,25 +67,28 @@ class Settings(BaseSettings):
     )
 
     @model_validator(mode='after')
-    def assemble_db_connection(self):
+    def validate_required_settings(self):
+        secret_key = (self.SECRET_KEY or '').strip()
+        if not secret_key or secret_key == 'dev_secret_key':
+            raise ValueError('SECRET_KEY is required and must not use the insecure default value.')
+        self.SECRET_KEY = secret_key
+
         if self.DATABASE_URL:
             self.DATABASE_URL = normalize_database_url(self.DATABASE_URL)
-            print('INFO: Config использует DATABASE_URL из окружения')
             return self
 
-        if self.DB_USER and self.DB_HOST and self.DB_NAME:
+        required_parts = [self.DB_USER, self.DB_PASSWORD, self.DB_HOST, self.DB_PORT, self.DB_NAME]
+        if all(required_parts):
             self.DATABASE_URL = (
                 f'postgresql+asyncpg://{self.DB_USER}:{self.DB_PASSWORD}@'
                 f'{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}'
             )
-            print(f'INFO: URL базы собран вручную. Хост: {self.DB_HOST}')
             return self
 
-        print('ERROR: Переменные окружения не загрузились')
-        print(f'   Проверьте файл: {ENV_PATH}')
-        print(f'   Видит ли Python переменные? DB_HOST={self.DB_HOST}, DB_USER={self.DB_USER}')
-        self.DATABASE_URL = 'postgresql+asyncpg://error:error@localhost/error'
-        return self
+        raise ValueError(
+            'DATABASE_URL or DB_USER/DB_PASSWORD/DB_HOST/DB_PORT/DB_NAME must be configured. '
+            f'Expected env file at: {ENV_PATH}'
+        )
 
 
 settings = Settings()

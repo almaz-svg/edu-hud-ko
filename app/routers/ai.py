@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.language import normalize_language
 from app.db.database import get_db
 from app.db.models import User
-from app.dependencies import require_admin
+from app.dependencies import get_current_user, require_admin
 from app.services.ai_service import AIService
 
 router = APIRouter(prefix='/ai', tags=['AI Assistant'])
@@ -45,6 +45,7 @@ async def sync_knowledge_base(
 async def ai_recommend(
     req: RecommendRequest,
     db: AsyncSession = Depends(get_db),
+    _: User = Depends(get_current_user),
 ):
     payload = req.model_dump()
     payload['language'] = normalize_language(req.language)
@@ -56,6 +57,7 @@ async def ai_recommend(
 async def ai_compare(
     req: CompareRequest,
     db: AsyncSession = Depends(get_db),
+    _: User = Depends(get_current_user),
 ):
     result = await AIService.compare_universities(req.university_ids, db, language=normalize_language(req.language))
     return result
@@ -65,6 +67,7 @@ async def ai_compare(
 async def ai_chat(
     req: ChatRequest,
     db: AsyncSession = Depends(get_db),
+    _: User = Depends(get_current_user),
 ):
     result = await AIService.chat_rag(req.question, db, language=normalize_language(req.language))
     return result

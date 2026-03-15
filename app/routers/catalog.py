@@ -39,8 +39,8 @@ class CatalogFilters(BaseModel):
     city: Optional[str] = Field(None, description='Город')
     type: Optional[str] = Field(None, description='Тип: public/private/international')
     institution_kind: Optional[str] = Field(None, description='Тип учреждения: university/college')
-    min_rating: Optional[float] = Field(None, ge=0, le=10)
-    max_rating: Optional[float] = Field(None, ge=0, le=10)
+    min_rating: Optional[float] = Field(None, ge=0, le=5)
+    max_rating: Optional[float] = Field(None, ge=0, le=5)
     min_price: Optional[int] = Field(None, ge=0)
     max_price: Optional[int] = Field(None, ge=0)
     has_dormitory: Optional[bool] = None
@@ -141,8 +141,8 @@ async def get_catalog(
     city: Optional[str] = None,
     type: Optional[str] = None,
     institution_kind: Optional[str] = Query(None, pattern='^(university|college)$'),
-    min_rating: Optional[float] = Query(None, ge=0, le=10),
-    max_rating: Optional[float] = Query(None, ge=0, le=10),
+    min_rating: Optional[float] = Query(None, ge=0, le=5),
+    max_rating: Optional[float] = Query(None, ge=0, le=5),
     min_price: Optional[int] = Query(None, ge=0),
     max_price: Optional[int] = Query(None, ge=0),
     has_dormitory: Optional[bool] = None,
@@ -358,6 +358,7 @@ async def get_catalog_map(db: AsyncSession = Depends(get_db)):
 async def get_catalog_stats(db: AsyncSession = Depends(get_db)):
     total_unis = await db.scalar(select(func.count(University.id)))
     total_progs = await db.scalar(select(func.count(Program.id)))
+    total_students = await db.scalar(select(func.coalesce(func.sum(University.total_students), 0)))
     avg_rating = await db.scalar(select(func.avg(University.rating)))
     avg_price = await db.scalar(
         select(func.avg(Program.price)).where(Program.price.isnot(None))
@@ -367,7 +368,9 @@ async def get_catalog_stats(db: AsyncSession = Depends(get_db)):
     return {
         'total_universities': total_unis or 0,
         'total_programs': total_progs or 0,
+        'total_students': int(total_students or 0),
         'average_rating': round(avg_rating or 0, 2),
         'average_price': int(avg_price or 0),
+        'total_cities': cities_count or 0,
         'cities_count': cities_count or 0,
     }

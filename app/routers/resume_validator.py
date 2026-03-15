@@ -1,7 +1,5 @@
 ﻿import io
 import textwrap
-from typing import Optional
-
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from reportlab.lib.pagesizes import A4  # type: ignore
@@ -12,18 +10,26 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.language import normalize_language, pick_text
 from app.db.database import get_db
 from app.db.models import CareerTestAnswer, CareerTestSession, User
-from app.dependencies import get_current_user, get_current_user_optional
+from app.dependencies import get_current_user
 from app.schemas.resume_validator import FinalVerdict, InterviewAnswerRequest, InterviewAnswerResponse, ResumeUploadResponse, StartInterviewRequest
 from app.services.resume_validator_service import ResumeValidatorService
 
 router = APIRouter(prefix='/resume-validator', tags=['Resume Validator'])
 
 
+def require_session_owner(session: CareerTestSession | None, current_user: User) -> CareerTestSession:
+    if not session:
+        raise HTTPException(404, 'Сессия не найдена')
+    if not session.user_id or session.user_id != current_user.id:
+        raise HTTPException(403, 'Доступ к этой сессии запрещен')
+    return session
+
+
 @router.post('/start', response_model=ResumeUploadResponse)
 async def start_validation_interview(
     request: StartInterviewRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user_optional),
+    current_user: User = Depends(get_current_user),
 ):
     if not request.resume_text:
         raise HTTPException(400, 'Текст резюме обязателен')
@@ -33,7 +39,7 @@ async def start_validation_interview(
         resume_text=request.resume_text,
         target_profession=request.target_profession,
         difficulty=request.difficulty,
-        user_id=current_user.id if current_user else None,
+        user_id=current_user.id,
         db=db,
         candidate_context=request.candidate_context,
         priority_skills=request.priority_skills,
@@ -55,9 +61,10 @@ async def start_validation_interview(
 async def submit_interview_answer(
     request: InterviewAnswerRequest,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    session = await db.get(CareerTestSession, request.session_id)
-    if not session or session.is_completed:
+    session = require_session_owner(await db.get(CareerTestSession, request.session_id), current_user)
+    if session.is_completed:
         raise HTTPException(404, 'Сессия не найдена или завершена')
 
     session_language = normalize_language((session.result_json or {}).get('language'))
@@ -134,10 +141,9 @@ async def submit_interview_answer(
 async def get_final_verdict(
     session_id: int,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    session = await db.get(CareerTestSession, session_id)
-    if not session:
-        raise HTTPException(404, 'Сессия не найдена')
+    session = require_session_owner(await db.get(CareerTestSession, session_id), current_user)
     if not session.is_completed:
         raise HTTPException(400, 'Интервью еще не завершено')
 
@@ -197,9 +203,10 @@ async def get_user_validation_history(
 async def export_results_pdf(
     session_id: int,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    session = await db.get(CareerTestSession, session_id)
-    if not session or not session.is_completed:
+    session = require_session_owner(await db.get(CareerTestSession, session_id), current_user)
+    if not session.is_completed:
         raise HTTPException(404, 'Результаты не найдены или интервью не завершено')
 
     verdict = session.result_json.get('final_verdict')
