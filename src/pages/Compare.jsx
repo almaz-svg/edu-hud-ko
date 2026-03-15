@@ -5,6 +5,7 @@ import { AlertCircle, ArrowRight, BarChart3, Building2, DollarSign, GitCompare, 
 import { universitiesAPI } from '../api/axios';
 import { Card } from '../components/ui/Card';
 import { useLanguage } from '../context/useLanguage';
+import { formatRating } from '../utils/formatRating';
 
 const COPY = {
   ru: { title: 'Сравнение учреждений', subtitle: 'Сравнивайте реальные данные из backend без моков.', emptyTitle: 'Список сравнения пуст', emptyText: 'Добавьте минимум 2 учреждения из каталога.', openCatalog: 'Открыть каталог', addMore: 'Добавить еще', clear: 'Очистить', loading: 'Загрузка сравнения...', error: 'Не удалось загрузить сравнение.', summary: 'Ключевые метрики', compareTable: 'Таблица сравнения', winner: 'Лидер', details: 'Подробнее', city: 'Город', type: 'Тип', rating: 'Рейтинг', total_students: 'Студенты', programs_count: 'Программы', min_price: 'Мин. цена', avg_price: 'Средняя цена', grants_count: 'Гранты', has_dormitory: 'Общежитие', has_military_department: 'Военная кафедра', employment_rate: 'Трудоустройство', website: 'Сайт', yes: 'Да', no: 'Нет', na: 'н/д', highestRating: 'Лучший рейтинг', lowestPrice: 'Лучшая цена', mostPrograms: 'Больше программ', bestEmployment: 'Лучшее трудоустройство' },
@@ -50,7 +51,7 @@ const Compare = () => {
 
   const formatValue = (key, value) => {
     if (value == null || value === '') return copy.na;
-    if (key === 'rating') return Number(value).toFixed(1);
+    if (key === 'rating') return formatRating(value, { empty: copy.na });
     if (key === 'min_price' || key === 'avg_price') return `${Number(value).toLocaleString(locale)} KZT`;
     if (key === 'employment_rate') return `${value}%`;
     if (key === 'has_dormitory' || key === 'has_military_department') return value ? copy.yes : copy.no;
@@ -72,7 +73,7 @@ const Compare = () => {
     const programsUni = best('programs_count');
     const employmentUni = best('employment_rate');
     return [
-      { label: copy.highestRating, uni: ratingUni, value: ratingUni ? Number(ratingUni.rating || 0).toFixed(1) : copy.na },
+      { label: copy.highestRating, uni: ratingUni, value: ratingUni ? formatRating(ratingUni.rating, { empty: copy.na }) : copy.na },
       { label: copy.lowestPrice, uni: priceUni, value: priceUni?.min_price ? `${Number(priceUni.min_price).toLocaleString(locale)} KZT` : copy.na },
       { label: copy.mostPrograms, uni: programsUni, value: programsUni?.programs_count ?? copy.na },
       { label: copy.bestEmployment, uni: employmentUni, value: employmentUni?.employment_rate != null ? `${employmentUni.employment_rate}%` : copy.na },

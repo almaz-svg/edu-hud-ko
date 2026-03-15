@@ -1,6 +1,7 @@
 ﻿import { useMemo, useState } from 'react';
 import { Building2, MapPin, RadioTower, School, Sparkles } from 'lucide-react';
 import { useLanguage } from '../../context/useLanguage';
+import { formatRating } from '../../utils/formatRating';
 import { cn } from '../../utils/cn';
 
 const COPY = {
@@ -387,7 +388,7 @@ const KazakhstanInstitutionsMap = ({ mapData }) => {
                           <div className="font-semibold text-slate-900">{localizeEntityField(institution)}</div>
                           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-500">
                             <span className="inline-flex items-center gap-1"><Building2 className="h-4 w-4" />{institution.institution_kind === 'college' ? copy.collegeLabel : copy.universityLabel}</span>
-                            <span className="inline-flex items-center gap-1"><RadioTower className="h-4 w-4" />{institution.rating ? `${institution.rating}/10` : '0/10'}</span>
+                            <span className="inline-flex items-center gap-1"><RadioTower className="h-4 w-4" />{formatRating(institution.rating)}</span>
                           </div>
                         </div>
                         <div className="text-right text-xs text-slate-400">

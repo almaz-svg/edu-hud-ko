@@ -7,6 +7,7 @@ import {
   BarChart2, PieChart, TrendingUp, Globe
 } from 'lucide-react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
+import { formatRating } from '../../utils/formatRating';
 
 const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
   const [zoom, setZoom] = useState(1);
@@ -34,7 +35,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
         universities: 25,
         students: '185,000',
         growth: '+4.2%',
-        rating: 9.2,
+        rating: 4.6,
         international: 8,
         state: 17
       },
@@ -53,7 +54,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
         universities: 14,
         students: '120,000',
         growth: '+6.8%',
-        rating: 9.4,
+        rating: 4.7,
         international: 5,
         state: 9
       },
@@ -72,7 +73,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
         universities: 8,
         students: '45,000',
         growth: '+3.1%',
-        rating: 7.8,
+        rating: 3.9,
         international: 2,
         state: 6
       },
@@ -91,7 +92,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
         universities: 6,
         students: '38,000',
         growth: '+2.5%',
-        rating: 7.5,
+        rating: 3.8,
         international: 1,
         state: 5
       },
@@ -110,7 +111,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
         universities: 5,
         students: '25,000',
         growth: '+2.8%',
-        rating: 7.2,
+        rating: 3.6,
         international: 1,
         state: 4
       },
@@ -129,7 +130,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
         universities: 4,
         students: '18,000',
         growth: '+3.5%',
-        rating: 7.0,
+        rating: 3.5,
         international: 1,
         state: 3
       },
@@ -539,7 +540,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
                       </div>
                       <div className="flex justify-between">
                         <span className="text-sm text-slate-600">Орташа рейтинг</span>
-                        <span className="text-sm font-medium text-amber-600">{selectedRegion.stats.rating}/10</span>
+                        <span className="text-sm font-medium text-amber-600">{formatRating(selectedRegion.stats.rating)}</span>
                       </div>
                     </div>
                   </div>
@@ -560,7 +561,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
                     { label: 'Барлық ВУЗ', value: '127', change: '+2', color: 'bg-blue-500' },
                     { label: 'Барлық студент', value: '550K+', change: '+5.3%', color: 'bg-emerald-500' },
                     { label: 'Халықаралық ВУЗ', value: '23', change: '+3', color: 'bg-amber-500' },
-                    { label: 'Орташа рейтинг', value: '8.1', change: '+0.2', color: 'bg-purple-500' },
+                    { label: 'Орташа рейтинг', value: formatRating(4.1), change: '+0.1', color: 'bg-purple-500' },
                   ].map((stat, idx) => (
                     <Motion.div
                       key={stat.label}
@@ -590,10 +591,10 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
                 <h4 className="font-semibold text-slate-900 mb-4">Топ университеттер</h4>
                 <div className="space-y-3">
                   {[
-                    { name: 'Назарбаев Университет', city: 'Астана', rating: 9.8 },
-                    { name: 'КазНУ им. аль-Фараби', city: 'Алматы', rating: 9.5 },
-                    { name: 'Satbayev University', city: 'Алматы', rating: 9.3 },
-                    { name: 'ЕНУ им. Л.Н. Гумилева', city: 'Астана', rating: 9.1 },
+                    { name: 'Назарбаев Университет', city: 'Астана', rating: 4.9 },
+                    { name: 'КазНУ им. аль-Фараби', city: 'Алматы', rating: 4.8 },
+                    { name: 'Satbayev University', city: 'Алматы', rating: 4.7 },
+                    { name: 'ЕНУ им. Л.Н. Гумилева', city: 'Астана', rating: 4.6 },
                   ].map((uni, idx) => (
                     <div
                       key={uni.name}
@@ -612,7 +613,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
                           <div className="text-xs text-slate-500">{uni.city}</div>
                         </div>
                       </div>
-                      <div className="text-lg font-bold text-primary-600">{uni.rating}</div>
+                      <div className="text-lg font-bold text-primary-600">{formatRating(uni.rating)}</div>
                     </div>
                   ))}
                 </div>

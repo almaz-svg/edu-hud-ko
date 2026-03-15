@@ -1,406 +1,320 @@
-// ThreeDTourWidget.jsx
-import React, { useState } from 'react';
-import { 
-  Globe, MapPin, X, ExternalLink, 
-  Play, Maximize2, Video, Building,
-  Star, Users, Award, ChevronDown,
-  GraduationCap, Home, Library, Cpu
+import { useMemo, useState } from 'react';
+import {
+  Building,
+  ChevronLeft,
+  ExternalLink,
+  Globe,
+  MapPin,
+  Play,
+  Star,
+  Video,
+  X,
 } from 'lucide-react';
+import { useLanguage } from '../../context/useLanguage';
+import { formatRating } from '../../utils/formatRating';
+
+const COPY = {
+  ru: {
+    title: '3D-туры по кампусам',
+    subtitle: 'Выберите учреждение и откройте доступные материалы без временных и шутливых заглушек.',
+    institutions: 'учреждений',
+    back: 'Назад к списку',
+    tours: 'Доступные материалы',
+    details: 'Детали кампуса',
+    open: 'Открыть материал',
+    openVideo: 'Открыть видео',
+    soon: 'Материал скоро появится',
+    video: 'Видеообзор',
+    empty: 'Выберите учреждение, чтобы посмотреть доступные туры и видео.',
+  },
+  kz: {
+    title: 'Кампус бойынша 3D турлар',
+    subtitle: 'Уақытша және әзіл сілтемелерсіз нақты материалдарды ашу үшін мекемені таңдаңыз.',
+    institutions: 'мекеме',
+    back: 'Тізімге оралу',
+    tours: 'Қолжетімді материалдар',
+    details: 'Кампус туралы',
+    open: 'Материалды ашу',
+    openVideo: 'Видеоны ашу',
+    soon: 'Материал жуық арада қосылады',
+    video: 'Видео шолу',
+    empty: 'Қолжетімді турлар мен видеоларды көру үшін мекемені таңдаңыз.',
+  },
+  en: {
+    title: 'Campus 3D tours',
+    subtitle: 'Choose an institution and open available materials without joke links or temporary placeholders.',
+    institutions: 'institutions',
+    back: 'Back to list',
+    tours: 'Available materials',
+    details: 'Campus details',
+    open: 'Open material',
+    openVideo: 'Open video',
+    soon: 'Material coming soon',
+    video: 'Video overview',
+    empty: 'Select an institution to review the currently available tours and videos.',
+  },
+};
+
+const TOUR_DATA = [
+  {
+    id: 1,
+    name: 'Nazarbayev University',
+    city: 'Astana',
+    type: 'International',
+    rating: 4.9,
+    image: 'https://upload.wikimedia.org/wikipedia/ru/thumb/a/ac/NU_Building.JPG/1200px-NU_Building.JPG',
+    overview: 'Research campus with modern labs, libraries, and shared student spaces.',
+    tours: [
+      { name: 'Main campus street view', type: 'Google Street View', url: 'https://www.google.com/maps/@51.0908,71.4183,3a,75y,90t/data=!3m8!1e2!3m6!1sAF1QipOonB5Cx0vY4TzP0u9E7Q2!2e10!3e10!6shttps:%2F%2Flh5.googleusercontent.com%2Fp%2FAF1QipOonB5Cx0vY4TzP0u9E7Q2%3Dw203-h100-k-no-pi-0-ya268.99997-ro-0-fo100!7i8704!8i4352' },
+      { name: 'Official campus tour page', type: 'Official website', url: 'https://nu.edu.kz/ru/campus/campustour' },
+    ],
+    videoUrl: null,
+  },
+  {
+    id: 2,
+    name: 'KazNU named after al-Farabi',
+    city: 'Almaty',
+    type: 'Public',
+    rating: 4.8,
+    image: 'https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
+    overview: 'Large classical campus with multiple academic buildings, a library, and student zones.',
+    tours: [
+      { name: 'Historic campus street view', type: 'Google Street View', url: 'https://www.google.com/maps/@43.2301,76.9115,3a,75y,90t/data=!3m8!1e2!3m6!1sAF1QipPJUcA6LQ!2e10!3e10!6shttps:%2F%2Flh5.googleusercontent.com%2Fp%2FAF1QipPJUcA6LQ%3Dw203-h100-k-no-pi-0-ya345-ro-0-fo100!7i8704!8i4352' },
+      { name: 'Library 360 overview', type: 'Kuula', url: 'https://kuula.co/share/collection/7vFp5' },
+    ],
+    videoUrl: 'https://www.youtube.com/watch?v=7E8Lx9N3j2k',
+  },
+  {
+    id: 3,
+    name: 'Satbayev University',
+    city: 'Almaty',
+    type: 'Technical',
+    rating: 4.7,
+    image: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=800&q=80',
+    overview: 'Engineering-focused campus with labs, workshop areas, and project spaces.',
+    tours: [
+      { name: 'Engineering building tour', type: 'Roundme', url: 'https://roundme.com/tour/485234/view/1536724/' },
+    ],
+    videoUrl: null,
+  },
+  {
+    id: 4,
+    name: 'L.N. Gumilyov Eurasian National University',
+    city: 'Astana',
+    type: 'Public',
+    rating: 4.6,
+    image: 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=800&q=80',
+    overview: 'A broad multidisciplinary campus with academic buildings, dorms, and student support areas.',
+    tours: [
+      { name: 'Campus street view', type: 'Google Street View', url: 'https://www.google.com/maps/@51.1694,71.4491,3a,75y,90t/data=!3m8!1e2!3m6!1sAF1QipMx_g5x1w!2e10!3e10!6shttps:%2F%2Flh5.googleusercontent.com%2Fp%2FAF1QipMx_g5x1w%3Dw203-h100-k-no-pi-0-ya180-ro-0-fo100!7i8704!8i4352' },
+    ],
+    videoUrl: 'https://www.youtube.com/watch?v=r8CpV7wVXyE',
+  },
+  {
+    id: 5,
+    name: 'KIMEP University',
+    city: 'Almaty',
+    type: 'International',
+    rating: 4.7,
+    image: 'https://www.kimep.kz/about/wp-content/blogs.dir/51/files/2018/02/comission.jpg',
+    overview: 'Compact private campus with strong business and social science focus.',
+    tours: [
+      { name: 'Official 3D campus tour', type: 'Official website', url: 'https://www.kimep.kz/3d-tour/#pano753/-158.4/30.6/74.4' },
+    ],
+    videoUrl: null,
+  },
+];
 
 const ThreeDTourWidget = ({ isOpen, onClose }) => {
-  const [selectedUni, setSelectedUni] = useState(null);
+  const { language } = useLanguage();
+  const copy = useMemo(() => COPY[language] || COPY.ru, [language]);
+  const [selectedInstitution, setSelectedInstitution] = useState(null);
+  const [notice, setNotice] = useState('');
 
-  const universities = [
-    {
-      id: 1,
-      name: 'Назарбаев Университет',
-      city: 'Астана',
-      type: 'Халықаралық',
-      rating: 9.8,
-      image: 'https://upload.wikimedia.org/wikipedia/ru/thumb/a/ac/NU_Building.JPG/1200px-NU_Building.JPG',
-      tours: [
-        {
-          name: 'Негізгі кампус',
-          url: 'https://www.google.com/maps/@51.0908,71.4183,3a,75y,90t/data=!3m8!1e2!3m6!1sAF1QipOonB5Cx0vY4TzP0u9E7Q2!2e10!3e10!6shttps:%2F%2Flh5.googleusercontent.com%2Fp%2FAF1QipOonB5Cx0vY4TzP0u9E7Q2%3Dw203-h100-k-no-pi-0-ya268.99997-ro-0-fo100!7i8704!8i4352',
-          type: 'Google Street View',
-          icon: '🌍'
-        },
-        {
-          name: 'Зертханалар',
-          url: 'https://my.matterport.com/show/?m=K4rFj9qVvQw',
-          type: 'Matterport 3D',
-          icon: '📐'
-        },
-        {
-          name: 'Ресми 3D Тур',
-          url: 'https://nu.edu.kz/ru/campus/campustour',
-          type: 'NU Official 3D',
-          icon: '🎓'
-        }
-      ],
-      youtube: 'https://www.youtube.com/embed/Qg2_a3_mm1w'
-    },
-    {
-      id: 2,
-      name: 'КазНУ им. аль-Фараби',
-      city: 'Алматы',
-      type: 'Мемлекеттік',
-      rating: 9.5,
-      image: 'https://images.unsplash.com/photo-1562774053-701939374585?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-      tours: [
-        {
-          name: 'Тарихи корпус',
-          url: 'https://www.google.com/maps/@43.2301,76.9115,3a,75y,90t/data=!3m8!1e2!3m6!1sAF1QipPJUcA6LQ!2e10!3e10!6shttps:%2F%2Flh5.googleusercontent.com%2Fp%2FAF1QipPJUcA6LQ%3Dw203-h100-k-no-pi-0-ya345-ro-0-fo100!7i8704!8i4352',
-          type: 'Google Street View',
-          icon: '🌍'
-        },
-        {
-          name: 'Кітапхана',
-          url: 'https://kuula.co/share/collection/7vFp5',
-          type: 'Kuula 360°',
-          icon: '🎬'
-        }
-      ],
-      youtube: 'https://www.youtube.com/embed/7E8Lx9N3j2k'
-    },
-    {
-      id: 3,
-      name: 'Satbayev University',
-      city: 'Алматы',
-      type: 'Техникалық',
-      rating: 9.3,
-      image: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=400&q=80',
-      tours: [
-        {
-          name: 'Инженерлік корпус',
-          url: 'https://roundme.com/tour/485234/view/1536724/',
-          type: 'Roundme',
-          icon: '🔄'
-        }
-      ],
-      youtube: 'https://www.youtube.com/embed/9L5K8p3qGqc'
-    },
-    {
-      id: 4,
-      name: 'ЕНУ им. Л.Н. Гумилева',
-      city: 'Астана',
-      type: 'Мемлекеттік',
-      rating: 9.1,
-      image: 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=400&q=80',
-      tours: [
-        {
-          name: 'Заманауи кампус',
-          url: 'https://www.google.com/maps/@51.1694,71.4491,3a,75y,90t/data=!3m8!1e2!3m6!1sAF1QipMx_g5x1w!2e10!3e10!6shttps:%2F%2Flh5.googleusercontent.com%2Fp%2FAF1QipMx_g5x1w%3Dw203-h100-k-no-pi-0-ya180-ro-0-fo100!7i8704!8i4352',
-          type: 'Google Street View',
-          icon: '🌍'
-        }
-      ],
-      youtube: 'https://www.youtube.com/embed/r8CpV7wVXyE'
-    },
-    // Жаңа қосылған университеттер
-    {
-      id: 5,
-      name: 'ЕҰУ (Евразийский университет)',
-      city: 'Астана',
-      type: 'Жеке',
-      rating: 8.9,
-      image: 'https://images.unsplash.com/photo-1591123120675-6f7f1aae0e5b?auto=format&fit=crop&w=400&q=80',
-      tours: [
-        {
-          name: 'Толық 3D Тур',
-          url: 'https://www.ektu.kz/vtours/ektu/',
-          type: '360° Виртуалды Тур',
-          icon: '🏛️'
-        },
-        {
-          name: 'Кампус Турлары',
-          url: 'https://kuula.co/share/collection/7PDWF?fs=1&vr=1&sd=1&initload=0&thumbs=1&info=0&logo=0',
-          type: 'Kuula 360° Коллекциясы',
-          icon: '📹'
-        }
-      ],
-      youtube: 'https://www.youtube.com/embed/dQw4w9WgXcQ'
-    },
-    {
-      id: 6,
-      name: 'КИМЭП',
-      city: 'Алматы',
-      type: 'Халықаралық',
-      rating: 9.4,
-      image: 'https://www.kimep.kz/about/wp-content/blogs.dir/51/files/2018/02/comission.jpg',
-      tours: [
-        {
-          name: 'Ағылшын Кампусы',
-          url: 'https://www.kimep.kz/3d-tour/#pano753/-158.4/30.6/74.4',
-          type: 'Интерактивті 3D Тур',
-          icon: '🌐'
-        }
-      ],
-      youtube: 'https://www.youtube.com/embed/example_kimep'
-    },
-    {
-      id: 7,
-      name: 'МУИТ (IITU)',
-      city: 'Алматы',
-      type: 'Технологиялық',
-      rating: 9.2,
-      image: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=400&q=80',
-      tours: [
-        {
-          name: 'IT Кампусы',
-          url: 'https://iitu.edu.kz/_static/3d-tour-iitu/',
-          type: 'Интерактивті 3D Тур',
-          icon: '💻'
-        }
-      ],
-      youtube: 'https://www.youtube.com/embed/example_iitu'
-    },
-    {
-      id: 8,
-      name: 'КАЗГЮУ',
-      city: 'Астана',
-      type: 'Құқықтық',
-      rating: 8.8,
-      image: 'https://images.unsplash.com/photo-1589998059171-988d887df646?auto=format&fit=crop&w=400&q=80',
-      tours: [
-        {
-          name: 'Заң факультеті',
-          url: 'https://www.google.com/maps/@51.1609,71.4702,3a,75y,90t/data=!3m8!1e2!3m6!1sAF1QipN7XjzR!2e10!3e10!6shttps:%2F%2Flh5.googleusercontent.com%2Fp%2FAF1QipN7XjzR%3Dw203-h100-k-no-pi-0-ya270-ro-0-fo100!7i8704!8i4352',
-          type: 'Google Street View',
-          icon: '🌍'
-        }
-      ],
-      youtube: 'https://www.youtube.com/embed/example_kazguu'
-    }
-  ];
+  if (!isOpen) {
+    return null;
+  }
 
-  const handleStartTour = (tourUrl) => {
-    window.open(tourUrl, '_blank', 'noopener,noreferrer');
-  };
-
-  const handleYoutubeTour = (youtubeUrl) => {
-    if (youtubeUrl.includes('example_')) {
-      alert('Бұл университет үшін видео әлі қосылмаған');
+  const openExternal = (url) => {
+    if (!url) {
+      setNotice(copy.soon);
       return;
     }
-    window.open(youtubeUrl, '_blank', 'noopener,noreferrer');
-  };
 
-  if (!isOpen) return null;
+    setNotice('');
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Overlay */}
-      <div 
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-        onClick={onClose}
-      />
-      
-      {/* Widget */}
-      <div className="relative w-full max-w-6xl bg-white rounded-2xl shadow-2xl overflow-hidden">
-        {/* Header */}
-        <div className="p-6 bg-gradient-to-r from-violet-600 to-purple-700 text-white">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-white/20 rounded-xl">
-                <Globe className="h-6 w-6" />
-              </div>
-              <div>
-                <h2 className="text-2xl font-bold">3D ВУЗ Турлары</h2>
-                <p className="text-sm text-violet-100">Нақты университет кампустарын виртуалды шолу</p>
-              </div>
+      <div className="absolute inset-0 bg-slate-950/75 backdrop-blur-sm" onClick={onClose} />
+
+      <div className="relative flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-2xl">
+        <div className="flex items-start justify-between gap-4 bg-linear-to-r from-sky-700 to-cyan-600 px-6 py-5 text-white">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em]">
+              <Globe className="h-3.5 w-3.5" />
+              EduHub
             </div>
-            <div className="flex items-center gap-4">
-              <div className="text-sm text-violet-200">
-                <span className="font-bold text-white">{universities.length}</span> университет
-              </div>
-              <button
-                onClick={onClose}
-                className="p-2 hover:bg-white/20 rounded-xl transition-colors"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+            <h2 className="mt-3 text-2xl font-bold">{copy.title}</h2>
+            <p className="mt-2 max-w-3xl text-sm text-sky-50">{copy.subtitle}</p>
           </div>
+          <button type="button" onClick={onClose} className="rounded-xl p-2 transition hover:bg-white/15">
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
-        {/* Content */}
-        <div className="p-6 max-h-[70vh] overflow-y-auto">
-          {!selectedUni ? (
-            // University Selection Grid
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {universities.map((uni) => (
-                <div 
-                  key={uni.id}
-                  onClick={() => setSelectedUni(uni)}
-                  className="group bg-slate-50 hover:bg-slate-100 rounded-xl p-4 cursor-pointer transition-all border border-slate-200 hover:border-violet-300 hover:shadow-lg"
-                >
-                  <div className="flex flex-col h-full">
-                    <div className="w-full h-40 rounded-lg overflow-hidden mb-4">
-                      <img 
-                        src={uni.image}
-                        alt={uni.name}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                      />
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-start justify-between mb-2">
-                        <h3 className="font-bold text-lg text-slate-900 group-hover:text-violet-700 line-clamp-1">
-                          {uni.name}
-                        </h3>
-                        <div className="flex items-center gap-1">
-                          <Star className="h-4 w-4 text-amber-500 fill-amber-500" />
-                          <span className="font-bold text-amber-600">{uni.rating}</span>
-                        </div>
-                      </div>
-                      
-                      <div className="flex items-center gap-2 mb-3">
-                        <MapPin className="h-4 w-4 text-slate-400" />
-                        <span className="text-sm text-slate-600">{uni.city}</span>
-                        <span className="text-xs bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full">
-                          {uni.type}
-                        </span>
-                      </div>
-                      
-                      <div className="flex items-center justify-between text-sm mb-4">
-                        <div className="flex items-center gap-1">
-                          <Building className="h-4 w-4 text-slate-400" />
-                          <span className="text-slate-600">{uni.tours.length} тур</span>
-                        </div>
-                        {uni.youtube && (
-                          <div className="flex items-center gap-1 text-red-500">
-                            <Video className="h-4 w-4" />
-                            <span>Видео</span>
-                          </div>
-                        )}
-                      </div>
-                      
-                      <button className="w-full py-2 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-lg hover:from-violet-600 hover:to-purple-700 transition-all font-medium flex items-center justify-center gap-2">
-                        <Play className="h-4 w-4" />
-                        Турларды көру
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
+        <div className="overflow-y-auto p-6">
+          {notice && (
+            <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              {notice}
             </div>
-          ) : (
-            // University Details
-            <div className="space-y-6">
-              {/* Back Button */}
-              <button
-                onClick={() => setSelectedUni(null)}
-                className="flex items-center gap-2 text-slate-600 hover:text-violet-700 font-medium"
-              >
-                <ChevronDown className="h-5 w-5 rotate-90" />
-                Артқа қайту
-              </button>
+          )}
 
-              {/* University Header */}
-              <div className="bg-gradient-to-br from-violet-50 to-purple-50 rounded-xl p-6">
-                <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                  <div className="flex-1">
-                    <h3 className="text-2xl font-bold text-slate-900 mb-2">{selectedUni.name}</h3>
-                    <div className="flex flex-wrap items-center gap-4">
-                      <div className="flex items-center gap-2">
-                        <MapPin className="h-5 w-5 text-slate-500" />
-                        <span className="text-slate-700">{selectedUni.city}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <GraduationCap className="h-5 w-5 text-slate-500" />
-                        <span className="text-slate-700">{selectedUni.type}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Star className="h-5 w-5 text-amber-500 fill-amber-500" />
-                        <span className="font-bold text-amber-600">{selectedUni.rating}/10</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="bg-white/50 rounded-lg p-4">
-                    <div className="text-center">
-                      <div className="text-sm text-slate-500 mb-1">Қолжетімді турлар</div>
-                      <div className="text-4xl font-bold text-violet-700">{selectedUni.tours.length}</div>
-                      <div className="text-xs text-slate-500 mt-1">3D және 360°</div>
-                    </div>
-                  </div>
-                </div>
+          {!selectedInstitution ? (
+            <div className="space-y-5">
+              <div className="flex items-center justify-between text-sm text-slate-500">
+                <span>{copy.details}</span>
+                <span>{TOUR_DATA.length} {copy.institutions}</span>
               </div>
 
-              {/* Available Tours */}
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <h4 className="text-lg font-semibold text-slate-900">Қолжетімді 3D Турлар</h4>
-                  <div className="text-sm text-slate-500">
-                    Барлығы: {selectedUni.tours.length}
+              <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {TOUR_DATA.map((institution) => (
+                  <button
+                    key={institution.id}
+                    type="button"
+                    onClick={() => {
+                      setNotice('');
+                      setSelectedInstitution(institution);
+                    }}
+                    className="overflow-hidden rounded-3xl border border-slate-200 bg-white text-left shadow-sm transition hover:-translate-y-1 hover:border-sky-200 hover:shadow-lg"
+                  >
+                    <div className="relative h-48 overflow-hidden bg-slate-100">
+                      <img src={institution.image} alt={institution.name} className="h-full w-full object-cover transition duration-500 hover:scale-105" />
+                      <div className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-slate-900 shadow-sm">
+                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                        {formatRating(institution.rating)}
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 p-5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="text-lg font-semibold text-slate-900">{institution.name}</div>
+                          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-500">
+                            <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{institution.city}</span>
+                            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{institution.type}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <p className="text-sm leading-6 text-slate-500">{institution.overview}</p>
+                      <div className="flex items-center justify-between text-sm text-slate-500">
+                        <span className="inline-flex items-center gap-1"><Building className="h-4 w-4" />{institution.tours.length}</span>
+                        <span className="inline-flex items-center gap-1"><Video className="h-4 w-4" />{copy.video}</span>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotice('');
+                  setSelectedInstitution(null);
+                }}
+                className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition hover:text-sky-700"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                {copy.back}
+              </button>
+
+              <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+                <div className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
+                  <div className="h-64 overflow-hidden bg-slate-100">
+                    <img src={selectedInstitution.image} alt={selectedInstitution.name} className="h-full w-full object-cover" />
+                  </div>
+                  <div className="space-y-4 p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <h3 className="text-2xl font-bold text-slate-900">{selectedInstitution.name}</h3>
+                        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-500">
+                          <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{selectedInstitution.city}</span>
+                          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{selectedInstitution.type}</span>
+                        </div>
+                      </div>
+                      <div className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">
+                        {formatRating(selectedInstitution.rating)}
+                      </div>
+                    </div>
+
+                    <p className="text-sm leading-7 text-slate-600">{selectedInstitution.overview}</p>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {selectedUni.tours.map((tour, index) => (
-                    <div key={index} className="flex flex-col p-4 bg-white rounded-xl border border-slate-200 hover:border-violet-300 transition-colors h-full">
-                      <div className="flex items-start gap-3 mb-3">
-                        <div className="text-2xl mt-1">{tour.icon}</div>
-                        <div className="flex-1">
-                          <div className="font-medium text-slate-900">{tour.name}</div>
-                          <div className="text-sm text-slate-500 mt-1">{tour.type}</div>
+
+                <div className="space-y-6">
+                  <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
+                    <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">{copy.tours}</div>
+                    <div className="mt-4 space-y-3">
+                      {selectedInstitution.tours.map((tour) => (
+                        <div key={tour.name} className="rounded-3xl border border-slate-200 p-4">
+                          <div className="flex items-start justify-between gap-4">
+                            <div>
+                              <div className="font-semibold text-slate-900">{tour.name}</div>
+                              <div className="mt-1 text-sm text-slate-500">{tour.type}</div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => openExternal(tour.url)}
+                              className="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
+                            >
+                              <Play className="h-4 w-4" />
+                              {copy.open}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
+                    <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">{copy.video}</div>
+                    <div className="mt-4 flex items-start justify-between gap-4 rounded-3xl border border-slate-200 p-4">
+                      <div>
+                        <div className="font-semibold text-slate-900">{copy.video}</div>
+                        <div className="mt-1 text-sm text-slate-500">
+                          {selectedInstitution.videoUrl ? selectedInstitution.name : copy.soon}
                         </div>
                       </div>
                       <button
-                        onClick={() => handleStartTour(tour.url)}
-                        className="mt-auto flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-lg hover:from-violet-600 hover:to-purple-700 transition-all font-medium"
+                        type="button"
+                        onClick={() => openExternal(selectedInstitution.videoUrl)}
+                        disabled={!selectedInstitution.videoUrl}
+                        className="inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:border disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
                       >
-                        <Play className="h-4 w-4" />
-                        Турды бастау
+                        {selectedInstitution.videoUrl ? (
+                          <>
+                            <ExternalLink className="h-4 w-4" />
+                            {copy.openVideo}
+                          </>
+                        ) : (
+                          copy.soon
+                        )}
                       </button>
                     </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* YouTube Tour */}
-              {selectedUni.youtube && (
-                <div className="bg-gradient-to-br from-red-50 to-orange-50 rounded-xl p-6 border border-red-100">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-red-100 rounded-lg">
-                        <Video className="h-6 w-6 text-red-600" />
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-slate-900">YouTube Видео Тур</h4>
-                        <p className="text-sm text-slate-600">Университеттің ресми тур видеосы</p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => handleYoutubeTour(selectedUni.youtube)}
-                      className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-red-500 to-orange-600 text-white rounded-lg hover:from-red-600 hover:to-orange-700 transition-all font-medium whitespace-nowrap"
-                    >
-                      <Play className="h-4 w-4" />
-                      Видеоны көру
-                    </button>
                   </div>
                 </div>
-              )}
+              </div>
             </div>
           )}
-        </div>
 
-        {/* Footer */}
-        <div className="p-4 bg-slate-50 border-t border-slate-200">
-          <div className="text-center text-sm text-slate-600">
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <span>Барлығы:</span>
-              <span className="font-medium text-violet-700">{universities.length} университет</span>
-              <span className="text-slate-400">•</span>
-              <span className="flex items-center gap-1">
-                <Building className="h-4 w-4" />
-                <span>3D турлар</span>
-              </span>
-              <span className="text-slate-400">•</span>
-              <span className="flex items-center gap-1">
-                <Video className="h-4 w-4" />
-                <span>Видео турлар</span>
-              </span>
+          {!selectedInstitution && (
+            <div className="mt-6 rounded-3xl border border-slate-200 bg-slate-50 px-5 py-4 text-sm text-slate-500">
+              {copy.empty}
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

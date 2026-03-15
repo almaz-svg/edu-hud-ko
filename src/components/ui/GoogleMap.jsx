@@ -10,6 +10,10 @@ import {
   University, Globe as GlobeIcon,
   Loader2
 } from 'lucide-react';
+import { formatRating } from '../../utils/formatRating';
+
+const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+const MISSING_GOOGLE_MAPS_KEY = 'Google Maps is disabled. Add VITE_GOOGLE_MAPS_API_KEY to enable this widget.';
 
 // Google Maps API загрузить үшін скрипт
 const loadGoogleMapsScript = (callback) => {
@@ -23,7 +27,7 @@ const loadGoogleMapsScript = (callback) => {
   existingScripts.forEach(script => script.remove());
 
   const script = document.createElement('script');
-  script.src = `https://maps.googleapis.com/maps/api/js?key=AIzaSyAiVRT89T8O9MqKDs-iFY0Q4Tj6uviM8L8&libraries=places&v=weekly`;
+  script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}&libraries=places&v=weekly`;
   script.async = true;
   script.defer = true;
   script.onload = callback;
@@ -59,7 +63,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
       city: 'Астана',
       coordinates: { lat: 51.0908, lng: 71.4183 },
       type: 'international',
-      rating: 9.8,
+      rating: 4.9,
       students: '4500',
       founded: 2010,
       website: 'https://nu.edu.kz',
@@ -75,7 +79,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
       city: 'Алматы',
       coordinates: { lat: 43.2301, lng: 76.9115 },
       type: 'state',
-      rating: 9.5,
+      rating: 4.8,
       students: '25000',
       founded: 1934,
       website: 'https://www.kaznu.kz',
@@ -91,7 +95,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
       city: 'Алматы',
       coordinates: { lat: 43.2350, lng: 76.9150 },
       type: 'state',
-      rating: 9.3,
+      rating: 4.7,
       students: '12000',
       founded: 1934,
       website: 'https://satbayev.university',
@@ -107,7 +111,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
       city: 'Астана',
       coordinates: { lat: 51.1694, lng: 71.4491 },
       type: 'state',
-      rating: 9.1,
+      rating: 4.6,
       students: '18000',
       founded: 1996,
       website: 'https://enu.edu.kz',
@@ -123,7 +127,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
       city: 'Алматы',
       coordinates: { lat: 43.2400, lng: 76.9200 },
       type: 'private',
-      rating: 8.9,
+      rating: 4.5,
       students: '8500',
       founded: 2001,
       website: 'https://kbtu.edu.kz',
@@ -139,7 +143,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
       city: 'Алматы',
       coordinates: { lat: 43.2450, lng: 76.9250 },
       type: 'state',
-      rating: 8.7,
+      rating: 4.4,
       students: '15000',
       founded: 1928,
       website: 'https://www.kaznpu.kz',
@@ -155,7 +159,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
       city: 'Астана',
       coordinates: { lat: 51.1500, lng: 71.4300 },
       type: 'state',
-      rating: 8.5,
+      rating: 4.3,
       students: '9000',
       founded: 1997,
       website: 'https://www.astanait.edu.kz',
@@ -171,7 +175,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
       city: 'Шымкент',
       coordinates: { lat: 42.3186, lng: 69.5869 },
       type: 'state',
-      rating: 8.2,
+      rating: 4.1,
       students: '22000',
       founded: 1943,
       website: 'https://www.okgu.kz',
@@ -187,7 +191,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
       city: 'Қарағанды',
       coordinates: { lat: 49.8047, lng: 73.1019 },
       type: 'state',
-      rating: 8.0,
+      rating: 4.0,
       students: '16000',
       founded: 1972,
       website: 'https://ksu.kz',
@@ -203,7 +207,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
       city: 'Ақтөбе',
       coordinates: { lat: 50.2797, lng: 57.2072 },
       type: 'state',
-      rating: 7.8,
+      rating: 3.9,
       students: '12000',
       founded: 1966,
       website: 'https://argu.kz',
@@ -230,6 +234,12 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
 
     setIsLoading(true);
     setMapError(null);
+
+    if (!GOOGLE_MAPS_API_KEY) {
+      setMapError(MISSING_GOOGLE_MAPS_KEY);
+      setIsLoading(false);
+      return undefined;
+    }
 
     loadGoogleMapsScript(() => {
       console.log('Google Maps API сәтті жүктелді');
@@ -387,7 +397,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
             <div style="margin-top: 8px;">
               <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
                 <span style="font-size: 13px; color: #64748b;">Рейтинг:</span>
-                <span style="font-weight: 600; color: #d97706; font-size: 14px;">${uni.rating}/10</span>
+                <span style="font-weight: 600; color: #d97706; font-size: 14px;">${formatRating(uni.rating)}</span>
               </div>
               <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
                 <span style="font-size: 13px; color: #64748b;">Студенттер:</span>
@@ -729,6 +739,11 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
                   <p className="text-slate-600 mb-4">{mapError}</p>
                   <button
                     onClick={() => {
+                      if (!GOOGLE_MAPS_API_KEY) {
+                        setIsLoading(false);
+                        setMapError(MISSING_GOOGLE_MAPS_KEY);
+                        return;
+                      }
                       setIsLoading(true);
                       setMapError(null);
                       loadGoogleMapsScript(() => {
@@ -849,7 +864,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-2xl font-bold text-amber-600">{selectedUniversity.rating}</div>
+                        <div className="text-2xl font-bold text-amber-600">{formatRating(selectedUniversity.rating)}</div>
                         <div className="text-xs text-slate-500">рейтинг</div>
                       </div>
                     </div>
@@ -920,7 +935,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
                     { label: 'Барлық ВУЗ', value: '127', change: '+2', color: 'bg-gradient-to-r from-blue-500 to-blue-600', icon: <GraduationCap className="h-4 w-4" /> },
                     { label: 'Барлық студент', value: '550K+', change: '+5.3%', color: 'bg-gradient-to-r from-emerald-500 to-emerald-600', icon: <Users className="h-4 w-4" /> },
                     { label: 'Халықаралық ВУЗ', value: '15', change: '+3', color: 'bg-gradient-to-r from-amber-500 to-amber-600', icon: <GlobeIcon className="h-4 w-4" /> },
-                    { label: 'Орташа рейтинг', value: '8.1', change: '+0.2', color: 'bg-gradient-to-r from-purple-500 to-purple-600', icon: <BarChart2 className="h-4 w-4" /> },
+                    { label: 'Орташа рейтинг', value: formatRating(4.1), change: '+0.1', color: 'bg-gradient-to-r from-purple-500 to-purple-600', icon: <BarChart2 className="h-4 w-4" /> },
                   ].map((stat) => (
                     <div key={stat.label} className="flex items-center justify-between p-4 rounded-xl bg-slate-50 hover:bg-slate-100 cursor-pointer transition-all group">
                       <div className="flex items-center gap-3">
@@ -971,7 +986,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="text-sm font-bold text-amber-600">{uni.rating}</div>
+                          <div className="text-sm font-bold text-amber-600">{formatRating(uni.rating)}</div>
                           <div className="text-xs text-slate-500">рейтинг</div>
                         </div>
                       </button>

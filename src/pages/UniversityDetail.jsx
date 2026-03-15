@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { favoritesAPI, universitiesAPI } from '../api/axios';
 import { Card } from '../components/ui/Card';
+import { formatRating } from '../utils/formatRating';
 import { cn } from '../utils/cn';
 import { useAuth } from '../context/AuthContext';
 import { usePageTranslations } from '../utils/usePageTranslations';
@@ -239,7 +240,7 @@ const UniversityDetail = () => {
               <span className="rounded-full bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-100">{typeLabel}</span>
               <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">
                 <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                {uni.rating ?? 0}
+                {formatRating(uni.rating)}
               </span>
             </div>
             <h1 className="mt-4 text-4xl font-bold tracking-tight">{localizeEntityField(uni)}</h1>

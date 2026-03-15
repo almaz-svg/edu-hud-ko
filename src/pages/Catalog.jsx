@@ -6,6 +6,7 @@ import { favoritesAPI, universitiesAPI } from '../api/axios';
 import { Card } from '../components/ui/Card';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/useLanguage';
+import { formatRating } from '../utils/formatRating';
 import { cn } from '../utils/cn';
 
 const COPY = {
@@ -90,7 +91,7 @@ const InstitutionCard = ({ uni, viewMode, isBusy, isInCompare, onToggleFavorite,
       <button type="button" onClick={onOpen} className={cn('relative flex items-center justify-center overflow-hidden bg-linear-to-br from-slate-900 via-slate-800 to-sky-800 text-white', viewMode === 'list' ? 'md:w-64 md:shrink-0' : 'h-44')}>
         {uni.logo_url ? <img src={uni.logo_url} alt={name} className="h-full w-full object-cover opacity-80" /> : <Building2 className="h-14 w-14 text-white/70" />}
         <div className="absolute inset-0 bg-slate-950/25" />
-        <div className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-xs font-bold text-slate-900 shadow-sm"><Star className="h-3 w-3 fill-amber-400 text-amber-400" />{Number(uni.rating || 0).toFixed(1)}</div>
+        <div className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-xs font-bold text-slate-900 shadow-sm"><Star className="h-3 w-3 fill-amber-400 text-amber-400" />{formatRating(uni.rating)}</div>
         <div className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-black/40 px-2.5 py-1 text-xs font-medium backdrop-blur-sm"><MapPin className="h-3 w-3" />{uni.city}</div>
       </button>
       <div className="flex flex-1 flex-col p-4">
@@ -133,6 +134,7 @@ const Catalog = () => {
   const [viewMode, setViewMode] = useState('grid');
   const [showFilters, setShowFilters] = useState(false);
   const [favoriteBusyId, setFavoriteBusyId] = useState(null);
+  const [compareNotice, setCompareNotice] = useState('');
   const [compareList, setCompareList] = useState(() => {
     const saved = localStorage.getItem('universityCompareIds');
     return saved ? new Set(JSON.parse(saved)) : new Set();
@@ -141,6 +143,16 @@ const Catalog = () => {
   useEffect(() => {
     setFilters(readFilters(searchParams));
   }, [searchParams]);
+
+  useEffect(() => {
+    if (!compareNotice) return undefined;
+
+    const timeoutId = window.setTimeout(() => {
+      setCompareNotice('');
+    }, 4000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [compareNotice]);
 
   const params = useMemo(() => createParams(filters), [filters]);
   const typeOptions = [{ value: '', label: copy.typeAll }, { value: 'public', label: copy.public }, { value: 'private', label: copy.private }, { value: 'international', label: copy.international }];
@@ -182,13 +194,13 @@ const Catalog = () => {
     const next = new Set(compareList);
     if (next.has(id)) next.delete(id);
     else if (next.size < 4) next.add(id);
-    else { window.alert(copy.compareLimit); return; }
+    else { setCompareNotice(copy.compareLimit); return; }
     setCompareList(next);
     localStorage.setItem('universityCompareIds', JSON.stringify(Array.from(next)));
   };
 
   const openCompare = () => {
-    if (compareList.size < 2) { window.alert(copy.compareMin); return; }
+    if (compareList.size < 2) { setCompareNotice(copy.compareMin); return; }
     navigate(`/compare?ids=${Array.from(compareList).join(',')}`);
   };
 
@@ -209,6 +221,14 @@ const Catalog = () => {
           <button type="button" onClick={() => setShowFilters((prev) => !prev)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 lg:hidden"><Filter className="h-4 w-4" />{copy.filters}</button>
         </div>
       </div>
+      {compareNotice && (
+        <Card className="flex items-start justify-between gap-3 border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 shadow-sm">
+          <div>{compareNotice}</div>
+          <button type="button" onClick={() => setCompareNotice('')} className="rounded-lg p-1 text-amber-700 transition hover:bg-amber-100">
+            <X className="h-4 w-4" />
+          </button>
+        </Card>
+      )}
       <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
         <aside className={cn(showFilters ? 'block' : 'hidden lg:block')}>
           <Card className="space-y-4 border-slate-200 p-4 shadow-sm lg:sticky lg:top-24">
@@ -217,7 +237,7 @@ const Catalog = () => {
             <Field icon={MapPin} label={copy.city}><select value={filters.city} onChange={(e) => updateFilters({ city: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10"><option value="">{copy.allCities}</option>{cities.map((city) => <option key={city.name} value={city.name}>{city.name} ({city.count})</option>)}</select></Field>
             <Field icon={Building2} label={copy.type}><select value={filters.type} onChange={(e) => updateFilters({ type: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10">{typeOptions.map((option) => <option key={option.value || 'all'} value={option.value}>{option.label}</option>)}</select></Field>
             <Field icon={Landmark} label={copy.kind}><select value={filters.institution_kind} onChange={(e) => updateFilters({ institution_kind: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10">{kindOptions.map((option) => <option key={option.value || 'all-kinds'} value={option.value}>{option.label}</option>)}</select></Field>
-            <Field icon={Star} label={copy.rating}><div className="grid grid-cols-2 gap-2">{[3, 5, 7, 9].map((value) => { const active = Number(filters.min_rating) === value; return <button key={value} type="button" onClick={() => updateFilters({ min_rating: active ? '' : String(value) })} className={cn('rounded-xl border px-3 py-2 text-sm font-medium transition', active ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>{value}+</button>; })}</div></Field>
+            <Field icon={Star} label={copy.rating}><div className="grid grid-cols-2 gap-2">{[2, 3, 4, 4.5].map((value) => { const active = Number(filters.min_rating) === value; return <button key={value} type="button" onClick={() => updateFilters({ min_rating: active ? '' : String(value) })} className={cn('rounded-xl border px-3 py-2 text-sm font-medium transition', active ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>{value}+</button>; })}</div></Field>
             <Field icon={DollarSign} label={copy.maxPrice}><select value={filters.max_price} onChange={(e) => updateFilters({ max_price: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10"><option value="">{copy.any}</option><option value="1000000">1,000,000 KZT</option><option value="2000000">2,000,000 KZT</option><option value="3000000">3,000,000 KZT</option><option value="5000000">5,000,000 KZT</option></select></Field>
             <label className="flex items-center gap-3 rounded-2xl bg-slate-50 px-3 py-3 text-sm text-slate-700"><input type="checkbox" checked={filters.has_dormitory} onChange={(e) => updateFilters({ has_dormitory: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-sky-600" /><Home className="h-4 w-4 text-sky-600" />{copy.dorm}</label>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1"><Field icon={Briefcase} label={copy.sort}><select value={filters.sort_by} onChange={(e) => updateFilters({ sort_by: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10">{sortOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></Field><Field icon={ChevronRight} label={copy.order}><select value={filters.sort_order} onChange={(e) => updateFilters({ sort_order: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10"><option value="desc">{copy.desc}</option><option value="asc">{copy.asc}</option></select></Field></div>

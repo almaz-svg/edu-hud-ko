@@ -4,6 +4,7 @@ import { ArrowRight, Heart, MapPin, Star } from 'lucide-react';
 import { favoritesAPI } from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { Card } from '../components/ui/Card';
+import { formatRating } from '../utils/formatRating';
 import { usePageTranslations } from '../utils/usePageTranslations';
 
 const messages = {
@@ -98,7 +99,7 @@ const Favorites = () => {
                   <img src={uni.logo_url} className="h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-105" alt={localizeEntityField(uni)} />
                 )}
                 <div className="absolute right-3 top-3 flex items-center gap-1 rounded-lg bg-white/90 px-2 py-1 text-xs font-bold shadow-sm backdrop-blur">
-                  <Star className="h-3 w-3 fill-current text-orange-400" /> {uni.rating}
+                  <Star className="h-3 w-3 fill-current text-orange-400" /> {formatRating(uni.rating)}
                 </div>
               </div>
 
