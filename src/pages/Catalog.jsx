@@ -96,12 +96,30 @@ const Stat = ({ icon, label, value }) => {
 };
 
 const InstitutionCard = ({ uni, viewMode, isBusy, isInCompare, onToggleFavorite, onToggleCompare, onOpen, copy, localizeEntityField, formatMoney, formatDate, formatType, formatKind }) => {
+  // Добавляем состояние для отслеживания ошибки загрузки картинки
+  const [imageError, setImageError] = useState(false);
+  
   const name = localizeEntityField(uni);
   const students = uni.students_count ? (uni.students_count >= 1000 ? `${(uni.students_count / 1000).toFixed(1)}k` : uni.students_count.toString()) : copy.na;
+  
   return (
     <Card className={cn('group overflow-hidden p-0', viewMode === 'list' && 'xl:flex')}>
       <button type="button" onClick={onOpen} className={cn('relative isolate flex overflow-hidden bg-gradient-to-br from-sky-100 via-white to-cyan-100 text-white', viewMode === 'list' ? 'xl:min-h-full xl:w-72 xl:shrink-0' : 'h-52')}>
-        {uni.logo_url ? <img src={uni.logo_url} alt={name} className="h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-105" /> : <div className="flex h-full w-full items-center justify-center text-[color:var(--muted)]"><Building2 className="h-14 w-14" /></div>}
+        
+        {/* Обновленный блок вывода картинки с обработчиком onError */}
+        {uni.logo_url && !imageError ? (
+          <img 
+            src={uni.logo_url} 
+            alt={name} 
+            onError={() => setImageError(true)} 
+            className="h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-105" 
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-[color:var(--muted)]">
+            <Building2 className="h-14 w-14" />
+          </div>
+        )}
+
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/40 via-slate-950/15 to-transparent" />
         <div className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-sm backdrop-blur"><Star className="h-3 w-3 fill-amber-400 text-amber-400" />{formatRating(uni.rating)}</div>
         <div className="absolute bottom-4 left-4 inline-flex items-center gap-1 rounded-full bg-black/40 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm"><MapPin className="h-3 w-3" />{uni.city}</div>

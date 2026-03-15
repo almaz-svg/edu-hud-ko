@@ -80,7 +80,7 @@ export const aiAPI = {
   chat: ({ question, language }) => apiClient.post('/ai/chat', { question, language }),
   recommend: (data) => apiClient.post('/ai/recommend', data),
   compare: (university_ids, language) => apiClient.post('/ai/compare', { university_ids, language }),
-  sync: () => apiClient.post('/ai/sync'),
+  sync: () => apiClient.post('/ai/sync', {}, { timeout: 180000 }), 
 };
 
 export const careerAPI = {
@@ -97,10 +97,10 @@ export const careerValidatorAPI = {
 };
 
 export const adminAPI = {
-  syncOfficialData: (params = {}) => apiClient.post('/admin/sync-official-data', null, { params }),
-  enrichOfficialData: (params = {}) => apiClient.post('/admin/enrich-official-data', null, { params }),
+  syncOfficialData: (params = {}) => apiClient.post('/admin/sync-official-data', null, { params, timeout: 0 }),
+  enrichOfficialData: (params = {}) => apiClient.post('/admin/enrich-official-data', null, { params, timeout: 0 }),
   getSourceHealth: (params = {}) => apiClient.get('/admin/source-health', { params }),
-  syncAIKnowledge: () => apiClient.post('/ai/sync'),
+  syncAIKnowledge: () => apiClient.post('/ai/sync', null, { timeout: 180000 }),
   getUsers: () => apiClient.get('/admin/users'),
   createUser: (data) => apiClient.post('/admin/users', data),
   updateUser: (userId, data) => apiClient.patch(`/admin/users/${userId}`, data),
