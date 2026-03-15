@@ -1,5 +1,7 @@
 ﻿import { useNavigate } from 'react-router-dom';
-import { BarChart3, Bot, Database, ShieldCheck, Sparkles, Users, Wrench } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { BarChart3, Bot, Database, ShieldCheck, Sparkles, Star, Users, Wrench } from 'lucide-react';
+import { adminAPI } from '../../api/axios';
 import { Card } from '../../components/ui/Card';
 import { useAuth } from '../../context/AuthContext';
 import { usePageTranslations } from '../../utils/usePageTranslations';
@@ -14,11 +16,12 @@ const messages = {
     actionCards: {
       sync: { title: 'Sync + Enrich', description: 'Запустить ручное обновление официальных реестров и enrichment сайтов.' },
       ai: { title: 'AI Sync', description: 'Перестроить базу знаний для AI-ассистента.' },
+      rating: { title: 'AI Рейтинги', description: 'Поручить ИИ проанализировать и выставить рейтинги 10 новым вузам.' },
       catalog: { title: 'Каталог', description: 'Проверить, как новые данные отображаются в общем каталоге.' },
       users: { title: 'Аккаунты', description: 'Создавать и редактировать пользовательские и админские аккаунты.' },
     },
     metrics: { refresh: 'Ручное обновление', etl: 'Website ETL', ai: 'AI база знаний', catalog: 'Каталог данных' },
-    buttons: { open: 'Открыть', openCatalog: 'Открыть каталог', openSyncPage: 'Открыть центр синхронизации' },
+    buttons: { open: 'Открыть', openCatalog: 'Открыть каталог', openSyncPage: 'Открыть центр синхронизации', loading: 'Идет оценка ИИ...' },
   },
   kz: {
     heading: 'Басқару панелі',
@@ -29,11 +32,12 @@ const messages = {
     actionCards: {
       sync: { title: 'Sync + Enrich', description: 'Ресми тізімдер мен сайт enrichment жаңартуын қолмен іске қосу.' },
       ai: { title: 'AI Sync', description: 'AI көмекшісі үшін білім базасын қайта құру.' },
+      rating: { title: 'AI Рейтингтер', description: '10 жаңа университеттерге AI арқылы талдау жасап, рейтингтер беру.' },
       catalog: { title: 'Каталог', description: 'Жаңа деректердің жалпы каталогта қалай көрінетінін тексеру.' },
       users: { title: 'Аккаунттар', description: 'Пайдаланушы және әкімші аккаунттарын құру мен өңдеу.' },
     },
     metrics: { refresh: 'Қолмен жаңарту', etl: 'Website ETL', ai: 'AI білім базасы', catalog: 'Деректер каталогы' },
-    buttons: { open: 'Ашу', openCatalog: 'Каталогты ашу', openSyncPage: 'Синхрондау орталығын ашу' },
+    buttons: { open: 'Ашу', openCatalog: 'Каталогты ашу', openSyncPage: 'Синхрондау орталығын ашу', loading: 'AI бағалауда...' },
   },
   en: {
     heading: 'Admin dashboard',
@@ -44,18 +48,31 @@ const messages = {
     actionCards: {
       sync: { title: 'Sync + Enrich', description: 'Run manual official registry sync and website enrichment.' },
       ai: { title: 'AI Sync', description: 'Rebuild the knowledge base for the AI assistant.' },
+      rating: { title: 'AI Ratings', description: 'Assign AI to analyze and rate 10 new universities.' },
       catalog: { title: 'Catalog', description: 'Check how the new data appears in the main catalog.' },
       users: { title: 'Accounts', description: 'Create and edit user and admin accounts.' },
     },
     metrics: { refresh: 'Manual refresh', etl: 'Website ETL', ai: 'AI knowledge base', catalog: 'Data catalog' },
-    buttons: { open: 'Open', openCatalog: 'Open catalog', openSyncPage: 'Open sync center' },
+    buttons: { open: 'Open', openCatalog: 'Open catalog', openSyncPage: 'Open sync center', loading: 'AI is rating...' },
   },
 };
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { isAdmin, isSuperAdmin } = useAuth();
   const { t } = usePageTranslations('adminDashboard', messages);
+
+  const ratingMutation = useMutation({
+    mutationFn: () => adminAPI.calculateAiRatings(10),
+    onSuccess: (res) => {
+      alert(res.data?.message || 'Рейтинги успешно обновлены!');
+      queryClient.invalidateQueries({ queryKey: ['catalog'] });
+    },
+    onError: () => {
+      alert('Произошла ошибка при расчете рейтингов. Проверьте консоль.');
+    }
+  });
 
   if (!isAdmin) {
     return <div className="rounded-3xl border border-amber-200 bg-amber-50 px-6 py-10 text-center text-amber-800">{t('noAccess')}</div>;
@@ -64,11 +81,12 @@ const AdminDashboard = () => {
   const cards = [
     { icon: Database, title: t('actionCards.sync.title'), description: t('actionCards.sync.description'), action: () => navigate('/admin/ai-sync'), color: 'from-cyan-500 to-blue-500' },
     { icon: Bot, title: t('actionCards.ai.title'), description: t('actionCards.ai.description'), action: () => navigate('/admin/ai-sync'), color: 'from-violet-500 to-fuchsia-500' },
+    { icon: Star, title: t('actionCards.rating.title'), description: t('actionCards.rating.description'), action: () => ratingMutation.mutate(), color: 'from-amber-500 to-orange-500', isPending: ratingMutation.isPending },
     { icon: BarChart3, title: t('actionCards.catalog.title'), description: t('actionCards.catalog.description'), action: () => navigate('/catalog'), color: 'from-emerald-500 to-teal-500' },
   ];
 
   if (isSuperAdmin) {
-    cards.push({ icon: Users, title: t('actionCards.users.title'), description: t('actionCards.users.description'), action: () => navigate('/admin/users'), color: 'from-amber-500 to-orange-500' });
+    cards.push({ icon: Users, title: t('actionCards.users.title'), description: t('actionCards.users.description'), action: () => navigate('/admin/users'), color: 'from-rose-500 to-red-500' });
   }
 
   const metrics = [
@@ -121,8 +139,16 @@ const AdminDashboard = () => {
               </div>
               <div className="p-6">
                 <p className="text-sm text-slate-500">{card.description}</p>
-                <button type="button" onClick={card.action} className="mt-6 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
-                  {card.title === t('actionCards.catalog.title') ? t('buttons.openCatalog') : t('buttons.open')}
+                <button 
+                  type="button" 
+                  onClick={card.action} 
+                  disabled={card.isPending}
+                  className="mt-6 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-wait disabled:opacity-50"
+                >
+                  {card.isPending 
+                    ? t('buttons.loading') 
+                    : (card.title === t('actionCards.catalog.title') ? t('buttons.openCatalog') : t('buttons.open'))
+                  }
                 </button>
               </div>
             </Card>

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -17,6 +17,9 @@ import {
   Sparkles,
   Star,
   Wallet,
+  Edit2,
+  Check,
+  X
 } from 'lucide-react';
 import { favoritesAPI, universitiesAPI } from '../api/axios';
 import { Card } from '../components/ui/Card';
@@ -286,9 +289,13 @@ const FreshnessRow = ({ label, value, fallback }) => (
 const UniversityDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isAdmin } = useAuth();  
   const queryClient = useQueryClient();
   const { t, localizeEntityField, language } = usePageTranslations('universityDetail', messages);
+
+  const [imageError, setImageError] = useState(false);
+  const [isEditingLogo, setIsEditingLogo] = useState(false);
+  const [logoInput, setLogoInput] = useState('');
 
   const { data: uni, isLoading } = useQuery({
     queryKey: ['university', id],
@@ -320,6 +327,16 @@ const UniversityDetail = () => {
       if (error.message === 'AUTH_REQUIRED') {
         navigate('/login');
       }
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: (data) => universitiesAPI.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['university', id] });
+      queryClient.invalidateQueries({ queryKey: ['catalog'] });
+      setIsEditingLogo(false);
+      setImageError(false); 
     },
   });
 
@@ -443,6 +460,44 @@ const UniversityDetail = () => {
               </div>
               <div>
                 <h1 className="text-4xl font-bold tracking-tight text-[color:var(--text)] sm:text-5xl">{heroTitle}</h1>
+
+                {/* 6. БЛОК РЕДАКТИРОВАНИЯ ЛОГОТИПА (ТОЛЬКО ДЛЯ АДМИНА) */}
+                {isAdmin && isEditingLogo ? (
+                  <div className="mt-4 flex items-center gap-2 max-w-md">
+                    <input
+                      type="text"
+                      value={logoInput}
+                      onChange={(e) => setLogoInput(e.target.value)}
+                      placeholder="Вставьте URL новой картинки"
+                      className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => updateMutation.mutate({ logo_url: logoInput })}
+                      disabled={updateMutation.isPending}
+                      className="rounded-xl bg-emerald-500 p-2 text-white transition hover:bg-emerald-600 disabled:opacity-50"
+                    >
+                      <Check className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingLogo(false)}
+                      className="rounded-xl bg-slate-200 p-2 text-slate-700 transition hover:bg-slate-300"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                ) : isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => { setIsEditingLogo(true); setLogoInput(uni.logo_url || ''); }}
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-sky-600 transition hover:text-sky-800 hover:underline"
+                  >
+                    <Edit2 className="h-3 w-3" /> Изменить логотип (Admin)
+                  </button>
+                )}
+                {/* КОНЕЦ БЛОКА РЕДАКТИРОВАНИЯ */}
+
                 <p className="mt-4 max-w-2xl text-sm leading-7 app-text-muted sm:text-base">{t('heroLead')}</p>
                 <div className="mt-4 flex flex-wrap items-center gap-4 text-sm app-text-soft">
                   <span className="inline-flex items-center gap-2">

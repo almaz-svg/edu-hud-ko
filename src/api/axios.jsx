@@ -67,6 +67,7 @@ export const universitiesAPI = {
   getById: (id) => apiClient.get(`/universities/${id}`),
   getStats: () => apiClient.get('/universities/stats'),
   compare: (ids) => apiClient.post('/favorites/compare', { university_ids: ids, include_ai_analysis: false }),
+  update: (id, data) => apiClient.patch(`/universities/${id}`, data),
 };
 
 export const favoritesAPI = {
@@ -104,6 +105,10 @@ export const adminAPI = {
   getUsers: () => apiClient.get('/admin/users'),
   createUser: (data) => apiClient.post('/admin/users', data),
   updateUser: (userId, data) => apiClient.patch(`/admin/users/${userId}`, data),
+  calculateAiRatings: (limit = 10) => apiClient.post('/admin/calculate-ai-ratings', null, { 
+    params: { limit },
+    timeout: 0 
+  }),
 };
 
 export default apiClient;
