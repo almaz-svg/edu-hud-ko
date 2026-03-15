@@ -5,6 +5,7 @@ export const AUTH_UNAUTHORIZED_EVENT = 'auth:unauthorized';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 15000, // Таймаут 15 секунд (останавливает бесконечное ожидание)
   headers: {
     'Content-Type': 'application/json',
   },
@@ -24,6 +25,13 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
+    // 💡 НОВЫЙ БЛОК: Обработка таймаута или полного отсутствия сети
+    if (error.code === 'ECONNABORTED' || error.message === 'Network Error') {
+      console.error('Сервер не отвечает или спит (Cold Start). Попробуйте позже.');
+      // Подменяем ошибку на понятную для пользователя, которую мы выведем в UI
+      return Promise.reject(new Error('Сервер временно недоступен или просыпается. Пожалуйста, подождите примерно минуту и попробуйте снова.'));
+    }
+
     const status = error.response?.status;
     const requestUrl = error.config?.url || '';
     const isAuthRequest = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
@@ -36,9 +44,12 @@ apiClient.interceptors.response.use(
       }
     }
 
+    // Если это стандартная ошибка бэкенда (например 400 или 404), прокидываем её дальше
     return Promise.reject(error);
   }
 );
+
+// --- API ЭНДПОИНТЫ ОСТАЮТСЯ БЕЗ ИЗМЕНЕНИЙ ---
 
 export const authAPI = {
   login: (credentials) =>

@@ -12,11 +12,11 @@ const messages = {
     switchToDark: 'Переключить на темную тему',
   },
   kz: {
-    current: 'Тема',
-    light: 'Жарык',
-    dark: 'Караңгы',
-    switchToLight: 'Жарык темаға ауысу',
-    switchToDark: 'Караңгы темаға ауысу',
+    current: 'Тақырып',
+    light: 'Жарық',
+    dark: 'Қараңғы',
+    switchToLight: 'Жарық тақырыпқа ауысу',
+    switchToDark: 'Қараңғы тақырыпқа ауысу',
   },
   en: {
     current: 'Theme',

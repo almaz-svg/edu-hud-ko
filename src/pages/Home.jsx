@@ -46,6 +46,7 @@ const messages = {
     },
     mapTitle: 'Посмотрите географию возможностей',
     mapText: 'Карта помогает быстро увидеть, где сосредоточены сильные университеты и колледжи, а затем перейти в каталог и сузить выбор.',
+    mapLead: 'Теперь карта вынесена в отдельный полноширинный блок, чтобы на больших экранах география возможностей читалась как самостоятельный инструмент, а не как вложенная карточка.',
     mapSteps: ['Найдите интересные города и кластеры программ', 'Откройте каталог и сохраните сильные варианты', 'Перейдите к сравнению и уточните решение'],
     toolsLead: 'Сначала исследуйте данные, затем задавайте вопросы и только потом переходите к решению.',
   },
@@ -75,6 +76,7 @@ const messages = {
     },
     mapTitle: 'Мүмкіндіктер географиясын қараңыз',
     mapText: 'Карта мықты университеттер мен колледждер шоғырланған қалаларды тез көруге, кейін каталогқа өтіп таңдауды нақтылауға көмектеседі.',
+    mapLead: 'Карта енді үлкен экрандарда мүмкіндіктер географиясы айқынырақ көрінуі үшін жеке толық енді блокқа шығарылды.',
     mapSteps: ['Қызықты қалалар мен бағдарлама кластерлерін табыңыз', 'Каталогқа өтіп, мықты нұсқаларды сақтаңыз', 'Салыстыруға өтіп, шешімді нақтылаңыз'],
     toolsLead: 'Әуелі деректерді зерттеп, кейін сұрақ қойып, содан соң ғана шешімге көшіңіз.',
   },
@@ -104,6 +106,7 @@ const messages = {
     },
     mapTitle: 'Explore the geography of opportunities',
     mapText: 'Use the map to see where strong universities and colleges are concentrated, then jump into the catalog and narrow your options.',
+    mapLead: 'The map now lives in a dedicated full-width block so it reads like a primary exploration tool rather than a nested side card.',
     mapSteps: ['Find interesting cities and program clusters', 'Open the catalog and save strong options', 'Move to comparison and refine the final choice'],
     toolsLead: 'First explore the data, then ask questions, and only after that move toward a decision.',
   },
@@ -267,39 +270,41 @@ const Home = () => {
         </div>
       </section>
 
-      <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-        <Card className="overflow-hidden p-0">
-          <div className="border-b app-border px-6 py-5">
-            <h2 className="text-2xl font-bold text-[color:var(--text)]">{t('sections.map')}</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 app-text-muted">{t('mapText')}</p>
+      <section className="space-y-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-3xl">
+            <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
+              <MapPin className="h-4 w-4 text-sky-600" />
+              {t('sections.map')}
+            </div>
+            <h2 className="mt-4 text-3xl font-bold text-[color:var(--text)]">{t('mapTitle')}</h2>
+            <p className="mt-3 text-sm leading-7 app-text-muted">{t('mapText')}</p>
+            <p className="mt-3 text-sm leading-7 app-text-muted">{t('mapLead')}</p>
           </div>
-          <div className="p-4 sm:p-5">
-            <KazakhstanInstitutionsMap mapData={mapData} />
-          </div>
-        </Card>
 
-        <Card className="student-cta-card p-6">
-          <div className="inline-flex rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-500 p-3 text-white shadow-lg shadow-sky-500/20">
-            <MapPin className="h-6 w-6" />
-          </div>
-          <h3 className="mt-5 text-2xl font-bold text-[color:var(--text)]">{t('mapTitle')}</h3>
-          <p className="mt-3 text-sm leading-7 app-text-muted">{t('mapText')}</p>
-          <div className="mt-6 grid gap-3">
-            {t('mapSteps', []).map((step, index) => (
-              <div key={step} className="student-pill rounded-2xl px-4 py-3 text-sm font-medium">
-                {index + 1}. {step}
-              </div>
-            ))}
-          </div>
           <button
             type="button"
             onClick={() => navigate('/catalog')}
-            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-[color:var(--accent-strong)] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-95"
+            className="student-button-primary inline-flex items-center gap-2 self-start rounded-2xl px-5 py-3 text-sm font-semibold"
           >
             {t('openCatalog')}
             <ArrowRight className="h-4 w-4" />
           </button>
+        </div>
+
+        <Card className="overflow-hidden p-0">
+          <div className="p-4 sm:p-5 lg:p-6">
+            <KazakhstanInstitutionsMap mapData={mapData} />
+          </div>
         </Card>
+
+        <div className="grid gap-3 lg:grid-cols-3">
+          {t('mapSteps', []).map((step, index) => (
+            <div key={step} className="student-pill rounded-2xl px-4 py-4 text-sm font-medium">
+              {index + 1}. {step}
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className="space-y-4">
