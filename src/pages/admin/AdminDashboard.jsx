@@ -64,7 +64,7 @@ const AdminDashboard = () => {
   const { t } = usePageTranslations('adminDashboard', messages);
 
   const ratingMutation = useMutation({
-    mutationFn: () => adminAPI.calculateAiRatings(10),
+    mutationFn: () => adminAPI.calculateAiRatings(), 
     onSuccess: (res) => {
       alert(res.data?.message || 'Рейтинги успешно обновлены!');
       queryClient.invalidateQueries({ queryKey: ['catalog'] });

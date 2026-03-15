@@ -106,7 +106,6 @@ export const adminAPI = {
   createUser: (data) => apiClient.post('/admin/users', data),
   updateUser: (userId, data) => apiClient.patch(`/admin/users/${userId}`, data),
   calculateAiRatings: (limit = 10) => apiClient.post('/admin/calculate-ai-ratings', null, { 
-    params: { limit },
     timeout: 0 
   }),
 };
