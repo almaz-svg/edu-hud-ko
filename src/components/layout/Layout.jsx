@@ -317,22 +317,38 @@ const Layout = () => {
         <div className="border-t app-border p-4">
           {user ? (
             <div className="app-muted-panel rounded-2xl border p-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[color:var(--accent-strong)] text-sm font-bold text-white">
-                  {user.full_name?.[0]?.toUpperCase() || 'U'}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold text-[color:var(--text)]">{user.full_name || user.email}</div>
-                  <div className="truncate text-xs app-text-muted">{user.email}</div>
-                </div>
+              <div className="flex items-center gap-2">
+                
+                <Link 
+                  to="/profile" 
+                  onClick={() => setIsSidebarOpen(false)}
+                  className="flex flex-1 min-w-0 items-center gap-3 hover:opacity-75 transition-opacity cursor-pointer"
+                  title="Мой профиль"
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[color:var(--accent-strong)] text-sm font-bold text-white shadow-sm">
+                    {user.avatar_url ? (
+                      <img src={user.avatar_url} alt="Avatar" className="h-full w-full object-cover" />
+                    ) : (
+                      user.full_name?.[0]?.toUpperCase() || user.email.charAt(0).toUpperCase()
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold text-[color:var(--text)]">
+                      {user.full_name || 'Без имени'}
+                    </div>
+                    <div className="truncate text-xs app-text-muted">{user.email}</div>
+                  </div>
+                </Link>
+
                 <button
                   type="button"
                   onClick={logout}
-                  className="rounded-xl p-2 app-text-muted transition hover:bg-[color:var(--surface-solid)] hover:text-rose-500"
+                  className="shrink-0 rounded-xl p-2 app-text-muted transition hover:bg-[color:var(--surface-solid)] hover:text-rose-500"
                   title={t('logout')}
                 >
                   <LogOut className="h-4 w-4" />
                 </button>
+                
               </div>
             </div>
           ) : (
