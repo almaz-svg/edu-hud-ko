@@ -20,6 +20,7 @@ const CareerValidator = lazy(() => import('./pages/CareerValidator'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AiSyncPage = lazy(() => import('./pages/admin/AiSyncPage'));
 const UserManagementPage = lazy(() => import('./pages/admin/UserManagementPage'));
+const Profile = lazy(() => import('./pages/Profile'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -53,6 +54,7 @@ function App() {
                 }
               >
                 <Route path="/home" element={<Home />} />
+                <Route path="/profile" element={<Profile />} />
                 <Route path="/catalog" element={<Catalog />} />
                 <Route path="/university/:id" element={<UniversityDetail />} />
                 <Route path="/compare" element={<Compare />} />

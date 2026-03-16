@@ -58,6 +58,9 @@ export const authAPI = {
     }),
   register: (userData) => apiClient.post('/auth/register', userData),
   getMe: () => apiClient.get('/auth/me'),
+  updateProfile: async (data) => {
+    return await api.put('/auth/me', data); // Убедись, что путь совпадает с твоим бэкендом
+  },
 };
 
 export const universitiesAPI = {
