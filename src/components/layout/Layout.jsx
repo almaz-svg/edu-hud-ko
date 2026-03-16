@@ -262,11 +262,11 @@ const Layout = () => {
                 const active = pathname === item.path;
                 const accentClass = item.accent === 'cyan'
                   ? active
-                    ? 'from-cyan-600 to-blue-600 text-white'
-                    : 'from-cyan-50 to-blue-50 text-cyan-700 hover:from-cyan-100 hover:to-blue-100'
+                    ? 'from-cyan-600 to-blue-600 text-white dark:text-white'
+                    : 'from-cyan-50 to-blue-50 text-cyan-700 dark:text-cyan-700 hover:from-cyan-100 hover:to-blue-100'
                   : active
-                    ? 'from-violet-600 to-fuchsia-600 text-white'
-                    : 'from-violet-50 to-fuchsia-50 text-violet-700 hover:from-violet-100 hover:to-fuchsia-100';
+                    ? 'from-violet-600 to-fuchsia-600 text-white dark:text-white'
+                    : 'from-violet-50 to-fuchsia-50 text-violet-700 dark:text-violet-700 hover:from-violet-100 hover:to-fuchsia-100';
 
                 return (
                   <Link
@@ -275,7 +275,7 @@ const Layout = () => {
                     onClick={() => setIsSidebarOpen(false)}
                     className={cn('flex items-center gap-3 rounded-2xl bg-gradient-to-r px-4 py-3 text-sm font-semibold transition', accentClass)}
                   >
-                    <div className={cn('rounded-xl p-2', active ? 'bg-white/15' : 'bg-white')}>
+                    <div className={cn('rounded-xl p-2', active ? 'bg-white/15' : 'bg-white dark:bg-white')}>
                       <item.icon className="h-4 w-4" />
                     </div>
                     <span>{item.label}</span>
@@ -289,7 +289,7 @@ const Layout = () => {
                   setIsSidebarOpen(false);
                   setShow3DTour(true);
                 }}
-                className="flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-3 text-sm font-semibold text-white transition hover:from-emerald-600 hover:to-teal-600"
+                className="flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-3 text-sm font-semibold text-white dark:text-white transition hover:from-emerald-600 hover:to-teal-600"
               >
                 <div className="rounded-xl bg-white/15 p-2">
                   <Globe className="h-4 w-4" />

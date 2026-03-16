@@ -63,27 +63,31 @@ const Profile = () => {
 
   if (!user) return null;
 
+  const labelClass = "block text-sm font-medium text-gray-900 dark:text-gray-200 mb-1";
+  const inputClass = "w-full p-2 border border-gray-300 dark:border-gray-600 rounded bg-white text-gray-900 focus:ring-2 focus:ring-blue-500 outline-none dark:bg-gray-700 dark:text-white placeholder-gray-400";
+
   return (
     <div className="container mx-auto p-4 max-w-4xl">
-      <h1 className="text-2xl font-bold mb-6">Мой профиль</h1>
+      <h1 className="text-2xl font-bold mb-6 text-gray-900 dark:text-white">Мой профиль</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Левая колонка: Аватар и инфо */}
         <div className="md:col-span-1">
-          <Card className="p-6 text-center flex flex-col items-center">
-            <div className="w-32 h-32 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center mb-4 overflow-hidden border-4 border-white shadow-lg">
+          <Card className="p-6 text-center flex flex-col items-center bg-white dark:bg-gray-800 border dark:border-gray-700 shadow-sm">
+            <div className="w-32 h-32 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center mb-4 overflow-hidden border-4 border-white dark:border-gray-600 shadow-lg">
               {user.avatar_url ? (
                 <img src={user.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
               ) : (
-                <span className="text-4xl text-gray-400">{user.full_name?.charAt(0) || user.email.charAt(0).toUpperCase()}</span>
+                <span className="text-4xl text-gray-400 dark:text-gray-300">
+                  {user.full_name?.charAt(0) || user.email.charAt(0).toUpperCase()}
+                </span>
               )}
             </div>
-            <h2 className="text-xl font-semibold mb-1">{user.full_name || 'Аноним'}</h2>
-            <p className="text-gray-500 text-sm mb-3">{user.email}</p>
+            <h2 className="text-xl font-semibold mb-1 text-gray-900 dark:text-white">{user.full_name || 'Аноним'}</h2>
+            <p className="text-gray-500 dark:text-gray-400 text-sm mb-3">{user.email}</p>
             {getRoleBadge()}
             
-            {/* Заглушка для загрузки фото. Реализуем загрузку файлов позже через FormData */}
-            <button className="mt-6 text-sm text-blue-600 hover:underline">
+            <button className="mt-6 text-sm text-blue-600 dark:text-blue-400 hover:underline">
               Изменить фото (в разработке)
             </button>
           </Card>
@@ -91,54 +95,54 @@ const Profile = () => {
 
         {/* Правая колонка: Форма редактирования */}
         <div className="md:col-span-2">
-          <Card className="p-6">
-            <h3 className="text-lg font-semibold border-b pb-3 mb-4">Основные данные</h3>
+          <Card className="p-6 bg-white dark:bg-gray-800 border dark:border-gray-700 shadow-sm">
+            <h3 className="text-lg font-semibold border-b dark:border-gray-700 pb-3 mb-4 text-gray-900 dark:text-white">Основные данные</h3>
             <form onSubmit={handleSubmit} className="space-y-4">
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">ФИО</label>
+                  <label className={labelClass}>ФИО</label>
                   <input 
                     type="text" name="full_name" value={formData.full_name} onChange={handleChange}
-                    className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 outline-none dark:bg-gray-700 dark:border-gray-600"
+                    className={inputClass}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Телефон</label>
+                  <label className={labelClass}>Телефон</label>
                   <input 
                     type="tel" name="phone_number" value={formData.phone_number} onChange={handleChange} placeholder="+7 (777) 000-00-00"
-                    className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 outline-none dark:bg-gray-700 dark:border-gray-600"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Город</label>
+                  <label className={labelClass}>Город</label>
                   <input 
                     type="text" name="city" value={formData.city} onChange={handleChange} placeholder="Алматы"
-                    className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 outline-none dark:bg-gray-700 dark:border-gray-600"
+                    className={inputClass}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Дата рождения</label>
+                  <label className={labelClass}>Дата рождения</label>
                   <input 
                     type="date" name="birth_date" value={formData.birth_date} onChange={handleChange}
-                    className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 outline-none dark:bg-gray-700 dark:border-gray-600"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">О себе</label>
+                <label className={labelClass}>О себе</label>
                 <textarea 
                   name="bio" value={formData.bio} onChange={handleChange} rows="3" placeholder="Расскажите о своих интересах и планах..."
-                  className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 outline-none dark:bg-gray-700 dark:border-gray-600"
+                  className={inputClass}
                 ></textarea>
               </div>
 
               {message.text && (
-                <div className={`p-3 rounded text-sm ${message.type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                <div className={`p-3 rounded text-sm ${message.type === 'success' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'}`}>
                   {message.text}
                 </div>
               )}
@@ -158,5 +162,6 @@ const Profile = () => {
     </div>
   );
 };
+
 
 export default Profile;
