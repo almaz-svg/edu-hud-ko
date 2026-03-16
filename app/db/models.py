@@ -43,8 +43,13 @@ class User(Base):
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String, unique=True, index=True, nullable=False)
     password_hash = Column(String, nullable=False)
-    full_name = Column(String, nullable=True)
     role = Column(Enum(RoleEnum), default=RoleEnum.USER)
+    full_name = Column(String, nullable=True)
+    phone_number = Column(String, nullable=True)
+    avatar_url = Column(String, nullable=True) 
+    bio = Column(Text, nullable=True)          
+    city = Column(String, nullable=True)       
+    birth_date = Column(Date, nullable=True)
 
     # Связь с избранным
     favorites = relationship("Favorite", back_populates="user")

@@ -8,7 +8,7 @@ from app.core.config import settings
 from app.core.security import get_password_hash, verify_password, create_access_token
 from app.db.database import get_db
 from app.db.models import User, RoleEnum
-from app.schemas.user import UserCreate, UserResponse, Token
+from app.schemas.user import UserCreate, UserResponse, Token, UserUpdate
 from app.dependencies import get_current_user
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -75,4 +75,25 @@ async def login(
 @router.get("/me", response_model=UserResponse)
 async def get_me(current_user: User = Depends(get_current_user)):
     """Получить информацию о текущем пользователе"""
+    return current_user
+
+
+@router.put("/me", response_model=UserResponse)
+async def update_user_me(
+    user_update: UserUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Обновление профиля текущего пользователя"""
+    
+    # exclude_unset=True берет только те поля, которые были реально переданы в JSON
+    update_data = user_update.model_dump(exclude_unset=True)
+    
+    # Динамически обновляем атрибуты модели пользователя
+    for key, value in update_data.items():
+        setattr(current_user, key, value)
+
+    await db.commit()
+    await db.refresh(current_user)
+    
     return current_user
