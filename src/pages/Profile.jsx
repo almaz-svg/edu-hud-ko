@@ -63,17 +63,17 @@ const Profile = () => {
 
   if (!user) return null;
 
-  const labelClass = "block text-sm font-medium text-gray-900 dark:text-gray-200 mb-1";
-  const inputClass = "w-full p-2 border border-gray-300 dark:border-gray-600 rounded bg-white text-gray-900 focus:ring-2 focus:ring-blue-500 outline-none dark:bg-gray-700 dark:text-white placeholder-gray-400";
-
+  const labelClass = "block text-sm font-medium !text-gray-900 dark:!text-gray-200 mb-1";
+  const inputClass = "w-full p-2 border border-gray-300 dark:border-gray-600 rounded !bg-white dark:!bg-gray-700 !text-gray-900 dark:!text-white focus:ring-2 focus:ring-blue-500 outline-none placeholder-gray-400";
+  
   return (
     <div className="container mx-auto p-4 max-w-4xl">
-      <h1 className="text-2xl font-bold mb-6 text-gray-900 dark:text-white">Мой профиль</h1>
+      <h1 className="text-2xl font-bold mb-6 !text-gray-900 dark:!text-white">Мой профиль</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Левая колонка: Аватар и инфо */}
+        {/* Левая колонка */}
         <div className="md:col-span-1">
-          <Card className="p-6 text-center flex flex-col items-center bg-white dark:bg-gray-800 border dark:border-gray-700 shadow-sm">
+          <Card className="p-6 text-center flex flex-col items-center !bg-white dark:!bg-gray-800 border dark:border-gray-700 shadow-sm">
             <div className="w-32 h-32 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center mb-4 overflow-hidden border-4 border-white dark:border-gray-600 shadow-lg">
               {user.avatar_url ? (
                 <img src={user.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
@@ -83,20 +83,21 @@ const Profile = () => {
                 </span>
               )}
             </div>
-            <h2 className="text-xl font-semibold mb-1 text-gray-900 dark:text-white">{user.full_name || 'Аноним'}</h2>
-            <p className="text-gray-500 dark:text-gray-400 text-sm mb-3">{user.email}</p>
+            {/* Жестко задаем цвет имени и email */}
+            <h2 className="text-xl font-semibold mb-1 !text-gray-900 dark:!text-white">{user.full_name || 'Аноним'}</h2>
+            <p className="!text-gray-500 dark:!text-gray-400 text-sm mb-3">{user.email}</p>
             {getRoleBadge()}
             
-            <button className="mt-6 text-sm text-blue-600 dark:text-blue-400 hover:underline">
+            <button className="mt-6 text-sm !text-blue-600 dark:!text-blue-400 hover:underline">
               Изменить фото (в разработке)
             </button>
           </Card>
         </div>
 
-        {/* Правая колонка: Форма редактирования */}
+        {/* Правая колонка */}
         <div className="md:col-span-2">
-          <Card className="p-6 bg-white dark:bg-gray-800 border dark:border-gray-700 shadow-sm">
-            <h3 className="text-lg font-semibold border-b dark:border-gray-700 pb-3 mb-4 text-gray-900 dark:text-white">Основные данные</h3>
+          <Card className="p-6 !bg-white dark:!bg-gray-800 border dark:border-gray-700 shadow-sm">
+            <h3 className="text-lg font-semibold border-b dark:border-gray-700 pb-3 mb-4 !text-gray-900 dark:!text-white">Основные данные</h3>
             <form onSubmit={handleSubmit} className="space-y-4">
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
