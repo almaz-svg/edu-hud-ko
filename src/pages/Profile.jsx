@@ -56,39 +56,40 @@ const Profile = () => {
   };
 
   const getRoleBadge = () => {
-    if (isSuperAdmin) return <span className="px-2 py-1 bg-red-500 text-white rounded text-xs font-bold">Super Admin</span>;
-    if (isAdmin) return <span className="px-2 py-1 bg-blue-500 text-white rounded text-xs font-bold">Admin</span>;
-    return <span className="px-2 py-1 bg-gray-500 text-white rounded text-xs font-bold">Пользователь</span>;
+    if (isSuperAdmin) return <span className="px-2 py-1 bg-red-500 text-white rounded text-xs font-bold shadow-sm">Super Admin</span>;
+    if (isAdmin) return <span className="px-2 py-1 bg-blue-500 text-white rounded text-xs font-bold shadow-sm">Admin</span>;
+    return <span className="px-2 py-1 bg-gray-500 text-white rounded text-xs font-bold shadow-sm">Пользователь</span>;
   };
 
   if (!user) return null;
 
-  const labelClass = "block text-sm font-medium !text-gray-900 dark:!text-gray-200 mb-1";
-  const inputClass = "w-full p-2 border border-gray-300 dark:border-gray-600 rounded !bg-white dark:!bg-gray-700 !text-gray-900 dark:!text-white focus:ring-2 focus:ring-blue-500 outline-none placeholder-gray-400";
+  // ИСПОЛЬЗУЕМ CSS-ПЕРЕМЕННЫЕ ПРОЕКТА ДЛЯ ИДЕАЛЬНОЙ СМЕНЫ ТЕМЫ
+  const labelClass = "block text-sm font-medium text-[color:var(--text-soft)] mb-1.5";
+  const inputClass = "w-full p-2.5 border border-[color:var(--border)] rounded-xl bg-[color:var(--surface-muted)] text-[color:var(--text)] focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none transition-colors placeholder:text-[color:var(--text-soft)] placeholder:opacity-50";
   
   return (
     <div className="container mx-auto p-4 max-w-4xl">
-      <h1 className="text-2xl font-bold mb-6 !text-gray-900 dark:!text-white">Мой профиль</h1>
+      <h1 className="text-2xl font-bold mb-6 text-[color:var(--text)]">Мой профиль</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Левая колонка */}
         <div className="md:col-span-1">
-          <Card className="p-6 text-center flex flex-col items-center !bg-white dark:!bg-gray-800 border dark:border-gray-700 shadow-sm">
-            <div className="w-32 h-32 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center mb-4 overflow-hidden border-4 border-white dark:border-gray-600 shadow-lg">
+          <Card className="p-6 text-center flex flex-col items-center bg-[color:var(--surface-solid)] border border-[color:var(--border)] shadow-sm rounded-2xl">
+            <div className="w-32 h-32 rounded-full bg-[color:var(--surface-muted)] flex items-center justify-center mb-4 overflow-hidden border-4 border-[color:var(--surface-solid)] shadow-lg">
               {user.avatar_url ? (
                 <img src={user.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
               ) : (
-                <span className="text-4xl text-gray-400 dark:text-gray-300">
+                <span className="text-4xl text-[color:var(--text-soft)]">
                   {user.full_name?.charAt(0) || user.email.charAt(0).toUpperCase()}
                 </span>
               )}
             </div>
-            {/* Жестко задаем цвет имени и email */}
-            <h2 className="text-xl font-semibold mb-1 !text-gray-900 dark:!text-white">{user.full_name || 'Аноним'}</h2>
-            <p className="!text-gray-500 dark:!text-gray-400 text-sm mb-3">{user.email}</p>
+            
+            <h2 className="text-xl font-semibold mb-1 text-[color:var(--text)]">{user.full_name || 'Аноним'}</h2>
+            <p className="text-[color:var(--text-soft)] text-sm mb-3">{user.email}</p>
             {getRoleBadge()}
             
-            <button className="mt-6 text-sm !text-blue-600 dark:!text-blue-400 hover:underline">
+            <button className="mt-6 text-sm text-sky-500 hover:text-sky-600 transition-colors">
               Изменить фото (в разработке)
             </button>
           </Card>
@@ -96,11 +97,13 @@ const Profile = () => {
 
         {/* Правая колонка */}
         <div className="md:col-span-2">
-          <Card className="p-6 !bg-white dark:!bg-gray-800 border dark:border-gray-700 shadow-sm">
-            <h3 className="text-lg font-semibold border-b dark:border-gray-700 pb-3 mb-4 !text-gray-900 dark:!text-white">Основные данные</h3>
-            <form onSubmit={handleSubmit} className="space-y-4">
+          <Card className="p-6 bg-[color:var(--surface-solid)] border border-[color:var(--border)] shadow-sm rounded-2xl">
+            <h3 className="text-lg font-semibold border-b border-[color:var(--border)] pb-3 mb-5 text-[color:var(--text)]">
+              Основные данные
+            </h3>
+            <form onSubmit={handleSubmit} className="space-y-5">
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                   <label className={labelClass}>ФИО</label>
                   <input 
@@ -117,7 +120,7 @@ const Profile = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                   <label className={labelClass}>Город</label>
                   <input 
@@ -143,7 +146,7 @@ const Profile = () => {
               </div>
 
               {message.text && (
-                <div className={`p-3 rounded text-sm ${message.type === 'success' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'}`}>
+                <div className={`p-4 rounded-xl text-sm border ${message.type === 'success' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400'}`}>
                   {message.text}
                 </div>
               )}
@@ -151,7 +154,7 @@ const Profile = () => {
               <div className="pt-4 flex justify-end">
                 <button 
                   type="submit" disabled={isSaving}
-                  className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                  className="bg-[color:var(--accent-strong)] text-white px-6 py-2.5 rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity font-medium shadow-sm"
                 >
                   {isSaving ? 'Сохранение...' : 'Сохранить изменения'}
                 </button>
@@ -163,6 +166,5 @@ const Profile = () => {
     </div>
   );
 };
-
 
 export default Profile;
