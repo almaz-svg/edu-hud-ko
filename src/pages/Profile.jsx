@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { authAPI } from '../api/axios';
-import Card from '../components/ui/Card';
+import { Card } from '../components/ui/Card';
 
 const Profile = () => {
   const { user, refreshUser, isAdmin, isSuperAdmin } = useAuth();
