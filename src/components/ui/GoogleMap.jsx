@@ -587,14 +587,14 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Үстіңгі панель */}
-        <div className="absolute top-0 left-0 right-0 z-30 p-6 bg-gradient-to-r from-white to-white/95 backdrop-blur-lg border-b border-slate-200">
+        <div className="absolute top-0 left-0 right-0 z-30 p-6 bg-linear-to-r from-white to-white/95 backdrop-blur-lg border-b border-slate-200">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="p-3 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-xl">
+              <div className="p-3 rounded-2xl bg-linear-to-br from-blue-600 to-indigo-700 text-white shadow-xl">
                 <Globe className="h-6 w-6" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                <h2 className="text-2xl font-bold bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
                   Қазақстан ВУЗ картасы
                 </h2>
                 <p className="text-slate-600 text-sm">Google Maps API</p>
@@ -618,7 +618,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
                 onClick={() => setShowFilters(!showFilters)}
                 className={`p-3 rounded-xl transition-all ${
                   showFilters 
-                    ? 'bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-lg' 
+                    ? 'bg-linear-to-br from-blue-500 to-blue-600 text-white shadow-lg' 
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                 }`}
               >
@@ -634,7 +634,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
               
               <button
                 onClick={onClose}
-                className="p-3 rounded-xl bg-gradient-to-br from-red-500 to-pink-600 text-white hover:from-red-600 hover:to-pink-700 transition-all shadow-lg"
+                className="p-3 rounded-xl bg-linear-to-br from-red-500 to-pink-600 text-white hover:from-red-600 hover:to-pink-700 transition-all shadow-lg"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -750,7 +750,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
                         initMap();
                       });
                     }}
-                    className="px-6 py-2 bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-xl hover:from-blue-700 hover:to-indigo-800 transition-all font-medium"
+                    className="px-6 py-2 bg-linear-to-r from-blue-600 to-indigo-700 text-white rounded-xl hover:from-blue-700 hover:to-indigo-800 transition-all font-medium"
                   >
                     Қайта жүктеу
                   </button>
@@ -904,7 +904,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
                         href={selectedUniversity.website}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all font-medium text-center flex items-center justify-center gap-2"
+                        className="flex-1 px-4 py-2 bg-linear-to-r from-blue-500 to-blue-600 text-white rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all font-medium text-center flex items-center justify-center gap-2"
                       >
                         <ExternalLink className="h-4 w-4" />
                         Сайтқа өту
@@ -932,10 +932,10 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
                 
                 <div className="space-y-4">
                   {[
-                    { label: 'Барлық ВУЗ', value: '127', change: '+2', color: 'bg-gradient-to-r from-blue-500 to-blue-600', icon: <GraduationCap className="h-4 w-4" /> },
-                    { label: 'Барлық студент', value: '550K+', change: '+5.3%', color: 'bg-gradient-to-r from-emerald-500 to-emerald-600', icon: <Users className="h-4 w-4" /> },
-                    { label: 'Халықаралық ВУЗ', value: '15', change: '+3', color: 'bg-gradient-to-r from-amber-500 to-amber-600', icon: <GlobeIcon className="h-4 w-4" /> },
-                    { label: 'Орташа рейтинг', value: formatRating(4.1), change: '+0.1', color: 'bg-gradient-to-r from-purple-500 to-purple-600', icon: <BarChart2 className="h-4 w-4" /> },
+                    { label: 'Барлық ВУЗ', value: '127', change: '+2', color: 'bg-linear-to-r from-blue-500 to-blue-600', icon: <GraduationCap className="h-4 w-4" /> },
+                    { label: 'Барлық студент', value: '550K+', change: '+5.3%', color: 'bg-linear-to-r from-emerald-500 to-emerald-600', icon: <Users className="h-4 w-4" /> },
+                    { label: 'Халықаралық ВУЗ', value: '15', change: '+3', color: 'bg-linear-to-r from-amber-500 to-amber-600', icon: <GlobeIcon className="h-4 w-4" /> },
+                    { label: 'Орташа рейтинг', value: formatRating(4.1), change: '+0.1', color: 'bg-linear-to-r from-purple-500 to-purple-600', icon: <BarChart2 className="h-4 w-4" /> },
                   ].map((stat) => (
                     <div key={stat.label} className="flex items-center justify-between p-4 rounded-xl bg-slate-50 hover:bg-slate-100 cursor-pointer transition-all group">
                       <div className="flex items-center gap-3">
@@ -974,9 +974,9 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
                       >
                         <div className="flex items-center gap-3">
                           <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-white ${
-                            index === 0 ? 'bg-gradient-to-br from-amber-500 to-orange-500' :
-                            index === 1 ? 'bg-gradient-to-br from-slate-500 to-slate-600' :
-                            'bg-gradient-to-br from-slate-400 to-slate-500'
+                            index === 0 ? 'bg-linear-to-br from-amber-500 to-orange-500' :
+                            index === 1 ? 'bg-linear-to-br from-slate-500 to-slate-600' :
+                            'bg-linear-to-br from-slate-400 to-slate-500'
                           }`}>
                             {index + 1}
                           </div>
@@ -1008,7 +1008,7 @@ const GoogleMap = ({ onRegionSelect, isOpen = true, onClose }) => {
                 <Download className="h-4 w-4" />
                 Экспорт
               </button>
-              <button className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-xl hover:from-blue-700 hover:to-indigo-800 text-sm font-medium transition-all shadow-lg">
+              <button className="px-4 py-2 bg-linear-to-r from-blue-600 to-indigo-700 text-white rounded-xl hover:from-blue-700 hover:to-indigo-800 text-sm font-medium transition-all shadow-lg">
                 Толық статистика
               </button>
             </div>
