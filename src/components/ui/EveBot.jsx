@@ -128,7 +128,7 @@ const EveBot = ({ state = 'idle' }) => {
           <div className="w-36 h-24 bg-slate-900 rounded-[45px] flex items-center justify-center gap-6 relative shadow-[inset_0_0_20px_rgba(0,0,0,0.8)] overflow-hidden">
 
             {/* Текстура экрана */}
-            <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-gray-700 to-black"></div>
+            <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_center,var(--tw-gradient-stops))] from-gray-700 to-black"></div>
 
             {/* Левый глаз */}
             <Motion.div
