@@ -154,8 +154,8 @@ const Layout = () => {
     const baseClass = cn(
       'group flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium transition',
       isActive
-        ? 'bg-[color:var(--accent-strong)] text-white shadow-lg shadow-sky-500/15'
-        : 'app-text-muted hover:bg-[color:var(--surface-muted)] hover:text-[color:var(--text)]'
+        ? 'bg-(--accent-strong) text-white shadow-lg shadow-sky-500/15'
+        : 'app-text-muted hover:bg-(--surface-muted) hover:text-(--text)'
     );
 
     const content = (
@@ -166,7 +166,7 @@ const Layout = () => {
               'rounded-xl p-2 transition',
               isActive
                 ? 'bg-white/15 text-white'
-                : 'bg-[color:var(--surface-muted)] text-[color:var(--muted)] group-hover:bg-[color:var(--surface-strong)] group-hover:text-[color:var(--text)]'
+                : 'bg-(--surface-muted) text-(--muted) group-hover:bg-(--surface-strong) group-hover:text-(--text)'
             )}
           >
             <item.icon className="h-4 w-4" />
@@ -216,7 +216,7 @@ const Layout = () => {
             <button
               type="button"
               onClick={() => setIsSidebarOpen(false)}
-              className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface-solid)] p-2 text-[color:var(--text-soft)] transition hover:bg-[color:var(--surface-muted)] hover:text-[color:var(--text)]"
+              className="rounded-xl border border-(--border) bg-(--surface-solid) p-2 text-(--text-soft) transition hover:bg-(--surface-muted) hover:text-(--text)"
               aria-label={t('closeMenu')}
             >
               <X className="h-4 w-4" />
@@ -225,11 +225,11 @@ const Layout = () => {
 
           <div className="flex items-start justify-between gap-3">
             <Link to="/home" className="flex items-center gap-3" onClick={() => setIsSidebarOpen(false)}>
-              <div className="rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-500 p-3 text-white shadow-lg shadow-sky-500/25">
+              <div className="rounded-2xl bg-linear-to-br from-sky-500 to-cyan-500 p-3 text-white shadow-lg shadow-sky-500/25">
                 <GraduationCap className="h-6 w-6" />
               </div>
               <div>
-                <div className="text-xl font-bold text-[color:var(--text)]">EduHub</div>
+                <div className="text-xl font-bold text-(--text)">EduHub</div>
                 <div className="text-xs font-medium app-text-muted">{t('analytics')}</div>
               </div>
             </Link>
@@ -264,10 +264,10 @@ const Layout = () => {
                 // Используем !text-... чтобы цвет текста не менялся глобальными стилями в темной теме
                 const accentClass = item.accent === 'cyan'
                   ? active
-                    ? 'from-cyan-600 to-blue-600 !text-white'
+                    ? 'from-cyan-600 to-blue-600 text-white!'
                     : 'from-cyan-50 to-blue-50 !text-cyan-700 hover:from-cyan-100 hover:to-blue-100'
                   : active
-                    ? 'from-violet-600 to-fuchsia-600 !text-white'
+                    ? 'from-violet-600 to-fuchsia-600 text-white!'
                     : 'from-violet-50 to-fuchsia-50 !text-violet-700 hover:from-violet-100 hover:to-fuchsia-100';
 
                 return (
@@ -275,10 +275,10 @@ const Layout = () => {
                     key={item.path}
                     to={item.path}
                     onClick={() => setIsSidebarOpen(false)}
-                    className={cn('flex items-center gap-3 rounded-2xl bg-gradient-to-r px-4 py-3 text-sm font-semibold transition', accentClass)}
+                    className={cn('flex items-center gap-3 rounded-2xl bg-linear-to-r px-4 py-3 text-sm font-semibold transition', accentClass)}
                   >
                     {/* Фон иконки также жестко фиксируем белым */}
-                    <div className={cn('rounded-xl p-2', active ? 'bg-white/15' : '!bg-white')}>
+                    <div className={cn('rounded-xl p-2', active ? 'bg-white/15' : 'bg-white!')}>
                       <item.icon className="h-4 w-4" />
                     </div>
                     <span>{item.label}</span>
@@ -293,7 +293,7 @@ const Layout = () => {
                   setShow3DTour(true);
                 }}
                 // Жестко фиксируем !text-white для 3D тура
-                className="flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-3 text-sm font-semibold !text-white transition hover:from-emerald-600 hover:to-teal-600"
+                className="flex w-full items-center gap-3 rounded-2xl bg-linear-to-r from-emerald-500 to-teal-500 px-4 py-3 text-sm font-semibold text-white! transition hover:from-emerald-600 hover:to-teal-600"
               >
                 <div className="rounded-xl bg-white/15 p-2">
                   <Globe className="h-4 w-4" />
@@ -329,7 +329,7 @@ const Layout = () => {
                   className="flex flex-1 min-w-0 items-center gap-3 hover:opacity-75 transition-opacity cursor-pointer"
                   title="Мой профиль"
                 >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[color:var(--accent-strong)] text-sm font-bold text-white shadow-sm">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-(--accent-strong) text-sm font-bold text-white shadow-sm">
                     {user.avatar_url ? (
                       <img src={user.avatar_url} alt="Avatar" className="h-full w-full object-cover" />
                     ) : (
@@ -337,7 +337,7 @@ const Layout = () => {
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold text-[color:var(--text)]">
+                    <div className="truncate text-sm font-semibold text-(--text)">
                       {user.full_name || 'Без имени'}
                     </div>
                     <div className="truncate text-xs app-text-muted">{user.email}</div>
@@ -347,7 +347,7 @@ const Layout = () => {
                 <button
                   type="button"
                   onClick={logout}
-                  className="shrink-0 rounded-xl p-2 app-text-muted transition hover:bg-[color:var(--surface-solid)] hover:text-rose-500"
+                  className="shrink-0 rounded-xl p-2 app-text-muted transition hover:bg-(--surface-solid) hover:text-rose-500"
                   title={t('logout')}
                 >
                   <LogOut className="h-4 w-4" />
@@ -359,7 +359,7 @@ const Layout = () => {
             <Link
               to="/login"
               onClick={() => setIsSidebarOpen(false)}
-              className="flex items-center justify-center gap-2 rounded-2xl bg-[color:var(--accent-strong)] px-4 py-3 text-sm font-semibold text-white transition hover:opacity-95"
+              className="flex items-center justify-center gap-2 rounded-2xl bg-(--accent-strong) px-4 py-3 text-sm font-semibold text-white transition hover:opacity-95"
             >
               <GraduationCap className="h-4 w-4" />
               {t('login')}
@@ -377,18 +377,18 @@ const Layout = () => {
               <button
                 type="button"
                 onClick={() => setIsSidebarOpen(true)}
-                className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-solid)] p-3 text-[color:var(--text-soft)] transition hover:bg-[color:var(--surface-muted)] hover:text-[color:var(--text)]"
+                className="rounded-2xl border border-(--border) bg-(--surface-solid) p-3 text-(--text-soft) transition hover:bg-(--surface-muted) hover:text-(--text)"
                 aria-label={t('openMenu')}
               >
                 <Menu className="h-5 w-5" />
               </button>
 
               <Link to="/home" className="flex min-w-0 items-center gap-3">
-                <div className="rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-500 p-2.5 text-white shadow-lg shadow-sky-500/20">
+                <div className="rounded-2xl bg-linear-to-br from-sky-500 to-cyan-500 p-2.5 text-white shadow-lg shadow-sky-500/20">
                   <GraduationCap className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate text-base font-bold text-[color:var(--text)]">EduHub</div>
+                  <div className="truncate text-base font-bold text-(--text)">EduHub</div>
                   <div className="truncate text-xs app-text-muted">{t('analytics')}</div>
                 </div>
               </Link>
