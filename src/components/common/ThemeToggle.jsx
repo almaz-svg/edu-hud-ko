@@ -38,7 +38,7 @@ const ThemeToggle = ({ compact = false }) => {
       type="button"
       onClick={toggleTheme}
       className={cn(
-        'inline-flex items-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-solid)] px-3 py-2 text-sm font-semibold text-[color:var(--text-soft)] shadow-sm transition hover:bg-[color:var(--surface-muted)] hover:text-[color:var(--text)]',
+        'inline-flex items-center gap-2 rounded-2xl border border-(--border) bg-(--surface-solid) px-3 py-2 text-sm font-semibold text-(--text-soft) shadow-sm transition hover:bg-(--surface-muted) hover:text-(--text)',
         compact && 'h-10 w-10 justify-center rounded-xl px-0 py-0'
       )}
       title={title}
