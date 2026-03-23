@@ -7,7 +7,7 @@ const LanguageSwitcher = ({ compact = false }) => {
 
   return (
     <div className={cn(
-      'inline-flex items-center gap-1 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-solid)] p-1 shadow-sm',
+      'inline-flex items-center gap-1 rounded-2xl border border-(--border) bg-(--surface-solid) p-1 shadow-sm',
       compact && 'rounded-xl'
     )}>
       {languageOptions.map((option) => {
@@ -20,8 +20,8 @@ const LanguageSwitcher = ({ compact = false }) => {
             className={cn(
               'inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold transition',
               active
-                ? 'bg-[color:var(--accent-strong)] text-white shadow-sm'
-                : 'text-[color:var(--muted)] hover:bg-[color:var(--surface-muted)] hover:text-[color:var(--text)]'
+                ? 'bg-(--accent-strong) text-white shadow-sm'
+                : 'text-(--muted) hover:bg-(--surface-muted) hover:text-(--text)'
             )}
             title={option.label}
             aria-label={option.label}
@@ -36,4 +36,3 @@ const LanguageSwitcher = ({ compact = false }) => {
 };
 
 export default LanguageSwitcher;
-
