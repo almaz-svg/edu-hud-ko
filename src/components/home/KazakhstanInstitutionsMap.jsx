@@ -239,7 +239,7 @@ const KazakhstanInstitutionsMap = ({ mapData }) => {
     <section className="flex flex-col gap-6">
       
       {/* 1. КАРТА БЛОГЫ (Енді ол 100% енді алады) */}
-      <div className="w-full overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
+      <div className="w-full overflow-hidden rounded-4xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-6 py-5">
           <div className="inline-flex items-center gap-2 rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-cyan-800">
             <Sparkles className="h-3.5 w-3.5" />
@@ -367,7 +367,7 @@ const KazakhstanInstitutionsMap = ({ mapData }) => {
       <div className="grid gap-6 lg:grid-cols-2 items-start">
         
         {/* Сол жақ блок: Таңдалған қала ақпараты */}
-        <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="rounded-4xl border border-slate-200 bg-white p-6 shadow-sm">
           {activeCity ? (
             <>
               <div className="flex items-start justify-between gap-4">
@@ -386,7 +386,7 @@ const KazakhstanInstitutionsMap = ({ mapData }) => {
 
               <div className="mt-5 space-y-3">
                 <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">{copy.list}</div>
-                <div className="max-h-[26rem] space-y-3 overflow-y-auto pr-1">
+                <div className="max-h-104 space-y-3 overflow-y-auto pr-1">
                   {activeCity.institutions.map((institution) => (
                     <div key={institution.id} className="rounded-3xl border border-slate-200 p-4 transition hover:border-cyan-200 hover:bg-slate-50/80">
                       <div className="flex items-start justify-between gap-4">
@@ -416,7 +416,7 @@ const KazakhstanInstitutionsMap = ({ mapData }) => {
         </div>
 
         {/* Оң жақ блок: Көшбасшы қалалар */}
-        <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="rounded-4xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">{copy.topCities}</div>
           <div className="mt-4 space-y-3">
             {cities.slice(0, 6).map((city, index) => (
