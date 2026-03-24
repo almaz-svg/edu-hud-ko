@@ -206,7 +206,7 @@ const splitTags = (value) => value.split(/[,;\n]/).map((item) => item.trim()).fi
 
 const ProfileField = ({ label, value, onChange, placeholder, multiline = false }) => (
   <div className="space-y-2">
-    <label className="text-sm font-semibold text-[color:var(--text)]">{label}</label>
+    <label className="text-sm font-semibold text-(--text)">{label}</label>
     {multiline ? (
       <textarea
         value={value}
@@ -229,7 +229,7 @@ const ProfileField = ({ label, value, onChange, placeholder, multiline = false }
 
 const SummaryCard = ({ title, items, empty }) => (
   <Card className="student-cta-card p-5">
-    <h3 className="text-base font-semibold text-[color:var(--text)]">{title}</h3>
+    <h3 className="text-base font-semibold text-(--text)">{title}</h3>
     <div className="mt-4 flex flex-wrap gap-2">
       {items?.length ? (
         items.map((item) => (
@@ -249,7 +249,7 @@ const FeatureCard = ({ title, text }) => (
     <div className="student-icon-badge inline-flex rounded-2xl p-3">
       <Brain className="h-5 w-5" />
     </div>
-    <h3 className="mt-4 font-semibold text-[color:var(--text)]">{title}</h3>
+    <h3 className="mt-4 font-semibold text-(--text)">{title}</h3>
     <p className="mt-2 text-sm leading-6 app-text-muted">{text}</p>
   </Card>
 );
@@ -328,14 +328,14 @@ const CareerGuide = () => {
   if (screen === 'intro') {
     return (
       <div className="space-y-8 pb-8">
-        <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8 lg:px-10">
+        <section className="student-hero rounded-4xl px-6 py-8 sm:px-8 lg:px-10">
           <div className="student-soft-grid absolute inset-0 opacity-60" />
           <div className="relative z-10 max-w-3xl">
             <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
               <Compass className="h-4 w-4 text-sky-600" />
               {copy.badge}
             </div>
-            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[color:var(--text)] sm:text-5xl">{copy.title}</h1>
+            <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{copy.title}</h1>
             <p className="mt-4 text-sm leading-7 app-text-muted sm:text-base">{copy.subtitle}</p>
           </div>
         </section>
@@ -343,7 +343,7 @@ const CareerGuide = () => {
         <div className="grid gap-6 xl:grid-cols-[1.18fr_0.82fr]">
           <Card className="student-cta-card space-y-5 p-6">
             <div>
-              <h2 className="text-2xl font-semibold text-[color:var(--text)]">{copy.build}</h2>
+              <h2 className="text-2xl font-semibold text-(--text)">{copy.build}</h2>
               <p className="mt-2 text-sm app-text-muted">{copy.buildText}</p>
             </div>
 
@@ -368,7 +368,7 @@ const CareerGuide = () => {
 
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-[color:var(--text)]">{copy.env}</label>
+                <label className="text-sm font-semibold text-(--text)">{copy.env}</label>
                 <select
                   value={profile.preferred_environment}
                   onChange={(event) => setProfile((prev) => ({ ...prev, preferred_environment: event.target.value }))}
@@ -384,7 +384,7 @@ const CareerGuide = () => {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-[color:var(--text)]">{copy.depth}</label>
+                <label className="text-sm font-semibold text-(--text)">{copy.depth}</label>
                 <div className="grid grid-cols-3 gap-2">
                   {['easy', 'medium', 'hard'].map((level) => (
                     <button
@@ -394,7 +394,7 @@ const CareerGuide = () => {
                       className={cn(
                         'rounded-2xl px-3 py-3 text-sm font-semibold transition',
                         difficulty === level
-                          ? 'bg-[color:var(--accent-strong)] text-white'
+                          ? 'bg-(--accent-strong) text-white'
                           : 'student-button-muted'
                       )}
                     >
@@ -421,7 +421,7 @@ const CareerGuide = () => {
             />
 
             <div className="rounded-[1.6rem] student-subtle-panel px-4 py-4">
-              <div className="text-sm font-semibold text-[color:var(--text)]">{copy.questionCount}</div>
+              <div className="text-sm font-semibold text-(--text)">{copy.questionCount}</div>
               <select
                 value={questionCount}
                 onChange={(event) => setQuestionCount(Number(event.target.value))}
@@ -435,7 +435,7 @@ const CareerGuide = () => {
             </div>
 
             {(startMutation.error || answerMutation.error) && (
-              <div className="rounded-[1.5rem] border border-rose-200 bg-rose-50/80 px-4 py-4 text-sm text-rose-700">
+              <div className="rounded-3xl border border-rose-200 bg-rose-50/80 px-4 py-4 text-sm text-rose-700">
                 {copy.startError}
               </div>
             )}
@@ -444,7 +444,7 @@ const CareerGuide = () => {
               type="button"
               onClick={startGuide}
               disabled={startMutation.isPending}
-              className="inline-flex items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-4 text-base font-semibold text-white transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-70"
+              className="inline-flex items-center justify-center gap-3 rounded-2xl bg-linear-to-r from-violet-600 to-fuchsia-600 px-6 py-4 text-base font-semibold text-white transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-70"
             >
               {startMutation.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowRight className="h-5 w-5" />}
               {copy.start}
@@ -468,17 +468,17 @@ const CareerGuide = () => {
 
     return (
       <div className="space-y-6 pb-8">
-        <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8">
+        <section className="student-hero rounded-4xl px-6 py-8 sm:px-8">
           <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
                 <Sparkles className="h-4 w-4 text-sky-600" />
                 {copy.current}
               </div>
-              <h1 className="mt-4 text-3xl font-bold text-[color:var(--text)] sm:text-4xl">{question}</h1>
+              <h1 className="mt-4 text-3xl font-bold text-(--text) sm:text-4xl">{question}</h1>
             </div>
             <div className="student-hero-panel rounded-[1.6rem] px-5 py-4">
-              <div className="text-sm font-semibold text-[color:var(--text)]">
+              <div className="text-sm font-semibold text-(--text)">
                 {copy.question} {currentStep} / {totalSteps}
               </div>
               <div className="mt-2 text-sm app-text-muted">{progress}%</div>
@@ -486,8 +486,8 @@ const CareerGuide = () => {
           </div>
         </section>
 
-        <div className="h-2 overflow-hidden rounded-full bg-[color:var(--surface-muted)]">
-          <div className="h-full bg-gradient-to-r from-violet-500 to-fuchsia-500 transition-all duration-500" style={{ width: `${progress}%` }} />
+        <div className="h-2 overflow-hidden rounded-full bg-(--surface-muted)">
+          <div className="h-full bg-linear-to-r from-violet-500 to-fuchsia-500 transition-all duration-500" style={{ width: `${progress}%` }} />
         </div>
 
         <div className="grid gap-6 xl:grid-cols-[1fr_0.78fr]">
@@ -501,7 +501,7 @@ const CareerGuide = () => {
             />
 
             {answerMutation.error && (
-              <div className="mt-4 rounded-[1.5rem] border border-rose-200 bg-rose-50/80 px-4 py-4 text-sm text-rose-700">
+              <div className="mt-4 rounded-3xl border border-rose-200 bg-rose-50/80 px-4 py-4 text-sm text-rose-700">
                 {copy.answerError}
               </div>
             )}
@@ -524,17 +524,17 @@ const CareerGuide = () => {
               <div className="student-icon-badge inline-flex rounded-2xl p-3">
                 <Brain className="h-5 w-5" />
               </div>
-              <div className="mt-4 text-lg font-semibold text-[color:var(--text)]">{copy.previous}</div>
+              <div className="mt-4 text-lg font-semibold text-(--text)">{copy.previous}</div>
               <div className="mt-4 space-y-3">
                 {history.length > 0 ? (
                   history.slice(-3).reverse().map((item, index) => (
-                    <div key={`${item.question}-${index}`} className="rounded-[1.5rem] student-subtle-panel px-4 py-4">
-                      <div className="text-sm font-semibold text-[color:var(--text)]">{item.question}</div>
+                    <div key={`${item.question}-${index}`} className="rounded-3xl student-subtle-panel px-4 py-4">
+                      <div className="text-sm font-semibold text-(--text)">{item.question}</div>
                       <div className="mt-2 text-sm leading-6 app-text-muted">{item.answer}</div>
                     </div>
                   ))
                 ) : (
-                  <div className="rounded-[1.5rem] student-subtle-panel px-4 py-4 text-sm app-text-muted">
+                  <div className="rounded-3xl student-subtle-panel px-4 py-4 text-sm app-text-muted">
                     {copy.buildText}
                   </div>
                 )}
@@ -549,16 +549,16 @@ const CareerGuide = () => {
   if (screen === 'results' && results) {
     return (
       <div className="space-y-8 pb-8">
-        <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8 lg:px-10">
+        <section className="student-hero rounded-4xl px-6 py-8 sm:px-8 lg:px-10">
           <div className="student-soft-grid absolute inset-0 opacity-60" />
           <div className="relative z-10 max-w-4xl">
             <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
               <Star className="h-4 w-4 text-amber-500" />
               {copy.resultBadge}
             </div>
-            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[color:var(--text)] sm:text-5xl">{copy.map}</h1>
+            <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{copy.map}</h1>
             <p className="mt-4 text-sm leading-7 app-text-muted sm:text-base">{copy.resultLead}</p>
-            <p className="mt-5 max-w-3xl whitespace-pre-wrap text-sm leading-7 text-[color:var(--text-soft)]">{results.analysis}</p>
+            <p className="mt-5 max-w-3xl whitespace-pre-wrap text-sm leading-7 text-(--text-soft)">{results.analysis}</p>
           </div>
         </section>
 
@@ -572,17 +572,17 @@ const CareerGuide = () => {
 
         <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
           <Card className="student-cta-card p-6">
-            <div className="flex items-center gap-2 text-[color:var(--text)]">
+            <div className="flex items-center gap-2 text-(--text)">
               <Briefcase className="h-5 w-5 text-violet-600" />
               <h2 className="text-xl font-semibold">{copy.professions}</h2>
             </div>
 
             <div className="mt-5 space-y-4">
               {results.suggested_professions?.map((profession) => (
-                <div key={profession.name} className="rounded-[1.8rem] border app-border bg-[color:var(--surface-solid)] px-5 py-5">
+                <div key={profession.name} className="rounded-[1.8rem] border app-border bg-(--surface-solid) px-5 py-5">
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <h3 className="text-lg font-semibold text-[color:var(--text)]">{profession.name}</h3>
+                      <h3 className="text-lg font-semibold text-(--text)">{profession.name}</h3>
                       <p className="mt-2 text-sm leading-6 app-text-muted">{profession.reason}</p>
                     </div>
                     {profession.fit_score != null && (
@@ -607,7 +607,7 @@ const CareerGuide = () => {
           </Card>
 
           <Card className="student-cta-card p-6">
-            <div className="flex items-center gap-2 text-[color:var(--text)]">
+            <div className="flex items-center gap-2 text-(--text)">
               <GraduationCap className="h-5 w-5 text-emerald-600" />
               <h2 className="text-xl font-semibold">{copy.universities}</h2>
             </div>
@@ -618,11 +618,11 @@ const CareerGuide = () => {
                   key={uni.id}
                   type="button"
                   onClick={() => navigate(`/university/${uni.id}`)}
-                  className="w-full rounded-[1.8rem] border app-border bg-[color:var(--surface-solid)] px-5 py-5 text-left transition hover:-translate-y-0.5 hover:shadow-hover"
+                  className="w-full rounded-[1.8rem] border app-border bg-(--surface-solid) px-5 py-5 text-left transition hover:-translate-y-0.5 hover:shadow-hover"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <h3 className="text-lg font-semibold text-[color:var(--text)]">{localizeEntityField(uni)}</h3>
+                      <h3 className="text-lg font-semibold text-(--text)">{localizeEntityField(uni)}</h3>
                       <div className="mt-3 flex flex-wrap items-center gap-3 text-sm app-text-muted">
                         <span className="inline-flex items-center gap-1">
                           <MapPin className="h-4 w-4" />
