@@ -149,7 +149,7 @@ const ThreeDTourWidget = ({ isOpen, onClose }) => {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-slate-950/75 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-2xl">
+      <div className="relative flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-4xl border border-slate-200 bg-white shadow-2xl">
         <div className="flex items-start justify-between gap-4 bg-linear-to-r from-sky-700 to-cyan-600 px-6 py-5 text-white">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em]">
@@ -232,7 +232,7 @@ const ThreeDTourWidget = ({ isOpen, onClose }) => {
               </button>
 
               <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-                <div className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
+                <div className="overflow-hidden rounded-4xl border border-slate-200 bg-white shadow-sm">
                   <div className="h-64 overflow-hidden bg-slate-100">
                     <img src={selectedInstitution.image} alt={selectedInstitution.name} className="h-full w-full object-cover" />
                   </div>
@@ -255,7 +255,7 @@ const ThreeDTourWidget = ({ isOpen, onClose }) => {
                 </div>
 
                 <div className="space-y-6">
-                  <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
+                  <div className="rounded-4xl border border-slate-200 bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">{copy.tours}</div>
                     <div className="mt-4 space-y-3">
                       {selectedInstitution.tours.map((tour) => (
@@ -279,7 +279,7 @@ const ThreeDTourWidget = ({ isOpen, onClose }) => {
                     </div>
                   </div>
 
-                  <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
+                  <div className="rounded-4xl border border-slate-200 bg-white p-6 shadow-sm">
                     <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">{copy.video}</div>
                     <div className="mt-4 flex items-start justify-between gap-4 rounded-3xl border border-slate-200 p-4">
                       <div>
