@@ -185,8 +185,8 @@ const MetricCard = ({ icon, label, value }) => {
     <div className="student-hero-panel rounded-3xl p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">{label}</div>
-          <div className="mt-3 text-2xl font-bold text-[color:var(--text)] sm:text-3xl">{value}</div>
+          <div className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">{label}</div>
+          <div className="mt-3 text-2xl font-bold text-(--text) sm:text-3xl">{value}</div>
         </div>
         <div className="rounded-2xl bg-white/75 p-3 text-sky-700 shadow-sm">
           <Icon className="h-5 w-5" />
@@ -208,7 +208,7 @@ const QuickStartCard = ({ icon, title, description, onClick, tone }) => {
       <div className={cn('inline-flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-lg', tone)}>
         <Icon className="h-5 w-5" />
       </div>
-      <div className="mt-5 text-lg font-semibold text-[color:var(--text)]">{title}</div>
+      <div className="mt-5 text-lg font-semibold text-(--text)">{title}</div>
       <p className="mt-2 flex-1 text-sm leading-6 app-text-muted">{description}</p>
       <div className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-sky-700">
         <span>{title}</span>
@@ -234,7 +234,7 @@ const ToolCard = ({ icon, title, description, onClick, gradient }) => {
         <button
           type="button"
           onClick={onClick}
-          className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-[color:var(--accent-strong)] px-4 py-3 text-sm font-semibold text-white transition hover:opacity-95"
+          className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-(--accent-strong) px-4 py-3 text-sm font-semibold text-white transition hover:opacity-95"
         >
           <ArrowRight className="h-4 w-4" />
           {title}
@@ -271,28 +271,28 @@ const Home = () => {
       description: t('quickStart.catalogText'),
       icon: Search,
       action: () => navigate('/catalog'),
-      tone: 'bg-gradient-to-br from-sky-500 to-cyan-500',
+      tone: 'bg-linear-to-br from-sky-500 to-cyan-500',
     },
     {
       title: t('quickStart.favorites'),
       description: t('quickStart.favoritesText'),
       icon: Heart,
       action: () => navigate('/favorites'),
-      tone: 'bg-gradient-to-br from-rose-500 to-pink-500',
+      tone: 'bg-linear-to-br from-rose-500 to-pink-500',
     },
     {
       title: t('quickStart.compare'),
       description: t('quickStart.compareText'),
       icon: Star,
       action: () => navigate('/compare'),
-      tone: 'bg-gradient-to-br from-amber-500 to-orange-500',
+      tone: 'bg-linear-to-br from-amber-500 to-orange-500',
     },
     {
       title: t('quickStart.assistant'),
       description: t('quickStart.assistantText'),
       icon: Bot,
       action: () => navigate('/ai-chat'),
-      tone: 'bg-gradient-to-br from-violet-500 to-fuchsia-500',
+      tone: 'bg-linear-to-br from-violet-500 to-fuchsia-500',
     },
   ];
 
@@ -302,27 +302,27 @@ const Home = () => {
       title: t('tools.assistant.title'),
       description: t('tools.assistant.description'),
       path: '/ai-chat',
-      gradient: 'bg-gradient-to-br from-sky-500 via-cyan-500 to-teal-500',
+      gradient: 'bg-linear-to-br from-sky-500 via-cyan-500 to-teal-500',
     },
     {
       icon: Compass,
       title: t('tools.guide.title'),
       description: t('tools.guide.description'),
       path: '/career-guide',
-      gradient: 'bg-gradient-to-br from-violet-500 via-fuchsia-500 to-pink-500',
+      gradient: 'bg-linear-to-br from-violet-500 via-fuchsia-500 to-pink-500',
     },
     {
       icon: ClipboardCheck,
       title: t('tools.validator.title'),
       description: t('tools.validator.description'),
       path: '/career-validator',
-      gradient: 'bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-500',
+      gradient: 'bg-linear-to-br from-emerald-500 via-teal-500 to-cyan-500',
     },
   ];
 
   return (
     <div className="space-y-8">
-      <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8 sm:py-10 lg:px-10">
+      <section className="student-hero rounded-4xl px-6 py-8 sm:px-8 sm:py-10 lg:px-10">
         <div className="student-soft-grid absolute inset-0 opacity-70" />
         <div className="relative z-10 grid gap-8 lg:grid-cols-[1.2fr_0.9fr]">
           <div className="max-w-3xl">
@@ -330,13 +330,13 @@ const Home = () => {
               <Sparkles className="h-4 w-4 text-sky-500" />
               {t('heroBadge')}
             </div>
-            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[color:var(--text)] sm:text-5xl">{t('heading')}</h1>
+            <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{t('heading')}</h1>
             <p className="mt-4 max-w-2xl text-sm leading-7 app-text-muted sm:text-base">{t('subheading')}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={() => navigate('/catalog')}
-                className="inline-flex items-center gap-2 rounded-2xl bg-[color:var(--accent-strong)] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-95"
+                className="inline-flex items-center gap-2 rounded-2xl bg-(--accent-strong) px-5 py-3 text-sm font-semibold text-white transition hover:opacity-95"
               >
                 {t('openCatalog')}
                 <ArrowRight className="h-4 w-4" />
@@ -344,7 +344,7 @@ const Home = () => {
               <button
                 type="button"
                 onClick={() => navigate('/ai-chat')}
-                className="inline-flex items-center gap-2 rounded-2xl border border-[color:var(--border)] bg-white/70 px-5 py-3 text-sm font-semibold text-[color:var(--text-soft)] transition hover:bg-white"
+                className="inline-flex items-center gap-2 rounded-2xl border border-(--border) bg-white/70 px-5 py-3 text-sm font-semibold text-(--text-soft) transition hover:bg-white"
               >
                 {t('openAssistant')}
               </button>
@@ -361,7 +361,7 @@ const Home = () => {
 
       <section className="space-y-4">
         <div>
-          <h2 className="text-2xl font-bold text-[color:var(--text)]">{t('sections.quickStart')}</h2>
+          <h2 className="text-2xl font-bold text-(--text)">{t('sections.quickStart')}</h2>
           <p className="mt-2 text-sm app-text-muted">{t('quickStartLead')}</p>
         </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -385,7 +385,7 @@ const Home = () => {
               <MapPin className="h-4 w-4 text-sky-600" />
               {t('sections.map')}
             </div>
-            <h2 className="mt-4 text-3xl font-bold text-[color:var(--text)]">{t('mapTitle')}</h2>
+            <h2 className="mt-4 text-3xl font-bold text-(--text)">{t('mapTitle')}</h2>
             <p className="mt-3 text-sm leading-7 app-text-muted">{t('mapText')}</p>
             <p className="mt-3 text-sm leading-7 app-text-muted">{t('mapLead')}</p>
           </div>
@@ -417,7 +417,7 @@ const Home = () => {
 
       <section className="space-y-4">
         <div>
-          <h2 className="text-2xl font-bold text-[color:var(--text)]">{t('sections.featuredTools')}</h2>
+          <h2 className="text-2xl font-bold text-(--text)">{t('sections.featuredTools')}</h2>
           <p className="mt-2 text-sm app-text-muted">{t('toolsLead')}</p>
         </div>
         <div className="grid gap-6 lg:grid-cols-3">

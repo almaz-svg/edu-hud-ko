@@ -69,18 +69,18 @@ const Favorites = () => {
   if (!isAuthenticated) {
     return (
       <div className="space-y-6">
-        <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8">
+        <section className="student-hero rounded-4xl px-6 py-8 sm:px-8">
           <div className="relative z-10 max-w-2xl">
             <div className="student-hero-chip inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium">
               <Heart className="h-4 w-4 text-rose-500" />
               {t('title')}
             </div>
-            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[color:var(--text)]">{t('loginTitle')}</h1>
+            <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text)">{t('loginTitle')}</h1>
             <p className="mt-3 text-sm leading-7 app-text-muted sm:text-base">{t('loginText')}</p>
             <button
               type="button"
               onClick={() => navigate('/login')}
-              className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-[color:var(--accent-strong)] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-95"
+              className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-(--accent-strong) px-5 py-3 text-sm font-semibold text-white transition hover:opacity-95"
             >
               {t('loginButton')}
               <ArrowRight className="h-4 w-4" />
@@ -103,19 +103,19 @@ const Favorites = () => {
 
   return (
     <div className="space-y-6">
-      <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8">
+      <section className="student-hero rounded-4xl px-6 py-8 sm:px-8">
         <div className="relative z-10 grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
           <div className="max-w-3xl">
             <div className="student-hero-chip inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium">
               <Sparkles className="h-4 w-4 text-rose-500" />
               {t('title')}
             </div>
-            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[color:var(--text)]">{t('title')}</h1>
+            <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text)">{t('title')}</h1>
             <p className="mt-3 text-sm leading-7 app-text-muted sm:text-base">{t('subtitle')}</p>
           </div>
           <div className="student-hero-panel rounded-[1.75rem] p-5">
             <div className="text-xs font-semibold uppercase tracking-[0.2em] app-text-muted">{t('count')}</div>
-            <div className="mt-3 text-4xl font-bold text-[color:var(--text)]">{items.length}</div>
+            <div className="mt-3 text-4xl font-bold text-(--text)">{items.length}</div>
             <p className="mt-3 text-sm leading-6 app-text-muted">{t('lead')}</p>
           </div>
         </div>
@@ -126,12 +126,12 @@ const Favorites = () => {
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-50 text-rose-500">
             <Heart className="h-7 w-7" />
           </div>
-          <h2 className="text-2xl font-bold text-[color:var(--text)]">{t('emptyTitle')}</h2>
+          <h2 className="text-2xl font-bold text-(--text)">{t('emptyTitle')}</h2>
           <p className="mx-auto mt-3 max-w-md text-sm leading-7 app-text-muted">{t('empty')}</p>
           <button
             type="button"
             onClick={() => navigate('/catalog')}
-            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-[color:var(--accent-strong)] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-95"
+            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-(--accent-strong) px-5 py-3 text-sm font-semibold text-white transition hover:opacity-95"
           >
             {t('openCatalog')}
             <ArrowRight className="h-4 w-4" />
@@ -147,8 +147,8 @@ const Favorites = () => {
               onClick={() => navigate(`/university/${uni.id}`)}
               className="group flex h-full cursor-pointer flex-col overflow-hidden"
             >
-              <div className="relative h-40 overflow-hidden bg-gradient-to-br from-sky-100 via-white to-cyan-100">
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/30 to-transparent" />
+              <div className="relative h-40 overflow-hidden bg-linear-to-br from-sky-100 via-white to-cyan-100">
+                <div className="absolute inset-0 bg-linear-to-t from-slate-950/30 to-transparent" />
                 {uni.logo_url ? (
                   <img
                     src={uni.logo_url}
@@ -156,7 +156,7 @@ const Favorites = () => {
                     alt={localizeEntityField(uni)}
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center text-[color:var(--muted)]">
+                  <div className="flex h-full items-center justify-center text-(--muted)">
                     <Heart className="h-12 w-12" />
                   </div>
                 )}
@@ -171,7 +171,7 @@ const Favorites = () => {
                   <MapPin className="h-3.5 w-3.5" />
                   {uni.city}
                 </div>
-                <h3 className="mt-4 line-clamp-2 text-xl font-bold text-[color:var(--text)] transition group-hover:text-sky-600">
+                <h3 className="mt-4 line-clamp-2 text-xl font-bold text-(--text) transition group-hover:text-sky-600">
                   {localizeEntityField(uni)}
                 </h3>
                 <div className="mt-auto flex items-center justify-between border-t app-border pt-5">

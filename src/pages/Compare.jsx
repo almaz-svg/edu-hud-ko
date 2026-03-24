@@ -154,7 +154,7 @@ const ROWS = [
 const SummaryCard = ({ label, value, winner }) => (
   <Card className="student-cta-card p-5">
     <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{label}</div>
-    <div className="mt-3 text-2xl font-bold text-[color:var(--text)]">{value}</div>
+    <div className="mt-3 text-2xl font-bold text-(--text)">{value}</div>
     <div className="mt-2 text-sm app-text-muted">{winner}</div>
   </Card>
 );
@@ -245,13 +245,13 @@ const Compare = () => {
     return (
       <div className="space-y-6">
         <Card className="student-cta-card p-10 text-center">
-          <GitCompare className="mx-auto mb-4 h-10 w-10 text-[color:var(--muted)]" />
-          <h1 className="text-2xl font-bold text-[color:var(--text)]">{copy.emptyTitle}</h1>
+          <GitCompare className="mx-auto mb-4 h-10 w-10 text-(--muted)" />
+          <h1 className="text-2xl font-bold text-(--text)">{copy.emptyTitle}</h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-7 app-text-muted">{copy.emptyText}</p>
           <button
             type="button"
             onClick={() => navigate('/catalog')}
-            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-[color:var(--accent-strong)] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-95"
+            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-(--accent-strong) px-5 py-3 text-sm font-semibold text-white transition hover:opacity-95"
           >
             {copy.openCatalog}
             <ArrowRight className="h-4 w-4" />
@@ -263,14 +263,14 @@ const Compare = () => {
 
   return (
     <div className="space-y-6">
-      <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8">
+      <section className="student-hero rounded-4xl px-6 py-8 sm:px-8">
         <div className="relative z-10 grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
           <div className="max-w-3xl">
             <div className="student-hero-chip inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium">
               <Sparkles className="h-4 w-4 text-amber-500" />
               {copy.title}
             </div>
-            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[color:var(--text)]">{copy.title}</h1>
+            <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text)">{copy.title}</h1>
             <p className="mt-3 text-sm leading-7 app-text-muted sm:text-base">{copy.subtitle}</p>
             <p className="mt-3 max-w-2xl text-sm leading-7 app-text-muted">{copy.heroNote}</p>
           </div>
@@ -278,11 +278,11 @@ const Compare = () => {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="student-hero-panel rounded-[1.75rem] p-5">
               <div className="text-xs font-semibold uppercase tracking-[0.2em] app-text-muted">{copy.selected}</div>
-              <div className="mt-3 text-4xl font-bold text-[color:var(--text)]">{compareIds.length}</div>
+              <div className="mt-3 text-4xl font-bold text-(--text)">{compareIds.length}</div>
             </div>
             <div className="student-hero-panel rounded-[1.75rem] p-5">
               <div className="text-xs font-semibold uppercase tracking-[0.2em] app-text-muted">{copy.summary}</div>
-              <div className="mt-3 text-sm leading-6 text-[color:var(--text-soft)]">{copy.tableHint}</div>
+              <div className="mt-3 text-sm leading-6 text-(--text-soft)">{copy.tableHint}</div>
             </div>
           </div>
         </div>
@@ -291,7 +291,7 @@ const Compare = () => {
           <button
             type="button"
             onClick={() => navigate('/catalog')}
-            className="inline-flex items-center gap-2 rounded-2xl bg-[color:var(--accent-strong)] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-95"
+            className="inline-flex items-center gap-2 rounded-2xl bg-(--accent-strong) px-5 py-3 text-sm font-semibold text-white transition hover:opacity-95"
           >
             {copy.addMore}
             <ArrowRight className="h-4 w-4" />
@@ -299,7 +299,7 @@ const Compare = () => {
           <button
             type="button"
             onClick={clearAll}
-            className="inline-flex items-center gap-2 rounded-2xl border border-[color:var(--border)] bg-white/70 px-5 py-3 text-sm font-semibold text-[color:var(--text-soft)] transition hover:bg-white"
+            className="inline-flex items-center gap-2 rounded-2xl border border-(--border) bg-white/70 px-5 py-3 text-sm font-semibold text-(--text-soft) transition hover:bg-white"
           >
             <Trash2 className="h-4 w-4" />
             {copy.clear}
@@ -317,7 +317,7 @@ const Compare = () => {
       ) : (
         <>
           <section className="space-y-4">
-            <h2 className="text-2xl font-bold text-[color:var(--text)]">{copy.summary}</h2>
+            <h2 className="text-2xl font-bold text-(--text)">{copy.summary}</h2>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
               {summaryCards.map((card) => (
                 <SummaryCard
@@ -333,7 +333,7 @@ const Compare = () => {
           <section className="space-y-4">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h2 className="text-2xl font-bold text-[color:var(--text)]">{copy.compareTable}</h2>
+                <h2 className="text-2xl font-bold text-(--text)">{copy.compareTable}</h2>
                 <p className="mt-1 text-sm app-text-muted">{copy.tableHint}</p>
               </div>
             </div>
@@ -348,7 +348,7 @@ const Compare = () => {
                         <th key={uni.id} className="border-l app-border p-4 text-left align-top">
                           <div className="flex items-start justify-between gap-3">
                             <div>
-                              <div className="text-base font-semibold text-[color:var(--text)]">{uni.name}</div>
+                              <div className="text-base font-semibold text-(--text)">{uni.name}</div>
                               <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
                                 <MapPin className="h-3.5 w-3.5" />
                                 {uni.city}

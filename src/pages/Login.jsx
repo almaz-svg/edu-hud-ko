@@ -141,7 +141,7 @@ const Login = () => {
       </div>
 
       <div className="mx-auto mt-6 grid max-w-6xl gap-6 lg:grid-cols-[0.95fr_1.05fr]">
-        <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8 lg:px-10">
+        <section className="student-hero rounded-4xl px-6 py-8 sm:px-8 lg:px-10">
           <div className="student-soft-grid absolute inset-0 opacity-60" />
           <div className="relative z-10 flex h-full flex-col justify-between gap-8">
             <div>
@@ -149,13 +149,13 @@ const Login = () => {
                 <Sparkles className="h-4 w-4 text-sky-600" />
                 {t('badge')}
               </div>
-              <h1 className="mt-5 text-4xl font-bold tracking-tight text-[color:var(--text)] sm:text-5xl">{t('heading')}</h1>
+              <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{t('heading')}</h1>
               <p className="mt-4 max-w-2xl text-sm leading-7 app-text-muted sm:text-base">{t('subheading')}</p>
             </div>
 
             <div className="grid gap-4">
               <div className="student-hero-panel rounded-[1.8rem] p-5">
-                <div className="text-lg font-semibold text-[color:var(--text)]">{t('panelTitle')}</div>
+                <div className="text-lg font-semibold text-(--text)">{t('panelTitle')}</div>
               </div>
 
               <div>
@@ -191,7 +191,7 @@ const Login = () => {
             </div>
 
             <div className="mb-8 text-center lg:text-left">
-              <h2 className="text-3xl font-bold text-[color:var(--text)]">{t('heading')}</h2>
+              <h2 className="text-3xl font-bold text-(--text)">{t('heading')}</h2>
               <p className="mt-2 text-sm leading-6 app-text-muted">{t('subheading')}</p>
             </div>
 
@@ -209,12 +209,12 @@ const Login = () => {
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="mb-2 block text-sm font-semibold text-[color:var(--text)]">{t('email')}</label>
+                <label className="mb-2 block text-sm font-semibold text-(--text)">{t('email')}</label>
                 <input
                   type="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  className="student-input rounded-[1.5rem] px-4 py-3.5 text-sm"
+                  className="student-input rounded-3xl px-4 py-3.5 text-sm"
                   placeholder={t('emailPlaceholder')}
                   required
                 />
@@ -222,7 +222,7 @@ const Login = () => {
 
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <label className="block text-sm font-semibold text-[color:var(--text)]">{t('password')}</label>
+                  <label className="block text-sm font-semibold text-(--text)">{t('password')}</label>
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
@@ -236,7 +236,7 @@ const Login = () => {
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
-                    className="student-input rounded-[1.5rem] px-4 py-3.5 pr-12 text-sm"
+                    className="student-input rounded-3xl px-4 py-3.5 pr-12 text-sm"
                     placeholder={t('passwordPlaceholder')}
                     required
                   />
