@@ -28,7 +28,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
       name: 'Алматы',
       nameKz: 'Алматы',
       coordinates: { x: 65, y: 35 },
-      color: 'bg-gradient-to-br from-blue-400 to-cyan-500',
+      color: 'bg-linear-to-br from-blue-400 to-cyan-500',
       colorLight: 'bg-blue-100',
       borderColor: 'border-blue-400',
       stats: {
@@ -47,7 +47,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
       name: 'Астана',
       nameKz: 'Астана',
       coordinates: { x: 48, y: 32 },
-      color: 'bg-gradient-to-br from-emerald-400 to-green-500',
+      color: 'bg-linear-to-br from-emerald-400 to-green-500',
       colorLight: 'bg-emerald-100',
       borderColor: 'border-emerald-400',
       stats: {
@@ -66,7 +66,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
       name: 'Шымкент',
       nameKz: 'Шымкент',
       coordinates: { x: 58, y: 48 },
-      color: 'bg-gradient-to-br from-amber-400 to-orange-500',
+      color: 'bg-linear-to-br from-amber-400 to-orange-500',
       colorLight: 'bg-amber-100',
       borderColor: 'border-amber-400',
       stats: {
@@ -85,7 +85,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
       name: 'Караганда',
       nameKz: 'Қарағанды',
       coordinates: { x: 42, y: 40 },
-      color: 'bg-gradient-to-br from-purple-400 to-violet-500',
+      color: 'bg-linear-to-br from-purple-400 to-violet-500',
       colorLight: 'bg-purple-100',
       borderColor: 'border-purple-400',
       stats: {
@@ -104,7 +104,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
       name: 'Актобе',
       nameKz: 'Ақтөбе',
       coordinates: { x: 30, y: 40 },
-      color: 'bg-gradient-to-br from-rose-400 to-pink-500',
+      color: 'bg-linear-to-br from-rose-400 to-pink-500',
       colorLight: 'bg-rose-100',
       borderColor: 'border-rose-400',
       stats: {
@@ -123,7 +123,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
       name: 'Атырау',
       nameKz: 'Атырау',
       coordinates: { x: 25, y: 42 },
-      color: 'bg-gradient-to-br from-cyan-400 to-teal-500',
+      color: 'bg-linear-to-br from-cyan-400 to-teal-500',
       colorLight: 'bg-cyan-100',
       borderColor: 'border-cyan-400',
       stats: {
@@ -334,10 +334,10 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
         className="relative w-full max-w-7xl h-[90vh] bg-white rounded-3xl shadow-2xl overflow-hidden"
       >
         {/* Үстіңгі панель */}
-        <div className="absolute top-0 left-0 right-0 z-20 p-6 bg-gradient-to-r from-white to-white/95 backdrop-blur-lg border-b border-slate-200">
+        <div className="absolute top-0 left-0 right-0 z-20 p-6 bg-linear-to-r from-white to-white/95 backdrop-blur-lg border-b border-slate-200">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="p-3 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 text-white shadow-lg">
+              <div className="p-3 rounded-2xl bg-linear-to-br from-primary-500 to-primary-600 text-white shadow-lg">
                 <Globe className="h-6 w-6" />
               </div>
               <div>
@@ -602,9 +602,9 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
                     >
                       <div className="flex items-center gap-3">
                         <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-white ${
-                          idx === 0 ? 'bg-gradient-to-br from-amber-500 to-orange-500' :
-                          idx === 1 ? 'bg-gradient-to-br from-slate-500 to-slate-600' :
-                          'bg-gradient-to-br from-slate-400 to-slate-500'
+                        idx === 0 ? 'bg-linear-to-br from-amber-500 to-orange-500' :
+                        idx === 1 ? 'bg-linear-to-br from-slate-500 to-slate-600' :
+                        'bg-linear-to-br from-slate-400 to-slate-500'
                         }`}>
                           {idx + 1}
                         </div>
@@ -633,7 +633,7 @@ const ModernMap = ({ onRegionSelect, className, isOpen = true, onClose }) => {
                 <Download className="h-4 w-4" />
                 Экспорт
               </button>
-              <button className="px-4 py-2 bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-xl hover:from-primary-600 hover:to-primary-700 text-sm font-medium transition-all">
+            <button className="px-4 py-2 bg-linear-to-r from-primary-500 to-primary-600 text-white rounded-xl hover:from-primary-600 hover:to-primary-700 text-sm font-medium transition-all">
                 Толық статистика
               </button>
             </div>
