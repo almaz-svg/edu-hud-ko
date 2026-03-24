@@ -255,7 +255,7 @@ const AiSyncPage = () => {
           const running = mutation.isPending && activeAction === action.key;
           return (
             <Card key={action.key} className="overflow-hidden border-slate-200 p-0 shadow-sm">
-              <div className={`bg-gradient-to-br ${action.color} px-5 py-5 text-white`}>
+              <div className={`bg-linear-to-br ${action.color} px-5 py-5 text-white`}>
                 <action.icon className={`h-7 w-7 ${running ? 'animate-spin' : ''}`} />
                 <div className="mt-4 text-xl font-bold">{action.title}</div>
               </div>
