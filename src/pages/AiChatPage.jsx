@@ -149,7 +149,7 @@ const MessageBubble = ({ message }) => (
       className={cn(
         'flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-lg',
         message.role === 'user'
-          ? 'bg-gradient-to-br from-slate-900 to-slate-700 text-white'
+          ? 'bg-linear-to-br from-slate-900 to-slate-700 text-white'
           : 'student-icon-badge text-sky-700'
       )}
     >
@@ -157,10 +157,10 @@ const MessageBubble = ({ message }) => (
     </div>
     <div
       className={cn(
-        'max-w-[88%] rounded-[1.5rem] px-4 py-4 text-sm leading-7 shadow-sm md:text-[15px]',
+        'max-w-[88%] rounded-3xl px-4 py-4 text-sm leading-7 shadow-sm md:text-[15px]',
         message.role === 'user'
-          ? 'rounded-tr-md bg-gradient-to-br from-slate-900 to-slate-700 text-white'
-          : 'rounded-tl-md border app-border bg-[color:var(--surface-solid)] text-[color:var(--text)]'
+          ? 'rounded-tr-md bg-linear-to-br from-slate-900 to-slate-700 text-white'
+          : 'rounded-tl-md border app-border bg-(--surface-solid) text-(--text)'
       )}
     >
       {message.content}
@@ -324,7 +324,7 @@ const AiChatPage = () => {
 
   return (
     <div className="space-y-6 pb-6">
-      <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8 lg:px-10">
+      <section className="student-hero rounded-4xl px-6 py-8 sm:px-8 lg:px-10">
         <div className="student-soft-grid absolute inset-0 opacity-60" />
         <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-3xl">
@@ -332,7 +332,7 @@ const AiChatPage = () => {
               <Sparkles className="h-4 w-4 text-sky-600" />
               {copy.badge}
             </div>
-            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[color:var(--text)] sm:text-5xl">{copy.title}</h1>
+            <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{copy.title}</h1>
             <p className="mt-4 max-w-2xl text-sm leading-7 app-text-muted sm:text-base">{copy.subtitle}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <button
@@ -363,7 +363,7 @@ const AiChatPage = () => {
 
           <div className="student-hero-panel rounded-[1.8rem] px-5 py-5 lg:min-w-[280px]">
             <div className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-700">{copy.online}</div>
-            <div className="mt-3 flex items-center gap-3 text-sm font-medium text-[color:var(--text)]">
+            <div className="mt-3 flex items-center gap-3 text-sm font-medium text-(--text)">
               <span
                 className={cn(
                   'h-3 w-3 rounded-full',
@@ -386,7 +386,7 @@ const AiChatPage = () => {
                 </div>
               </div>
               <div className="text-center">
-                <h2 className="text-2xl font-bold text-[color:var(--text)]">{botState}</h2>
+                <h2 className="text-2xl font-bold text-(--text)">{botState}</h2>
                 <p className="mt-3 text-sm leading-7 app-text-muted">{copy.subtitle}</p>
               </div>
             </div>
@@ -404,7 +404,7 @@ const AiChatPage = () => {
               </div>
 
               {supportError && (
-                <div className="rounded-[1.5rem] border border-amber-200 bg-amber-50/80 px-4 py-4 text-sm text-amber-700">
+                <div className="rounded-3xl border border-amber-200 bg-amber-50/80 px-4 py-4 text-sm text-amber-700">
                   <div className="flex items-start gap-3">
                     <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
                     <div>
@@ -423,7 +423,7 @@ const AiChatPage = () => {
             <div className="border-b app-border px-6 py-5">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <div className="text-lg font-semibold text-[color:var(--text)]">{copy.promptTitle}</div>
+                  <div className="text-lg font-semibold text-(--text)">{copy.promptTitle}</div>
                   <div className="mt-2 text-sm app-text-muted">{statusText}</div>
                 </div>
                 <button
@@ -434,7 +434,7 @@ const AiChatPage = () => {
                     'relative inline-flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-lg transition',
                     isListening
                       ? 'bg-red-500 shadow-red-500/20'
-                      : 'bg-gradient-to-br from-sky-500 to-cyan-500 shadow-sky-500/20 hover:-translate-y-0.5',
+                      : 'bg-linear-to-br from-sky-500 to-cyan-500 shadow-sky-500/20 hover:-translate-y-0.5',
                     supportError && 'cursor-not-allowed opacity-50 grayscale'
                   )}
                   title={isListening ? copy.stopMic : copy.enableMic}
@@ -473,7 +473,7 @@ const AiChatPage = () => {
                   <div className="student-icon-badge flex h-11 w-11 items-center justify-center rounded-2xl text-sky-700">
                     <Sparkles className="h-5 w-5" />
                   </div>
-                  <div className="flex items-center gap-2 rounded-[1.5rem] rounded-tl-md border app-border bg-[color:var(--surface-solid)] px-4 py-4 shadow-sm">
+                  <div className="flex items-center gap-2 rounded-3xl rounded-tl-md border app-border bg-(--surface-solid) px-4 py-4 shadow-sm">
                     <div className="h-2 w-2 animate-bounce rounded-full bg-sky-400" />
                     <div className="h-2 w-2 animate-bounce rounded-full bg-sky-400" style={{ animationDelay: '0.2s' }} />
                     <div className="h-2 w-2 animate-bounce rounded-full bg-sky-400" style={{ animationDelay: '0.4s' }} />
@@ -509,7 +509,7 @@ const AiChatPage = () => {
                     'inline-flex h-14 w-14 items-center justify-center rounded-2xl transition',
                     input.trim() && !isLoading
                       ? 'student-button-primary'
-                      : 'cursor-not-allowed border app-border bg-[color:var(--surface-muted)] text-[color:var(--muted)]'
+                      : 'cursor-not-allowed border app-border bg-(--surface-muted) text-(--muted)'
                   )}
                 >
                   <Send className="h-5 w-5" />
