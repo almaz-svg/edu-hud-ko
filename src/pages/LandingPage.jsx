@@ -369,7 +369,7 @@ const UniCard = ({ university }) => (
       alt={university.name}
       className="h-52 w-full object-cover transition-transform duration-500 group-hover:scale-110"
     />
-    <div className="absolute inset-0 bg-gradient-to-t from-[#0B132B] via-[#0B132B]/60 to-transparent" />
+    <div className="absolute inset-0 bg-linear-to-t from-[#0B132B] via-[#0B132B]/60 to-transparent" />
     <div className="absolute bottom-0 left-0 right-0 p-4">
       <div className="font-bold text-white">{university.name}</div>
       <div className="mt-1"><StarRating rating={university.rating} /></div>

@@ -242,9 +242,9 @@ const MetricCard = ({ icon, label, value, accentClass = 'from-sky-500 to-cyan-50
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{label}</div>
-          <div className="mt-3 text-2xl font-bold text-[color:var(--text)]">{value}</div>
+          <div className="mt-3 text-2xl font-bold text-(--text)">{value}</div>
         </div>
-        <div className={cn('rounded-2xl bg-gradient-to-br p-3 text-white shadow-lg', accentClass)}>
+        <div className={cn('rounded-2xl bg-linear-to-br p-3 text-white shadow-lg', accentClass)}>
           <Icon className="h-5 w-5" />
         </div>
       </div>
@@ -260,7 +260,7 @@ const ContactRow = ({ icon, value }) => {
       <div className="student-icon-badge rounded-2xl p-2">
         <Icon className="h-4 w-4" />
       </div>
-      <div className="min-w-0 flex-1 break-words text-sm app-text-soft">{value}</div>
+      <div className="min-w-0 flex-1 wrap-break-word text-sm app-text-soft">{value}</div>
     </div>
   );
 };
@@ -269,8 +269,8 @@ const PreviewBox = ({ title, icon, children }) => {
   const Icon = icon;
 
   return (
-    <div className="rounded-[1.6rem] border app-border bg-[color:var(--surface-solid)] p-4">
-      <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[color:var(--text)]">
+    <div className="rounded-[1.6rem] border app-border bg-(--surface-solid) p-4">
+      <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-(--text)">
         <Icon className="h-4 w-4 text-sky-600" />
         {title}
       </div>
@@ -282,7 +282,7 @@ const PreviewBox = ({ title, icon, children }) => {
 const FreshnessRow = ({ label, value, fallback }) => (
   <div className="flex items-center justify-between gap-4 rounded-2xl student-subtle-panel px-4 py-3 text-sm">
     <span className="app-text-muted">{label}</span>
-    <span className="font-semibold text-[color:var(--text)]">{value || fallback}</span>
+    <span className="font-semibold text-(--text)">{value || fallback}</span>
   </div>
 );
 
@@ -348,16 +348,16 @@ const UniversityDetail = () => {
 
   if (isLoading) {
     return (
-      <Card className="rounded-[2rem] py-16 text-center">
-        <div className="text-base font-medium text-[color:var(--text)]">{t('loading')}</div>
+      <Card className="rounded-4xl py-16 text-center">
+        <div className="text-base font-medium text-(--text)">{t('loading')}</div>
       </Card>
     );
   }
 
   if (!uni) {
     return (
-      <Card className="rounded-[2rem] py-16 text-center">
-        <div className="text-base font-medium text-[color:var(--text)]">{t('notFound')}</div>
+      <Card className="rounded-4xl py-16 text-center">
+        <div className="text-base font-medium text-(--text)">{t('notFound')}</div>
         <button
           type="button"
           onClick={() => navigate('/catalog')}
@@ -424,7 +424,7 @@ const UniversityDetail = () => {
 
   return (
     <div className="space-y-8 pb-10">
-      <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8 lg:px-10">
+      <section className="student-hero rounded-4xl px-6 py-8 sm:px-8 lg:px-10">
         <div className="student-soft-grid absolute inset-0 opacity-60" />
         <div className="relative z-10 grid gap-8 xl:grid-cols-[1.2fr_0.8fr]">
           <div className="max-w-3xl">
@@ -459,7 +459,7 @@ const UniversityDetail = () => {
                 )}
               </div>
               <div>
-                <h1 className="text-4xl font-bold tracking-tight text-[color:var(--text)] sm:text-5xl">{heroTitle}</h1>
+                <h1 className="text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{heroTitle}</h1>
 
                 {/* 6. БЛОК РЕДАКТИРОВАНИЯ ЛОГОТИПА (ТОЛЬКО ДЛЯ АДМИНА) */}
                 {isAdmin && isEditingLogo ? (
@@ -542,7 +542,7 @@ const UniversityDetail = () => {
             </div>
           </div>
 
-          <div className="student-hero-panel rounded-[2rem] p-6">
+          <div className="student-hero-panel rounded-4xl p-6">
             <div className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-700">{t('quickFacts')}</div>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               {quickFacts.map((item) => (
@@ -563,7 +563,7 @@ const UniversityDetail = () => {
         <div className="space-y-8">
           <section>
             <div className="mb-4">
-              <h2 className="text-2xl font-bold text-[color:var(--text)]">{t('about')}</h2>
+              <h2 className="text-2xl font-bold text-(--text)">{t('about')}</h2>
               <p className="mt-2 text-sm app-text-muted">{t('overview')}</p>
             </div>
             <Card className="student-cta-card p-6">
@@ -574,7 +574,7 @@ const UniversityDetail = () => {
           <section>
             <div className="mb-4 flex items-center justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-bold text-[color:var(--text)]">{t('programs')}</h2>
+                <h2 className="text-2xl font-bold text-(--text)">{t('programs')}</h2>
                 <p className="mt-2 text-sm app-text-muted">{displayedPrograms.length || previewPrograms.length}</p>
               </div>
             </div>
@@ -589,11 +589,11 @@ const UniversityDetail = () => {
                           <BookOpen className="h-3.5 w-3.5 text-sky-600" />
                           {t(`degree.${program.degree}`, program.degree)}
                         </div>
-                        <h3 className="mt-3 text-lg font-semibold text-[color:var(--text)]">
+                        <h3 className="mt-3 text-lg font-semibold text-(--text)">
                           {localizeEntityField(program)}
                         </h3>
                       </div>
-                      <div className="rounded-[1.4rem] student-subtle-panel px-4 py-3 text-sm font-semibold text-[color:var(--text)]">
+                      <div className="rounded-[1.4rem] student-subtle-panel px-4 py-3 text-sm font-semibold text-(--text)">
                         {program.price != null
                           ? `${formatMoney(program.price, language, t('na'))} ${t('pricePerYear')}`
                           : t('na')}
@@ -620,7 +620,7 @@ const UniversityDetail = () => {
 
           <section>
             <div className="mb-4">
-              <h2 className="text-2xl font-bold text-[color:var(--text)]">{t('officialPreview')}</h2>
+              <h2 className="text-2xl font-bold text-(--text)">{t('officialPreview')}</h2>
               <p className="mt-2 text-sm leading-6 app-text-muted">{t('officialPreviewText')}</p>
             </div>
 
@@ -629,7 +629,7 @@ const UniversityDetail = () => {
                 <>
                   <div className="grid gap-4 lg:grid-cols-2">
                     <PreviewBox title={t('tuition')} icon={Wallet}>
-                      <div className="text-sm font-semibold text-[color:var(--text)]">
+                      <div className="text-sm font-semibold text-(--text)">
                         {formatMoney(preview.tuition_min, language, t('na'))} - {formatMoney(preview.tuition_max, language, t('na'))}
                       </div>
                       {(preview.tuition_mentions || []).slice(0, 2).map((item) => (
@@ -641,7 +641,7 @@ const UniversityDetail = () => {
                       {previewDormitory ? (
                         <div className="space-y-2 text-sm app-text-soft">
                           <div>{previewDormitory.description || t('na')}</div>
-                          <div className="font-semibold text-[color:var(--text)]">
+                          <div className="font-semibold text-(--text)">
                             {formatMoney(previewDormitory.price_per_month, language, t('na'))} {t('monthly')}
                           </div>
                         </div>
@@ -696,7 +696,7 @@ const UniversityDetail = () => {
 
         <div className="space-y-6">
           <Card className="student-cta-card p-6">
-            <div className="flex items-center gap-2 text-[color:var(--text)]">
+            <div className="flex items-center gap-2 text-(--text)">
               <BadgeCheck className="h-5 w-5 text-sky-600" />
               <h2 className="text-lg font-bold">{t('availability')}</h2>
             </div>
@@ -711,7 +711,7 @@ const UniversityDetail = () => {
                         <Icon className="h-4 w-4" />
                       </div>
                       <div>
-                        <div className="text-sm font-semibold text-[color:var(--text)]">{item.label}</div>
+                        <div className="text-sm font-semibold text-(--text)">{item.label}</div>
                         <div className="mt-1 text-sm app-text-muted">{item.value}</div>
                       </div>
                     </div>
@@ -722,7 +722,7 @@ const UniversityDetail = () => {
           </Card>
 
           <Card className="student-cta-card p-6">
-            <h2 className="text-lg font-bold text-[color:var(--text)]">{t('contacts')}</h2>
+            <h2 className="text-lg font-bold text-(--text)">{t('contacts')}</h2>
             <div className="mt-4 space-y-3">
               <ContactRow icon={Phone} value={uni.phone || uni.admission_phone || t('na')} />
               <ContactRow icon={MapPin} value={uni.address || uni.city || t('na')} />
@@ -731,7 +731,7 @@ const UniversityDetail = () => {
           </Card>
 
           <Card className="student-cta-card p-6">
-            <h2 className="text-lg font-bold text-[color:var(--text)]">{t('dataFreshness')}</h2>
+            <h2 className="text-lg font-bold text-(--text)">{t('dataFreshness')}</h2>
             <div className="mt-4 space-y-3">
               <FreshnessRow label={t('registrySync')} value={formatDate(uni.last_synced_at, language)} fallback={t('na')} />
               <FreshnessRow label={t('websiteEtl')} value={formatDate(uni.last_enriched_at, language)} fallback={t('na')} />

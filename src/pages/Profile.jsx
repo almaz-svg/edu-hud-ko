@@ -64,29 +64,29 @@ const Profile = () => {
   if (!user) return null;
 
   // ИСПОЛЬЗУЕМ CSS-ПЕРЕМЕННЫЕ ПРОЕКТА ДЛЯ ИДЕАЛЬНОЙ СМЕНЫ ТЕМЫ
-  const labelClass = "block text-sm font-medium text-[color:var(--text-soft)] mb-1.5";
-  const inputClass = "w-full p-2.5 border border-[color:var(--border)] rounded-xl bg-[color:var(--surface-muted)] text-[color:var(--text)] focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none transition-colors placeholder:text-[color:var(--text-soft)] placeholder:opacity-50";
+  const labelClass = "block text-sm font-medium text-(--text-soft) mb-1.5";
+  const inputClass = "w-full p-2.5 border border-(--border) rounded-xl bg-(--surface-muted) text-(--text) focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none transition-colors placeholder:text-(--text-soft) placeholder:opacity-50";
   
   return (
     <div className="container mx-auto p-4 max-w-4xl">
-      <h1 className="text-2xl font-bold mb-6 text-[color:var(--text)]">Мой профиль</h1>
+      <h1 className="text-2xl font-bold mb-6 text-(--text)">Мой профиль</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Левая колонка */}
         <div className="md:col-span-1">
-          <Card className="p-6 text-center flex flex-col items-center bg-[color:var(--surface-solid)] border border-[color:var(--border)] shadow-sm rounded-2xl">
-            <div className="w-32 h-32 rounded-full bg-[color:var(--surface-muted)] flex items-center justify-center mb-4 overflow-hidden border-4 border-[color:var(--surface-solid)] shadow-lg">
+          <Card className="p-6 text-center flex flex-col items-center bg-(--surface-solid) border border-(--border) shadow-sm rounded-2xl">
+            <div className="w-32 h-32 rounded-full bg-(--surface-muted) flex items-center justify-center mb-4 overflow-hidden border-4 border-(--surface-solid) shadow-lg">
               {user.avatar_url ? (
                 <img src={user.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
               ) : (
-                <span className="text-4xl text-[color:var(--text-soft)]">
+                <span className="text-4xl text-(--text-soft)">
                   {user.full_name?.charAt(0) || user.email.charAt(0).toUpperCase()}
                 </span>
               )}
             </div>
             
-            <h2 className="text-xl font-semibold mb-1 text-[color:var(--text)]">{user.full_name || 'Аноним'}</h2>
-            <p className="text-[color:var(--text-soft)] text-sm mb-3">{user.email}</p>
+            <h2 className="text-xl font-semibold mb-1 text-(--text)">{user.full_name || 'Аноним'}</h2>
+            <p className="text-(--text-soft) text-sm mb-3">{user.email}</p>
             {getRoleBadge()}
             
             <button className="mt-6 text-sm text-sky-500 hover:text-sky-600 transition-colors">
@@ -97,8 +97,8 @@ const Profile = () => {
 
         {/* Правая колонка */}
         <div className="md:col-span-2">
-          <Card className="p-6 bg-[color:var(--surface-solid)] border border-[color:var(--border)] shadow-sm rounded-2xl">
-            <h3 className="text-lg font-semibold border-b border-[color:var(--border)] pb-3 mb-5 text-[color:var(--text)]">
+          <Card className="p-6 bg-(--surface-solid) border border-(--border) shadow-sm rounded-2xl">
+            <h3 className="text-lg font-semibold border-b border-(--border) pb-3 mb-5 text-(--text)">
               Основные данные
             </h3>
             <form onSubmit={handleSubmit} className="space-y-5">
@@ -154,7 +154,7 @@ const Profile = () => {
               <div className="pt-4 flex justify-end">
                 <button 
                   type="submit" disabled={isSaving}
-                  className="bg-[color:var(--accent-strong)] text-white px-6 py-2.5 rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity font-medium shadow-sm"
+                  className="bg-(--accent-strong) text-white px-6 py-2.5 rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity font-medium shadow-sm"
                 >
                   {isSaving ? 'Сохранение...' : 'Сохранить изменения'}
                 </button>

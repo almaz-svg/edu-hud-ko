@@ -147,7 +147,7 @@ const Register = () => {
             </div>
 
             <div className="mb-8">
-              <h1 className="text-3xl font-bold text-[color:var(--text)]">{t('heading')}</h1>
+              <h1 className="text-3xl font-bold text-(--text)">{t('heading')}</h1>
               <p className="mt-2 text-sm leading-6 app-text-muted">{t('subheading')}</p>
             </div>
 
@@ -159,26 +159,26 @@ const Register = () => {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="mb-2 block text-sm font-semibold text-[color:var(--text)]">{t('fullName')}</label>
+                <label className="mb-2 block text-sm font-semibold text-(--text)">{t('fullName')}</label>
                 <input
                   name="full_name"
                   type="text"
                   value={formData.full_name}
                   onChange={handleChange}
-                  className="student-input rounded-[1.5rem] px-4 py-3.5 text-sm"
+                  className="student-input rounded-3xl px-4 py-3.5 text-sm"
                   placeholder={t('fullNamePlaceholder')}
                   required
                 />
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-semibold text-[color:var(--text)]">{t('email')}</label>
+                <label className="mb-2 block text-sm font-semibold text-(--text)">{t('email')}</label>
                 <input
                   name="email"
                   type="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className="student-input rounded-[1.5rem] px-4 py-3.5 text-sm"
+                  className="student-input rounded-3xl px-4 py-3.5 text-sm"
                   placeholder={t('emailPlaceholder')}
                   required
                 />
@@ -186,24 +186,24 @@ const Register = () => {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-2 block text-sm font-semibold text-[color:var(--text)]">{t('password')}</label>
+                  <label className="mb-2 block text-sm font-semibold text-(--text)">{t('password')}</label>
                   <input
                     name="password"
                     type="password"
                     value={formData.password}
                     onChange={handleChange}
-                    className="student-input rounded-[1.5rem] px-4 py-3.5 text-sm"
+                    className="student-input rounded-3xl px-4 py-3.5 text-sm"
                     required
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-semibold text-[color:var(--text)]">{t('confirmPassword')}</label>
+                  <label className="mb-2 block text-sm font-semibold text-(--text)">{t('confirmPassword')}</label>
                   <input
                     name="confirm_password"
                     type="password"
                     value={formData.confirm_password}
                     onChange={handleChange}
-                    className="student-input rounded-[1.5rem] px-4 py-3.5 text-sm"
+                    className="student-input rounded-3xl px-4 py-3.5 text-sm"
                     required
                   />
                 </div>
@@ -228,7 +228,7 @@ const Register = () => {
           </div>
         </Card>
 
-        <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8 lg:px-10">
+        <section className="student-hero rounded-4xl px-6 py-8 sm:px-8 lg:px-10">
           <div className="student-soft-grid absolute inset-0 opacity-60" />
           <div className="relative z-10 flex h-full flex-col justify-between gap-8">
             <div>
@@ -236,13 +236,13 @@ const Register = () => {
                 <Stars className="h-4 w-4 text-emerald-600" />
                 {t('badge')}
               </div>
-              <h2 className="mt-5 text-4xl font-bold tracking-tight text-[color:var(--text)] sm:text-5xl">{t('heading')}</h2>
+              <h2 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{t('heading')}</h2>
               <p className="mt-4 max-w-2xl text-sm leading-7 app-text-muted sm:text-base">{t('subheading')}</p>
             </div>
 
             <div className="grid gap-4">
               <div className="student-hero-panel rounded-[1.8rem] p-5">
-                <div className="text-lg font-semibold text-[color:var(--text)]">{t('panelTitle')}</div>
+                <div className="text-lg font-semibold text-(--text)">{t('panelTitle')}</div>
               </div>
 
               <div>
