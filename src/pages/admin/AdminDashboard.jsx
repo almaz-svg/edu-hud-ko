@@ -133,7 +133,7 @@ const AdminDashboard = () => {
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
           {cards.map((card) => (
             <Card key={card.title} className="overflow-hidden border-slate-200 p-0 shadow-sm">
-              <div className={`bg-gradient-to-br ${card.color} px-6 py-6 text-white`}>
+              <div className={`bg-linear-to-br ${card.color} px-6 py-6 text-white`}>
                 <card.icon className="h-8 w-8" />
                 <div className="mt-4 text-xl font-bold">{card.title}</div>
               </div>
