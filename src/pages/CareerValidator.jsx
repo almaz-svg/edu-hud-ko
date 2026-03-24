@@ -200,7 +200,7 @@ const splitTags = (value) => value.split(/[,;\n]/).map((item) => item.trim()).fi
 
 const Field = ({ label, value, onChange, placeholder, multiline = false }) => (
   <div className="space-y-2">
-    <label className="text-sm font-semibold text-[color:var(--text)]">{label}</label>
+    <label className="text-sm font-semibold text-(--text)">{label}</label>
     {multiline ? (
       <textarea
         value={value}
@@ -415,14 +415,14 @@ const CareerValidator = () => {
   if (screen === 'upload') {
     return (
       <div className="space-y-8 pb-8">
-        <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8 lg:px-10">
+        <section className="student-hero rounded-4xl px-6 py-8 sm:px-8 lg:px-10">
           <div className="student-soft-grid absolute inset-0 opacity-60" />
           <div className="relative z-10 max-w-3xl">
             <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
               <Brain className="h-4 w-4 text-sky-600" />
               {copy.badge}
             </div>
-            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[color:var(--text)] sm:text-5xl">{copy.title}</h1>
+            <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{copy.title}</h1>
             <p className="mt-4 text-sm leading-7 app-text-muted sm:text-base">{copy.subtitle}</p>
           </div>
         </section>
@@ -431,7 +431,7 @@ const CareerValidator = () => {
           <Card className="student-cta-card space-y-5 p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-2xl font-semibold text-[color:var(--text)]">{copy.upload}</h2>
+                <h2 className="text-2xl font-semibold text-(--text)">{copy.upload}</h2>
                 <p className="mt-2 text-sm app-text-muted">{copy.uploadText}</p>
               </div>
               <button
@@ -455,14 +455,14 @@ const CareerValidator = () => {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex min-h-[148px] w-full flex-col items-center justify-center gap-3 rounded-[1.8rem] border-2 border-dashed app-border bg-[color:var(--surface-muted)] px-6 py-8 text-sm font-semibold text-[color:var(--text-soft)] transition hover:border-sky-400 hover:bg-[color:var(--surface-strong)]"
+              className="flex min-h-[148px] w-full flex-col items-center justify-center gap-3 rounded-[1.8rem] border-2 border-dashed app-border bg-(--surface-muted) px-6 py-8 text-sm font-semibold text-(--text-soft) transition hover:border-sky-400 hover:bg-(--surface-strong)"
             >
               <Upload className="h-6 w-6 text-sky-600" />
               {copy.chooseFile}
             </button>
 
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-[color:var(--text)]">{copy.paste}</label>
+              <label className="text-sm font-semibold text-(--text)">{copy.paste}</label>
               <textarea
                 value={resumeText}
                 onChange={(event) => setResumeText(event.target.value)}
@@ -473,7 +473,7 @@ const CareerValidator = () => {
             </div>
 
             {uploadError && (
-              <div className="rounded-[1.5rem] border border-rose-200 bg-rose-50/80 px-4 py-4 text-sm text-rose-700">
+              <div className="rounded-3xl border border-rose-200 bg-rose-50/80 px-4 py-4 text-sm text-rose-700">
                 {uploadError}
               </div>
             )}
@@ -512,14 +512,14 @@ const CareerValidator = () => {
             {copy.back}
           </button>
           <div>
-            <h2 className="text-3xl font-semibold text-[color:var(--text)]">{copy.configure}</h2>
+            <h2 className="text-3xl font-semibold text-(--text)">{copy.configure}</h2>
             <p className="mt-1 text-sm app-text-muted">{copy.configureText}</p>
           </div>
         </div>
 
         <Card className="student-cta-card space-y-5 p-6">
           <div className="space-y-3">
-            <label className="text-sm font-semibold text-[color:var(--text)]">{copy.role}</label>
+            <label className="text-sm font-semibold text-(--text)">{copy.role}</label>
             <div className="grid gap-3 md:grid-cols-3">
               {ROLE_OPTIONS.map((role) => (
                 <button
@@ -527,10 +527,10 @@ const CareerValidator = () => {
                   type="button"
                   onClick={() => setSelectedRole(role)}
                   className={cn(
-                    'rounded-[1.5rem] border px-4 py-4 text-left text-sm font-semibold transition',
+                    'rounded-3xl border px-4 py-4 text-left text-sm font-semibold transition',
                     selectedRole === role && !customRole.trim()
                       ? 'border-sky-400 bg-sky-50 text-sky-700'
-                      : 'border-[color:var(--border)] bg-[color:var(--surface-solid)] text-[color:var(--text-soft)] hover:bg-[color:var(--surface-muted)]'
+                      : 'border-(--border) bg-(--surface-solid) text-(--text-soft) hover:bg-(--surface-muted)'
                   )}
                 >
                   {role}
@@ -545,7 +545,7 @@ const CareerValidator = () => {
             <Field label={copy.priority} value={prioritySkills} onChange={setPrioritySkills} placeholder={copy.placeholders.priority} />
 
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-[color:var(--text)]">{copy.difficulty}</label>
+              <label className="text-sm font-semibold text-(--text)">{copy.difficulty}</label>
               <div className="grid grid-cols-3 gap-2">
                 {['junior', 'middle', 'senior'].map((level) => (
                   <button
@@ -555,7 +555,7 @@ const CareerValidator = () => {
                     className={cn(
                       'rounded-2xl px-4 py-3 text-sm font-semibold transition',
                       difficulty === level
-                        ? 'bg-[color:var(--accent-strong)] text-white'
+                        ? 'bg-(--accent-strong) text-white'
                         : 'student-button-muted'
                     )}
                   >
@@ -569,7 +569,7 @@ const CareerValidator = () => {
           <Field label={copy.context} value={candidateContext} onChange={setCandidateContext} placeholder={copy.placeholders.context} multiline />
 
           {startMutation.error && (
-            <div className="rounded-[1.5rem] border border-rose-200 bg-rose-50/80 px-4 py-4 text-sm text-rose-700">
+            <div className="rounded-3xl border border-rose-200 bg-rose-50/80 px-4 py-4 text-sm text-rose-700">
               {copy.startError}
             </div>
           )}
@@ -578,7 +578,7 @@ const CareerValidator = () => {
             type="button"
             onClick={startInterview}
             disabled={!currentRole || startMutation.isPending}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-600 to-sky-600 px-6 py-4 text-sm font-semibold text-white transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-linear-to-r from-cyan-600 to-sky-600 px-6 py-4 text-sm font-semibold text-white transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {startMutation.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5" />}
             {copy.start}
@@ -594,18 +594,18 @@ const CareerValidator = () => {
 
     return (
       <div className="space-y-6 pb-8">
-        <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8">
+        <section className="student-hero rounded-4xl px-6 py-8 sm:px-8">
           <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
                 <Brain className="h-4 w-4 text-sky-600" />
                 {currentRole}
               </div>
-              <h1 className="mt-4 text-3xl font-bold text-[color:var(--text)] sm:text-4xl">{currentQuestion.question_text}</h1>
+              <h1 className="mt-4 text-3xl font-bold text-(--text) sm:text-4xl">{currentQuestion.question_text}</h1>
             </div>
 
             <div className="student-hero-panel rounded-[1.7rem] px-5 py-4">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[color:var(--text)]">
+              <div className="flex items-center gap-2 text-sm font-semibold text-(--text)">
                 <Clock className="h-4 w-4 text-sky-600" />
                 <span className={cn(timeLeft <= 10 && 'text-rose-600')}>{timeLeft}s</span>
               </div>
@@ -616,8 +616,8 @@ const CareerValidator = () => {
           </div>
         </section>
 
-        <div className="h-2 overflow-hidden rounded-full bg-[color:var(--surface-muted)]">
-          <div className="h-full bg-gradient-to-r from-cyan-500 to-sky-500 transition-all duration-500" style={{ width: `${progress}%` }} />
+        <div className="h-2 overflow-hidden rounded-full bg-(--surface-muted)">
+          <div className="h-full bg-linear-to-r from-cyan-500 to-sky-500 transition-all duration-500" style={{ width: `${progress}%` }} />
         </div>
 
         <div className="grid gap-6 xl:grid-cols-[1fr_0.72fr]">
@@ -635,13 +635,13 @@ const CareerValidator = () => {
             />
 
             {answerMutation.error && (
-              <div className="mt-4 rounded-[1.5rem] border border-rose-200 bg-rose-50/80 px-4 py-4 text-sm text-rose-700">
+              <div className="mt-4 rounded-3xl border border-rose-200 bg-rose-50/80 px-4 py-4 text-sm text-rose-700">
                 {copy.answerError}
               </div>
             )}
 
             <div className="mt-5 flex items-center justify-between gap-4">
-              <div className="rounded-2xl student-subtle-panel px-4 py-3 text-sm font-medium text-[color:var(--text)]">
+              <div className="rounded-2xl student-subtle-panel px-4 py-3 text-sm font-medium text-(--text)">
                 {timeTaken}s
               </div>
               <button
@@ -657,18 +657,18 @@ const CareerValidator = () => {
           </Card>
 
           <Card className="student-cta-card p-6">
-            <div className="text-lg font-semibold text-[color:var(--text)]">{copy.configure}</div>
+            <div className="text-lg font-semibold text-(--text)">{copy.configure}</div>
             <div className="mt-4 space-y-3">
-              <div className="rounded-[1.5rem] student-subtle-panel px-4 py-4">
+              <div className="rounded-3xl student-subtle-panel px-4 py-4">
                 <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{copy.role}</div>
-                <div className="mt-2 text-sm font-semibold text-[color:var(--text)]">{currentRole}</div>
+                <div className="mt-2 text-sm font-semibold text-(--text)">{currentRole}</div>
               </div>
-              <div className="rounded-[1.5rem] student-subtle-panel px-4 py-4">
+              <div className="rounded-3xl student-subtle-panel px-4 py-4">
                 <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{copy.difficulty}</div>
-                <div className="mt-2 text-sm font-semibold text-[color:var(--text)]">{difficulty}</div>
+                <div className="mt-2 text-sm font-semibold text-(--text)">{difficulty}</div>
               </div>
               {prioritySkills && (
-                <div className="rounded-[1.5rem] student-subtle-panel px-4 py-4">
+                <div className="rounded-3xl student-subtle-panel px-4 py-4">
                   <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{copy.priority}</div>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {splitTags(prioritySkills).map((skill) => (
@@ -680,7 +680,7 @@ const CareerValidator = () => {
                 </div>
               )}
               {candidateContext && (
-                <div className="rounded-[1.5rem] student-subtle-panel px-4 py-4">
+                <div className="rounded-3xl student-subtle-panel px-4 py-4">
                   <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{copy.context}</div>
                   <div className="mt-2 text-sm leading-6 app-text-soft">{candidateContext}</div>
                 </div>
@@ -695,31 +695,31 @@ const CareerValidator = () => {
   if (screen === 'results' && verdict) {
     return (
       <div className="space-y-6 pb-8">
-        <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8 lg:px-10">
+        <section className="student-hero rounded-4xl px-6 py-8 sm:px-8 lg:px-10">
           <div className="student-soft-grid absolute inset-0 opacity-60" />
           <div className="relative z-10 max-w-4xl">
             <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
               <CheckCircle className="h-4 w-4 text-emerald-600" />
               {copy.final}
             </div>
-            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[color:var(--text)] sm:text-5xl">{verdict.target_profession}</h1>
+            <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{verdict.target_profession}</h1>
             <p className="mt-4 max-w-3xl text-sm leading-7 app-text-muted">{verdict.overall_assessment}</p>
           </div>
         </section>
 
         <Card className="student-cta-card p-6">
           <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{copy.score}</div>
-          <div className="mt-2 text-4xl font-bold text-[color:var(--text)]">{verdict.readiness_score}%</div>
+          <div className="mt-2 text-4xl font-bold text-(--text)">{verdict.readiness_score}%</div>
         </Card>
 
         <div className="grid gap-6 xl:grid-cols-2">
           <Card className="student-cta-card p-6">
-            <h2 className="text-xl font-semibold text-[color:var(--text)]">{copy.verified}</h2>
+            <h2 className="text-xl font-semibold text-(--text)">{copy.verified}</h2>
             <div className="mt-4 space-y-3">
               {verdict.verified_skills.map((skill) => (
-                <div key={skill.skill_name} className="rounded-[1.6rem] border app-border bg-[color:var(--surface-solid)] px-4 py-4">
+                <div key={skill.skill_name} className="rounded-[1.6rem] border app-border bg-(--surface-solid) px-4 py-4">
                   <div className="flex items-center justify-between gap-3">
-                    <div className="font-semibold text-[color:var(--text)]">{skill.skill_name}</div>
+                    <div className="font-semibold text-(--text)">{skill.skill_name}</div>
                     <div
                       className={cn(
                         'rounded-full px-3 py-1 text-xs font-semibold',
@@ -736,11 +736,11 @@ const CareerValidator = () => {
           </Card>
 
           <Card className="student-cta-card p-6">
-            <h2 className="text-xl font-semibold text-[color:var(--text)]">{copy.roadmap}</h2>
+            <h2 className="text-xl font-semibold text-(--text)">{copy.roadmap}</h2>
             <div className="mt-4 space-y-3">
               {verdict.roadmap.map((step, index) => (
-                <div key={`${step.topic}-${index}`} className="rounded-[1.6rem] border app-border bg-[color:var(--surface-solid)] px-4 py-4">
-                  <div className="text-sm font-semibold text-[color:var(--text)]">
+                <div key={`${step.topic}-${index}`} className="rounded-[1.6rem] border app-border bg-(--surface-solid) px-4 py-4">
+                  <div className="text-sm font-semibold text-(--text)">
                     Step {step.step || index + 1}: {step.topic}
                   </div>
                   <div className="mt-2 text-sm app-text-muted">Duration: {step.duration}</div>
@@ -784,7 +784,7 @@ const CareerValidator = () => {
       <div className="space-y-6 pb-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-3xl font-semibold text-[color:var(--text)]">{copy.historyTitle}</h2>
+            <h2 className="text-3xl font-semibold text-(--text)">{copy.historyTitle}</h2>
             <p className="mt-1 text-sm app-text-muted">{copy.historyText}</p>
           </div>
           <button
@@ -806,7 +806,7 @@ const CareerValidator = () => {
         ) : (
           <div className="space-y-4">
             {openHistoryError && (
-              <div className="rounded-[1.5rem] border border-rose-200 bg-rose-50/80 px-4 py-4 text-sm text-rose-700">
+              <div className="rounded-3xl border border-rose-200 bg-rose-50/80 px-4 py-4 text-sm text-rose-700">
                 {openHistoryError}
               </div>
             )}
@@ -815,7 +815,7 @@ const CareerValidator = () => {
               <Card key={item.session_id} className="student-cta-card p-5">
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div>
-                    <h3 className="text-lg font-semibold text-[color:var(--text)]">{item.profession || item.target_profession}</h3>
+                    <h3 className="text-lg font-semibold text-(--text)">{item.profession || item.target_profession}</h3>
                     <div className="mt-2 flex flex-wrap items-center gap-4 text-sm app-text-muted">
                       <span className="inline-flex items-center gap-1">
                         <Calendar className="h-4 w-4" />
@@ -828,7 +828,7 @@ const CareerValidator = () => {
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="rounded-[1.4rem] student-subtle-panel px-4 py-3 text-right">
                       <div className="text-xs uppercase tracking-[0.18em] app-text-muted">{copy.score}</div>
-                      <div className="mt-1 text-2xl font-bold text-[color:var(--text)]">{item.readiness_score}%</div>
+                      <div className="mt-1 text-2xl font-bold text-(--text)">{item.readiness_score}%</div>
                     </div>
                     <button
                       type="button"
