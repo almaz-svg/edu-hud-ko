@@ -1,7 +1,7 @@
 ﻿import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Bot, Database, RefreshCw, Sparkles, ArrowLeft, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Bot, Database, RefreshCw, Sparkles, ArrowLeft, CheckCircle2, AlertTriangle, BarChart3 } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { adminAPI } from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
@@ -14,18 +14,22 @@ const messages = {
     noAccess: 'Только администратор может запускать синхронизацию.',
     back: 'Назад',
     options: 'Параметры enrichment',
+    analyticsInfoTitle: 'Как работает синхронизация HH.kz',
+    analyticsInfoText: 'Если модуль Болжам открыт впервые и таблицы еще пустые, система сама поднимает демо-историю. Кнопка HH.kz ниже нужна для live-обновления вакансий, зарплат и навыков в фоне.',
     limit: 'Лимит учреждений',
     force: 'Игнорировать last_enriched_at',
     actions: {
       sync: 'Sync registry',
       enrich: 'Enrich websites',
       combined: 'Sync + Enrich',
+      analytics: 'Sync HH.kz analytics',
       ai: 'AI Sync',
     },
     descriptions: {
       sync: 'Обновляет официальный реестр вузов и колледжей из доступных источников и дополняет их структурированными данными.',
       enrich: 'Собирает программы, стоимость, гранты и общежития с официальных сайтов.',
       combined: 'Сначала обновляет реестр, затем запускает enrichment сайтов.',
+      analytics: 'Запускает live-синхронизацию модуля Болжам с HH.kz. Демо-набор создается автоматически только для первого запуска.',
       ai: 'Пересобирает AI knowledge base для ассистента.',
     },
     running: 'Выполняется...',
@@ -60,18 +64,22 @@ const messages = {
     noAccess: 'Синхрондауды тек әкімші іске қоса алады.',
     back: 'Артқа',
     options: 'Enrichment баптаулары',
+    analyticsInfoTitle: 'HH.kz синхрондауы қалай жұмыс істейді',
+    analyticsInfoText: 'Егер Болжам модулі алғаш рет ашылса және кестелер бос болса, жүйе демо-тарихты өзі толтырады. Төмендегі HH.kz батырмасы бос жұмыс орындары, жалақы және дағдылар бойынша live-жинауды фондық режимде іске қосады.',
     limit: 'Мекеме лимиті',
     force: 'last_enriched_at параметрін елемеу',
     actions: {
       sync: 'Sync registry',
       enrich: 'Enrich websites',
       combined: 'Sync + Enrich',
+      analytics: 'HH.kz аналитикасын sync',
       ai: 'AI Sync',
     },
     descriptions: {
       sync: 'Қолжетімді дереккөздерден ЖОО мен колледж тізілімін жаңартып, құрылымдалған деректермен толықтырады.',
       enrich: 'Ресми сайттардан бағдарламалар, бағалар, гранттар және жатақхана деректерін жинайды.',
       combined: 'Алдымен реестрді жаңартады, кейін сайт enrichment іске қосады.',
+      analytics: 'Болжам модулін HH.kz-тен live деректермен жаңартады. Демо-жинақ тек алғашқы ашылғанда автоматты түрде жасалады.',
       ai: 'AI көмекшісі үшін knowledge base қайта құрады.',
     },
     running: 'Орындалуда...',
@@ -106,18 +114,22 @@ const messages = {
     noAccess: 'Only administrators can run sync actions.',
     back: 'Back',
     options: 'Enrichment options',
+    analyticsInfoTitle: 'How HH.kz sync works',
+    analyticsInfoText: 'When Bolzham is opened for the first time and the analytics tables are empty, the app seeds demo history automatically. The HH.kz action below is for live background refresh of vacancies, salaries, and skills.',
     limit: 'Institution limit',
     force: 'Ignore last_enriched_at',
     actions: {
       sync: 'Sync registry',
       enrich: 'Enrich websites',
       combined: 'Sync + Enrich',
+      analytics: 'Sync HH.kz analytics',
       ai: 'AI Sync',
     },
     descriptions: {
       sync: 'Refreshes the institutions registry from available sources and adds structured source data.',
       enrich: 'Collects programs, tuition, grants and dormitory data from official websites.',
       combined: 'Runs registry sync first and then website enrichment.',
+      analytics: 'Runs a live HH.kz refresh for the Bolzham labor-market module. Demo history is only auto-seeded for the first launch.',
       ai: 'Rebuilds the AI assistant knowledge base.',
     },
     running: 'Running...',
@@ -187,6 +199,9 @@ const AiSyncPage = () => {
       if (action === 'combined') {
         return adminAPI.syncOfficialData({ include_enrichment: true, enrichment_limit: limit, force_enrichment: force });
       }
+      if (action === 'analytics') {
+        return adminAPI.syncMarketAnalytics();
+      }
       return adminAPI.syncAIKnowledge();
     },
     onSuccess: (response) => {
@@ -205,6 +220,7 @@ const AiSyncPage = () => {
     { key: 'sync', icon: Database, title: t('actions.sync'), description: t('descriptions.sync'), color: 'from-sky-500 to-blue-500' },
     { key: 'enrich', icon: Sparkles, title: t('actions.enrich'), description: t('descriptions.enrich'), color: 'from-emerald-500 to-teal-500' },
     { key: 'combined', icon: RefreshCw, title: t('actions.combined'), description: t('descriptions.combined'), color: 'from-violet-500 to-fuchsia-500' },
+    { key: 'analytics', icon: BarChart3, title: t('actions.analytics'), description: t('descriptions.analytics'), color: 'from-amber-500 to-orange-500' },
     { key: 'ai', icon: Bot, title: t('actions.ai'), description: t('descriptions.ai'), color: 'from-slate-800 to-slate-950' },
   ];
   const healthItems = healthQuery.data?.sources || [];
@@ -250,7 +266,19 @@ const AiSyncPage = () => {
         </div>
       </Card>
 
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+      <Card className="border-slate-200 p-6 shadow-sm">
+        <div className="flex items-start gap-4">
+          <div className="rounded-2xl bg-amber-100 p-3 text-amber-700">
+            <BarChart3 className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">{t('analyticsInfoTitle')}</h2>
+            <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-500">{t('analyticsInfoText')}</p>
+          </div>
+        </div>
+      </Card>
+
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-5">
         {actions.map((action) => {
           const running = mutation.isPending && activeAction === action.key;
           return (

@@ -9,7 +9,7 @@ import { usePageTranslations } from '../../utils/usePageTranslations';
 const messages = {
   ru: {
     heading: 'Панель управления',
-    subheading: 'Ручное обновление данных, ETL, AI-инструментов и учетных записей платформы',
+    subheading: 'Ручное обновление данных, ETL, HH.kz аналитики, AI-инструментов и учетных записей платформы',
     role: 'Администратор',
     noAccess: 'Доступ к административным разделам есть только у администратора.',
     actions: 'Основные действия',
@@ -20,12 +20,12 @@ const messages = {
       catalog: { title: 'Каталог', description: 'Проверить, как новые данные отображаются в общем каталоге.' },
       users: { title: 'Аккаунты', description: 'Создавать и редактировать пользовательские и админские аккаунты.' },
     },
-    metrics: { refresh: 'Ручное обновление', etl: 'Website ETL', ai: 'AI база знаний', catalog: 'Каталог данных' },
+    metrics: { refresh: 'Ручное обновление', etl: 'Источники', ai: 'AI база знаний', catalog: 'Каталог данных' },
     buttons: { open: 'Открыть', openCatalog: 'Открыть каталог', openSyncPage: 'Открыть центр синхронизации', loading: 'Идет оценка ИИ...' },
   },
   kz: {
     heading: 'Басқару панелі',
-    subheading: 'Платформа үшін деректерді, ETL, AI құралдарын және аккаунттарды қолмен жаңарту',
+    subheading: 'Платформа үшін деректерді, ETL, HH.kz аналитикасын, AI құралдарын және аккаунттарды қолмен жаңарту',
     role: 'Әкімші',
     noAccess: 'Әкімшілік бөлімдерге тек әкімші кіре алады.',
     actions: 'Негізгі әрекеттер',
@@ -36,12 +36,12 @@ const messages = {
       catalog: { title: 'Каталог', description: 'Жаңа деректердің жалпы каталогта қалай көрінетінін тексеру.' },
       users: { title: 'Аккаунттар', description: 'Пайдаланушы және әкімші аккаунттарын құру мен өңдеу.' },
     },
-    metrics: { refresh: 'Қолмен жаңарту', etl: 'Website ETL', ai: 'AI білім базасы', catalog: 'Деректер каталогы' },
+    metrics: { refresh: 'Қолмен жаңарту', etl: 'Дереккөздер', ai: 'AI білім базасы', catalog: 'Деректер каталогы' },
     buttons: { open: 'Ашу', openCatalog: 'Каталогты ашу', openSyncPage: 'Синхрондау орталығын ашу', loading: 'AI бағалауда...' },
   },
   en: {
     heading: 'Admin dashboard',
-    subheading: 'Manual refresh of registry data, ETL, AI tools, and platform accounts',
+    subheading: 'Manual refresh of registry data, ETL, HH.kz analytics, AI tools, and platform accounts',
     role: 'Administrator',
     noAccess: 'Only administrators can access admin sections.',
     actions: 'Primary actions',
@@ -52,7 +52,7 @@ const messages = {
       catalog: { title: 'Catalog', description: 'Check how the new data appears in the main catalog.' },
       users: { title: 'Accounts', description: 'Create and edit user and admin accounts.' },
     },
-    metrics: { refresh: 'Manual refresh', etl: 'Website ETL', ai: 'AI knowledge base', catalog: 'Data catalog' },
+    metrics: { refresh: 'Manual refresh', etl: 'Sources', ai: 'AI knowledge base', catalog: 'Data catalog' },
     buttons: { open: 'Open', openCatalog: 'Open catalog', openSyncPage: 'Open sync center', loading: 'AI is rating...' },
   },
 };
@@ -91,7 +91,7 @@ const AdminDashboard = () => {
 
   const metrics = [
     { label: t('metrics.refresh'), value: 'Sync + Enrich', icon: Wrench },
-    { label: t('metrics.etl'), value: 'gov.kz + sites', icon: Sparkles },
+    { label: t('metrics.etl'), value: 'gov.kz + sites + HH.kz', icon: Sparkles },
     { label: t('metrics.ai'), value: 'Vector DB', icon: Bot },
     { label: t('metrics.catalog'), value: 'Live backend', icon: Database },
   ];

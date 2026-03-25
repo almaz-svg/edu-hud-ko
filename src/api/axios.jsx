@@ -108,6 +108,7 @@ export const careerValidatorAPI = {
 export const adminAPI = {
   syncOfficialData: (params = {}) => apiClient.post('/admin/sync-official-data', null, { params, timeout: 0 }),
   enrichOfficialData: (params = {}) => apiClient.post('/admin/enrich-official-data', null, { params, timeout: 0 }),
+  syncMarketAnalytics: (params = {}) => apiClient.post('/admin/sync-market-analytics', null, { params, timeout: 0 }),
   getSourceHealth: (params = {}) => apiClient.get('/admin/source-health', { params }),
   syncAIKnowledge: () => apiClient.post('/ai/sync', null, { timeout: 180000 }),
   getUsers: () => apiClient.get('/admin/users'),
