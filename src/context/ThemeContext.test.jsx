@@ -22,6 +22,16 @@ describe('ThemeProvider', () => {
     localStorage.clear();
     document.documentElement.removeAttribute('data-theme');
     document.documentElement.style.colorScheme = '';
+    window.matchMedia = (query) => ({
+      matches: query === '(prefers-color-scheme: dark)' ? false : false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    });
   });
 
   it('uses light theme by default and persists changes', () => {
@@ -46,6 +56,28 @@ describe('ThemeProvider', () => {
 
   it('restores the saved theme from localStorage', () => {
     localStorage.setItem('eduhub_theme', 'dark');
+
+    render(
+      <ThemeProvider>
+        <ThemeProbe />
+      </ThemeProvider>
+    );
+
+    expect(screen.getByRole('button', { name: 'dark' })).toBeInTheDocument();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+  });
+
+  it('falls back to system dark preference when there is no saved theme', () => {
+    window.matchMedia = () => ({
+      matches: true,
+      media: '(prefers-color-scheme: dark)',
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    });
 
     render(
       <ThemeProvider>

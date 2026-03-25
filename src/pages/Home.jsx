@@ -11,6 +11,7 @@ import {
   Search,
   Sparkles,
   Star,
+  TrendingUp,
   Users,
 } from 'lucide-react';
 import { universitiesAPI } from '../api/axios';
@@ -22,8 +23,8 @@ import { usePageTranslations } from '../utils/usePageTranslations';
 const messages = {
   ru: {
     heroBadge: 'Живые данные и карта учреждений',
-    heading: 'Спокойно выберите свой следующий шаг в образовании',
-    subheading: 'EduHub помогает школьникам, абитуриентам и родителям исследовать вузы и колледжи без хаоса: сравнивать варианты, сохранять сильные находки и получать понятные AI-подсказки.',
+    heading: 'Выбирайте следующий шаг в образовании спокойнее и точнее',
+    subheading: 'EduHub помогает исследовать университеты и колледжи, сравнивать варианты, сохранять сильные находки и использовать AI-инструменты без информационного хаоса.',
     openCatalog: 'Открыть каталог',
     openAssistant: 'Поговорить с AI',
     stats: {
@@ -34,48 +35,51 @@ const messages = {
     },
     sections: {
       quickStart: 'С чего начать',
-      featuredTools: 'Поддержка выбора',
+      featuredTools: 'Инструменты выбора',
       map: 'Карта учреждений',
     },
-    quickStartLead: 'EduHub помогает двигаться от первого интереса к осознанному выбору без лишней тревоги.',
+    quickStartLead: 'Маршрут можно собрать постепенно: от первого интереса к осознанному выбору.',
     quickStart: {
-      catalog: 'Исследовать каталог',
-      catalogText: 'Отберите города, стоимость, общежитие и рейтинг в одном месте.',
+      catalog: 'Изучить каталог',
+      catalogText: 'Фильтруйте учреждения по городу, стоимости, общежитию и рейтингу.',
       favorites: 'Собрать избранное',
-      favoritesText: 'Сохраняйте варианты, к которым хотите вернуться позже.',
+      favoritesText: 'Сохраняйте сильные варианты и возвращайтесь к ним позже.',
       compare: 'Сравнить варианты',
-      compareText: 'Увидьте различия по рейтингам, программам и стоимости.',
-      assistant: 'Задать вопрос AI',
-      assistantText: 'Получите объяснение простым языком без перегруза цифрами.',
+      compareText: 'Смотрите различия по программам, цене и общему профилю.',
+      assistant: 'Спросить AI',
+      assistantText: 'Получайте объяснения простым языком и без перегруза.',
     },
     tools: {
       assistant: {
         title: 'AI ассистент',
-        description: 'Помогает быстро разобраться в программах, общежитиях, траекториях поступления и учебной нагрузке.',
+        description: 'Помогает быстро разобраться в программах, общежитиях, поступлении и учебной нагрузке.',
       },
       guide: {
         title: 'Профгид',
-        description: 'Мягкий сценарий профориентации, который помогает понять сильные стороны и интересы.',
+        description: 'Мягкий сценарий профориентации, который помогает увидеть сильные стороны и интересы.',
+      },
+      analytics: {
+        title: 'Болжам',
+        description: 'Новая аналитика рынка труда с зарплатами, спросом и навыками по профессиям.',
       },
       validator: {
         title: 'Career Validator',
-        description: 'Практический модуль для проверки резюме и подготовки к интервью без ощущения экзамена.',
+        description: 'Практический модуль для подготовки к резюме и интервью без ощущения экзамена.',
       },
     },
     mapTitle: 'Посмотрите географию возможностей',
-    mapText: 'Карта помогает быстро увидеть, где сосредоточены сильные университеты и колледжи, а затем перейти в каталог и сузить выбор.',
-    // mapLead: 'Карта вынесена в отдельный полноширинный блок, чтобы на больших экранах география возможностей читалась как самостоятельный инструмент, а не как вложенная карточка.',
+    mapText: 'Карта помогает быстро понять, где сосредоточены сильные университеты и колледжи, а потом сузить выбор уже в каталоге.',
     mapSteps: [
       'Найдите интересные города и кластеры программ',
-      'Откройте каталог и сохраните сильные варианты',
+      'Сохраните сильные варианты в избранное',
       'Перейдите к сравнению и уточните решение',
     ],
-    toolsLead: 'Сначала исследуйте данные, затем задавайте вопросы и только потом переходите к решению.',
+    toolsLead: 'Сначала смотрите данные, затем задавайте вопросы, и только после этого принимайте решение.',
   },
   kz: {
     heroBadge: 'Тірі деректер және мекемелер картасы',
-    heading: 'Білімдегі келесі қадамыңызды сабырмен таңдаңыз',
-    subheading: 'EduHub мектеп оқушыларына, талапкерлерге және ата-аналарға ЖОО мен колледждерді ретсіздіксіз зерттеуге көмектеседі: нұсқаларды салыстыруға, мықты таңдауларды сақтауға және түсінікті AI кеңесін алуға мүмкіндік береді.',
+    heading: 'Білімдегі келесі қадамды сабырмен әрі нақты таңдаңыз',
+    subheading: 'EduHub университеттер мен колледждерді зерттеуге, нұсқаларды салыстыруға, мықты таңдауларды сақтауға және AI-құралдарды түсінікті қолдануға көмектеседі.',
     openCatalog: 'Каталогты ашу',
     openAssistant: 'AI-мен сөйлесу',
     stats: {
@@ -86,48 +90,51 @@ const messages = {
     },
     sections: {
       quickStart: 'Неден бастауға болады',
-      featuredTools: 'Таңдауды қолдау',
+      featuredTools: 'Таңдау құралдары',
       map: 'Мекемелер картасы',
     },
-    quickStartLead: 'EduHub алғашқы қызығушылықтан саналы таңдауға дейін артық уайымсыз жетуге көмектеседі.',
+    quickStartLead: 'Маршрутты кезең-кезеңімен құруға болады: алғашқы қызығушылықтан саналы таңдауға дейін.',
     quickStart: {
       catalog: 'Каталогты зерттеу',
-      catalogText: 'Қала, баға, жатақхана және рейтинг бойынша сүзгілерді бір жерден қолданыңыз.',
+      catalogText: 'Қала, баға, жатақхана және рейтинг бойынша сүзгілерді қолданыңыз.',
       favorites: 'Таңдаулыларды жинау',
-      favoritesText: 'Кейін қайта қарағыңыз келетін нұсқаларды сақтаңыз.',
+      favoritesText: 'Мықты нұсқаларды сақтап, кейін қайта оралыңыз.',
       compare: 'Нұсқаларды салыстыру',
-      compareText: 'Рейтинг, бағдарлама және баға бойынша айырмашылықтарды көріңіз.',
-      assistant: 'AI-ға сұрақ қою',
-      assistantText: 'Артық жүктемесіз, қарапайым тілмен түсіндірме алыңыз.',
+      compareText: 'Бағдарлама, баға және жалпы профиль бойынша айырмашылықты көріңіз.',
+      assistant: 'AI-дан сұрау',
+      assistantText: 'Қарапайым тілмен түсіндірме алыңыз.',
     },
     tools: {
       assistant: {
         title: 'AI көмекші',
-        description: 'Бағдарламалар, жатақхана, түсу жолдары және оқу жүктемесі бойынша тез түсінуге көмектеседі.',
+        description: 'Бағдарламалар, жатақхана, түсу және оқу жүктемесі бойынша тез түсінуге көмектеседі.',
       },
       guide: {
         title: 'Кәсіп гиді',
-        description: 'Қызығушылық пен күшті жақтарды түсінуге көмектесетін жұмсақ профориентация сценарийі.',
+        description: 'Қызығушылық пен күшті жақтарды ашуға көмектесетін жұмсақ бағыттау сценарийі.',
+      },
+      analytics: {
+        title: 'Болжам',
+        description: 'Мамандықтар бойынша жалақы, сұраныс және дағдылар аналитикасы.',
       },
       validator: {
         title: 'Career Validator',
-        description: 'Резюмені тексеруге және interview-ге дайындалуға арналған практикалық модуль.',
+        description: 'Резюме мен интервьюге дайындалуға арналған практикалық модуль.',
       },
     },
     mapTitle: 'Мүмкіндіктер географиясын қараңыз',
-    mapText: 'Карта мықты университеттер мен колледждер шоғырланған қалаларды тез көруге, кейін каталогқа өтіп таңдауды нақтылауға көмектеседі.',
-    mapLead: 'Карта үлкен экрандарда мүмкіндіктер географиясы анық көрінуі үшін жеке толық енді блокқа шығарылды.',
+    mapText: 'Карта мықты университеттер мен колледждер шоғырланған қалаларды тез көруге, кейін каталогта таңдауды нақтылауға көмектеседі.',
     mapSteps: [
       'Қызықты қалалар мен бағдарлама кластерлерін табыңыз',
-      'Каталогқа өтіп, мықты нұсқаларды сақтаңыз',
+      'Мықты нұсқаларды таңдаулыларға сақтаңыз',
       'Салыстыруға өтіп, шешімді нақтылаңыз',
     ],
-    toolsLead: 'Әуелі деректерді зерттеп, кейін сұрақ қойып, содан соң ғана шешімге көшіңіз.',
+    toolsLead: 'Алдымен деректерді зерттеңіз, кейін сұрақ қойыңыз, содан соң ғана шешімге келіңіз.',
   },
   en: {
     heroBadge: 'Live data and institutions map',
     heading: 'Choose your next step in education with more clarity',
-    subheading: 'EduHub helps students, applicants, and parents explore universities and colleges without chaos: compare options, save strong candidates, and get clear AI guidance.',
+    subheading: 'EduHub helps you explore universities and colleges, compare options, save strong candidates, and use AI tools without information overload.',
     openCatalog: 'Open catalog',
     openAssistant: 'Talk to AI',
     stats: {
@@ -138,43 +145,46 @@ const messages = {
     },
     sections: {
       quickStart: 'Where to begin',
-      featuredTools: 'Decision support',
+      featuredTools: 'Decision tools',
       map: 'Institutions map',
     },
-    quickStartLead: 'EduHub helps you move from first curiosity to a more confident decision without extra anxiety.',
+    quickStartLead: 'Build your route step by step, from first curiosity to a confident decision.',
     quickStart: {
       catalog: 'Browse the catalog',
-      catalogText: 'Filter by city, tuition, dormitory, and rating in one place.',
-      favorites: 'Build your shortlist',
-      favoritesText: 'Save options you want to revisit later.',
+      catalogText: 'Filter institutions by city, tuition, dormitory, and rating.',
+      favorites: 'Build a shortlist',
+      favoritesText: 'Save strong options and return to them later.',
       compare: 'Compare options',
-      compareText: 'See differences in ratings, programs, and pricing quickly.',
+      compareText: 'See differences in programs, pricing, and profile quickly.',
       assistant: 'Ask AI',
-      assistantText: 'Get plain-language guidance without drowning in numbers.',
+      assistantText: 'Get clear explanations without drowning in details.',
     },
     tools: {
       assistant: {
         title: 'AI assistant',
-        description: 'Explains programs, dormitories, admission routes, and workload in a simple format.',
+        description: 'Explains programs, dormitories, admission paths, and workload in a simple format.',
       },
       guide: {
         title: 'Career Guide',
-        description: 'A gentle guidance flow that helps reveal strengths, interests, and possible directions.',
+        description: 'A gentle guidance flow that helps reveal strengths and interests.',
+      },
+      analytics: {
+        title: 'Bolzham',
+        description: 'New labor-market analytics with salaries, demand, and top skills by profession.',
       },
       validator: {
         title: 'Career Validator',
-        description: 'A practical module for resume review and interview prep without the feeling of an exam.',
+        description: 'A practical module for resume and interview preparation without the exam feeling.',
       },
     },
     mapTitle: 'Explore the geography of opportunities',
-    mapText: 'Use the map to see where strong universities and colleges are concentrated, then jump into the catalog and narrow your options.',
-    mapLead: 'The map now lives in a dedicated full-width block so it reads like a primary exploration tool rather than a nested side card.',
+    mapText: 'Use the map to see where strong institutions are concentrated, then move into the catalog and narrow your selection.',
     mapSteps: [
       'Find interesting cities and program clusters',
-      'Open the catalog and save strong options',
+      'Save strong options to favorites',
       'Move to comparison and refine the final choice',
     ],
-    toolsLead: 'First explore the data, then ask questions, and only after that move toward a decision.',
+    toolsLead: 'Explore the data first, ask questions second, and only then move toward a decision.',
   },
 };
 
@@ -312,6 +322,13 @@ const Home = () => {
       gradient: 'bg-linear-to-br from-violet-500 via-fuchsia-500 to-pink-500',
     },
     {
+      icon: TrendingUp,
+      title: t('tools.analytics.title'),
+      description: t('tools.analytics.description'),
+      path: '/career-analytics',
+      gradient: 'bg-linear-to-br from-amber-500 via-orange-500 to-rose-500',
+    },
+    {
       icon: ClipboardCheck,
       title: t('tools.validator.title'),
       description: t('tools.validator.description'),
@@ -387,7 +404,6 @@ const Home = () => {
             </div>
             <h2 className="mt-4 text-3xl font-bold text-(--text)">{t('mapTitle')}</h2>
             <p className="mt-3 text-sm leading-7 app-text-muted">{t('mapText')}</p>
-            <p className="mt-3 text-sm leading-7 app-text-muted">{t('mapLead')}</p>
           </div>
 
           <button
@@ -420,7 +436,7 @@ const Home = () => {
           <h2 className="text-2xl font-bold text-(--text)">{t('sections.featuredTools')}</h2>
           <p className="mt-2 text-sm app-text-muted">{t('toolsLead')}</p>
         </div>
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
           {tools.map((tool) => (
             <ToolCard
               key={tool.title}

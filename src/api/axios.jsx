@@ -92,6 +92,11 @@ export const careerAPI = {
   answer: (data) => apiClient.post('/career/answer', data),
 };
 
+export const analyticsAPI = {
+  getFilters: () => apiClient.get('/analytics/filters'),
+  getForecast: (params) => apiClient.get('/analytics/forecast', { params }),
+};
+
 export const careerValidatorAPI = {
   start: (data) => apiClient.post('/resume-validator/start', data),
   answer: (data) => apiClient.post('/resume-validator/answer', data),

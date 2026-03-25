@@ -6,7 +6,6 @@ import {
   Brain,
   ClipboardCheck,
   Compass,
-  ExternalLink,
   GitCompare,
   Globe,
   GraduationCap,
@@ -17,6 +16,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
   Users,
   X,
 } from 'lucide-react';
@@ -30,7 +30,7 @@ import { usePageTranslations } from '../../utils/usePageTranslations';
 const messages = {
   ru: {
     title: 'Платформа вузов и колледжей',
-    analytics: 'Аналитика образования',
+    subtitle: 'Сравнение, ИИ-инструменты и карьерная аналитика',
     navigation: 'Навигация',
     tools: 'Инструменты',
     admin: 'Администрирование',
@@ -38,15 +38,17 @@ const messages = {
     login: 'Войти в систему',
     openMenu: 'Открыть меню',
     closeMenu: 'Закрыть меню',
+    profile: 'Мой профиль',
+    noName: 'Без имени',
     menu: {
       home: 'Главная',
       catalog: 'Каталог',
       compare: 'Сравнение',
       favorites: 'Избранное',
       aiChat: 'AI ассистент',
+      boljam: 'Болжам',
       careerGuide: 'Профгид',
-      careerValidator: 'Карьерный валидатор',
-      boljam: 'Анализ рынка',
+      careerValidator: 'Career Validator',
       adminDashboard: 'Панель управления',
       aiSync: 'Sync + Enrich',
       adminUsers: 'Аккаунты',
@@ -55,7 +57,7 @@ const messages = {
   },
   kz: {
     title: 'ЖОО және колледж платформасы',
-    analytics: 'Білім аналитикасы',
+    subtitle: 'Салыстыру, AI-құралдар және мансап аналитикасы',
     navigation: 'Навигация',
     tools: 'Құралдар',
     admin: 'Әкімшілік',
@@ -63,15 +65,17 @@ const messages = {
     login: 'Жүйеге кіру',
     openMenu: 'Мәзірді ашу',
     closeMenu: 'Мәзірді жабу',
+    profile: 'Менің профилім',
+    noName: 'Аты жоқ',
     menu: {
       home: 'Басты бет',
       catalog: 'Каталог',
       compare: 'Салыстыру',
       favorites: 'Таңдаулылар',
       aiChat: 'AI көмекші',
+      boljam: 'Болжам',
       careerGuide: 'Кәсіп гиді',
-      careerValidator: 'Карьера валидаторы',
-      boljam: 'Нарықты талдау',
+      careerValidator: 'Career Validator',
       adminDashboard: 'Басқару панелі',
       aiSync: 'Sync + Enrich',
       adminUsers: 'Аккаунттар',
@@ -80,7 +84,7 @@ const messages = {
   },
   en: {
     title: 'Universities and colleges platform',
-    analytics: 'Education analytics',
+    subtitle: 'Comparison, AI tools, and career analytics',
     navigation: 'Navigation',
     tools: 'Tools',
     admin: 'Administration',
@@ -88,15 +92,17 @@ const messages = {
     login: 'Log in',
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
+    profile: 'My profile',
+    noName: 'No name',
     menu: {
       home: 'Home',
       catalog: 'Catalog',
       compare: 'Compare',
       favorites: 'Favorites',
       aiChat: 'AI assistant',
+      boljam: 'Bolzham',
       careerGuide: 'Career Guide',
       careerValidator: 'Career Validator',
-      boljam: 'Market analysis',
       adminDashboard: 'Admin dashboard',
       aiSync: 'Sync + Enrich',
       adminUsers: 'Accounts',
@@ -141,7 +147,7 @@ const Layout = () => {
     { icon: GitCompare, label: t('menu.compare'), path: '/compare' },
     { icon: Heart, label: t('menu.favorites'), path: '/favorites' },
     { icon: Bot, label: t('menu.aiChat'), path: '/ai-chat' },
-    { icon: Brain, label: t('menu.boljam'), path: 'https://boljam.dulaty.kz/', external: true },
+    { icon: TrendingUp, label: t('menu.boljam'), path: '/career-analytics' },
   ];
 
   const toolItems = [
@@ -150,7 +156,7 @@ const Layout = () => {
   ];
 
   const renderNavItem = (item) => {
-    const isActive = !item.external && pathname === item.path;
+    const isActive = pathname === item.path;
     const baseClass = cn(
       'group flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium transition',
       isActive
@@ -158,8 +164,8 @@ const Layout = () => {
         : 'app-text-muted hover:bg-(--surface-muted) hover:text-(--text)'
     );
 
-    const content = (
-      <>
+    return (
+      <Link key={item.path} to={item.path} className={baseClass} onClick={() => setIsSidebarOpen(false)}>
         <div className="flex items-center gap-3">
           <div
             className={cn(
@@ -173,21 +179,6 @@ const Layout = () => {
           </div>
           <span>{item.label}</span>
         </div>
-        {item.external ? <ExternalLink className="h-4 w-4 opacity-60" /> : null}
-      </>
-    );
-
-    if (item.external) {
-      return (
-        <a key={item.label} href={item.path} target="_blank" rel="noreferrer" className={baseClass} onClick={() => setIsSidebarOpen(false)}>
-          {content}
-        </a>
-      );
-    }
-
-    return (
-      <Link key={item.path} to={item.path} className={baseClass} onClick={() => setIsSidebarOpen(false)}>
-        {content}
       </Link>
     );
   };
@@ -230,7 +221,7 @@ const Layout = () => {
               </div>
               <div>
                 <div className="text-xl font-bold text-(--text)">EduHub</div>
-                <div className="text-xs font-medium app-text-muted">{t('analytics')}</div>
+                <div className="text-xs font-medium app-text-muted">{t('subtitle')}</div>
               </div>
             </Link>
 
@@ -260,15 +251,13 @@ const Layout = () => {
             <div className="space-y-2">
               {toolItems.map((item) => {
                 const active = pathname === item.path;
-                
-                // Используем !text-... чтобы цвет текста не менялся глобальными стилями в темной теме
                 const accentClass = item.accent === 'cyan'
                   ? active
-                    ? 'from-cyan-600 to-blue-600 text-white!'
-                    : 'from-cyan-50 to-blue-50 !text-cyan-700 hover:from-cyan-100 hover:to-blue-100'
+                    ? 'from-cyan-600 to-blue-600 text-white'
+                    : 'from-cyan-50 to-blue-50 text-cyan-700 hover:from-cyan-100 hover:to-blue-100'
                   : active
-                    ? 'from-violet-600 to-fuchsia-600 text-white!'
-                    : 'from-violet-50 to-fuchsia-50 !text-violet-700 hover:from-violet-100 hover:to-fuchsia-100';
+                    ? 'from-violet-600 to-fuchsia-600 text-white'
+                    : 'from-violet-50 to-fuchsia-50 text-violet-700 hover:from-violet-100 hover:to-fuchsia-100';
 
                 return (
                   <Link
@@ -277,8 +266,7 @@ const Layout = () => {
                     onClick={() => setIsSidebarOpen(false)}
                     className={cn('flex items-center gap-3 rounded-2xl bg-linear-to-r px-4 py-3 text-sm font-semibold transition', accentClass)}
                   >
-                    {/* Фон иконки также жестко фиксируем белым */}
-                    <div className={cn('rounded-xl p-2', active ? 'bg-white/15' : 'bg-white!')}>
+                    <div className={cn('rounded-xl p-2', active ? 'bg-white/15' : 'bg-white')}>
                       <item.icon className="h-4 w-4" />
                     </div>
                     <span>{item.label}</span>
@@ -292,8 +280,7 @@ const Layout = () => {
                   setIsSidebarOpen(false);
                   setShow3DTour(true);
                 }}
-                // Жестко фиксируем !text-white для 3D тура
-                className="flex w-full items-center gap-3 rounded-2xl bg-linear-to-r from-emerald-500 to-teal-500 px-4 py-3 text-sm font-semibold text-white! transition hover:from-emerald-600 hover:to-teal-600"
+                className="flex w-full items-center gap-3 rounded-2xl bg-linear-to-r from-emerald-500 to-teal-500 px-4 py-3 text-sm font-semibold text-white transition hover:from-emerald-600 hover:to-teal-600"
               >
                 <div className="rounded-xl bg-white/15 p-2">
                   <Globe className="h-4 w-4" />
@@ -303,7 +290,7 @@ const Layout = () => {
             </div>
           </section>
 
-          {isAdmin && (
+          {isAdmin ? (
             <section>
               <div className="mb-3 flex items-center gap-2 px-2 text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">
                 <ShieldCheck className="h-3.5 w-3.5" />
@@ -311,23 +298,22 @@ const Layout = () => {
               </div>
               <div className="space-y-2">
                 {renderNavItem({ icon: ShieldCheck, label: t('menu.adminDashboard'), path: '/admin' })}
-                {renderNavItem({ icon: Bot, label: t('menu.aiSync'), path: '/admin/ai-sync' })}
+                {renderNavItem({ icon: Brain, label: t('menu.aiSync'), path: '/admin/ai-sync' })}
                 {isSuperAdmin ? renderNavItem({ icon: Users, label: t('menu.adminUsers'), path: '/admin/users' }) : null}
               </div>
             </section>
-          )}
+          ) : null}
         </nav>
 
         <div className="border-t app-border p-4">
           {user ? (
             <div className="app-muted-panel rounded-2xl border p-4">
               <div className="flex items-center gap-2">
-                
-                <Link 
-                  to="/profile" 
+                <Link
+                  to="/profile"
                   onClick={() => setIsSidebarOpen(false)}
-                  className="flex flex-1 min-w-0 items-center gap-3 hover:opacity-75 transition-opacity cursor-pointer"
-                  title="Мой профиль"
+                  className="flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-75"
+                  title={t('profile')}
                 >
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-(--accent-strong) text-sm font-bold text-white shadow-sm">
                     {user.avatar_url ? (
@@ -338,7 +324,7 @@ const Layout = () => {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold text-(--text)">
-                      {user.full_name || 'Без имени'}
+                      {user.full_name || t('noName')}
                     </div>
                     <div className="truncate text-xs app-text-muted">{user.email}</div>
                   </div>
@@ -352,7 +338,6 @@ const Layout = () => {
                 >
                   <LogOut className="h-4 w-4" />
                 </button>
-                
               </div>
             </div>
           ) : (
@@ -389,7 +374,7 @@ const Layout = () => {
                 </div>
                 <div className="min-w-0">
                   <div className="truncate text-base font-bold text-(--text)">EduHub</div>
-                  <div className="truncate text-xs app-text-muted">{t('analytics')}</div>
+                  <div className="truncate text-xs app-text-muted">{t('subtitle')}</div>
                 </div>
               </Link>
             </div>

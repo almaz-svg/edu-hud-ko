@@ -10,7 +10,12 @@ const getInitialTheme = () => {
   }
 
   const storedTheme = window.localStorage.getItem(STORAGE_KEY);
-  return THEMES.has(storedTheme) ? storedTheme : 'light';
+  if (THEMES.has(storedTheme)) {
+    return storedTheme;
+  }
+
+  const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+  return prefersDark ? 'dark' : 'light';
 };
 
 export const ThemeProvider = ({ children }) => {

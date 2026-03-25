@@ -7,9 +7,9 @@ const messages = {
   ru: {
     current: 'Тема',
     light: 'Светлая',
-    dark: 'Темная',
+    dark: 'Тёмная',
     switchToLight: 'Переключить на светлую тему',
-    switchToDark: 'Переключить на темную тему',
+    switchToDark: 'Переключить на тёмную тему',
   },
   kz: {
     current: 'Тақырып',
