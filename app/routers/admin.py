@@ -12,6 +12,7 @@ from app.db.models import RoleEnum, University, User
 from app.dependencies import require_admin, require_super_admin
 from app.schemas.user import UserAdminCreate, UserAdminListResponse, UserAdminUpdate
 from app.services.ai_rating_service import AIRatingService
+from app.services.analytics_service import AnalyticsService
 from scripts.enrich_official_institutions import enrich_institutions_from_websites
 from scripts.import_json import import_university_from_json
 from scripts.sync_official_institutions import get_source_health_report, sync_official_sources
@@ -72,6 +73,18 @@ async def process_ai_ratings_bg():
             print(f"❌ [ФОН ОШИБКА] Глобальный сбой ИИ-воркера: {e}")
 
 
+async def bg_sync_market_analytics(demo_only: bool):
+    """Фоновая задача для обновления аналитики рынка труда."""
+    async with AsyncSessionLocal() as db:
+        try:
+            mode = 'demo' if demo_only else 'live HH.kz'
+            print(f"⏳ [ФОН] Запуск обновления аналитики рынка труда ({mode})...")
+            result = await AnalyticsService.refresh_forecasts(db, live=not demo_only)
+            print(f"✅ [ФОН] Аналитика рынка труда обновлена: {result}")
+        except Exception as e:
+            print(f"❌ [ФОН ОШИБКА] Сбой в процессе обновления аналитики рынка труда: {e}")
+
+
 
 @router.post('/sync-official-data')
 async def sync_official_data(
@@ -127,6 +140,19 @@ async def calculate_ai_ratings(
     return {
         "status": "accepted", 
         "message": f"Процесс запущен в фоне! ИИ оценит {count} вузов. Ожидайте появления результатов."
+    }
+
+
+@router.post('/sync-market-analytics')
+async def sync_market_analytics(
+    demo_only: bool = Query(False),
+    _: User = Depends(require_admin),
+):
+    asyncio.create_task(bg_sync_market_analytics(demo_only=demo_only))
+    mode_text = 'демо-режиме' if demo_only else 'режиме live-сбора с HH.kz'
+    return {
+        "status": "accepted",
+        "message": f"Обновление аналитики рынка труда запущено в фоновом {mode_text}.",
     }
 
 
