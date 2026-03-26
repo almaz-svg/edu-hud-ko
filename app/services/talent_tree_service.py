@@ -627,3 +627,358 @@ class TalentTreeService:
                 "requires_review": True,
             },
         ]
+
+    @classmethod
+    def _build_tree(
+        cls,
+        *,
+        guide_context: dict[str, Any],
+        validator_context: dict[str, Any],
+        target_professions: list[dict[str, Any]],
+        progress_map: dict[str, UserSkillProgress],
+        language: str,
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+        guide_done = bool(guide_context.get("session"))
+        validator_done = bool(validator_context["sessions"])
+        proof_types = ["test_result", "project_link", "certificate", "mentor_review"]
+        nodes: list[dict[str, Any]] = []
+        edges: list[dict[str, Any]] = []
+
+        def add_node(node: dict[str, Any]) -> None:
+            node.setdefault("lane", "core")
+            node.setdefault("profession_slugs", [])
+            node.setdefault("supported_proof_types", proof_types)
+            node.setdefault("proof_type", "test_result")
+            node.setdefault("tags", [])
+            node.setdefault("progress_percentage", STATUS_PROGRESS.get(node["status"], 0))
+            nodes.append(node)
+
+        signal_nodes = [
+            {
+                "id": "signal-career-guide",
+                "title": pick_text(language, "Профгид", "Кәсіп гиді", "Career guide"),
+                "description": pick_text(language, "Определяет личные интересы, сильные стороны и вероятные конечные роли.", "Жеке қызығушылықтарды, күшті жақтарды және ықтимал финал рөлдерді анықтайды.", "Identifies personal interests, strengths, and likely end roles."),
+                "stage_id": "signal",
+                "category": "test",
+                "status": "verified" if guide_done else "available",
+                "tags": ["test-1", "personalization"],
+                "position": {"x": 0, "y": 0},
+            },
+            {
+                "id": "signal-validator",
+                "title": pick_text(language, "Career Validator", "Career Validator", "Career Validator"),
+                "description": pick_text(language, "Проверяет, насколько выбранное направление уже подтверждается ответами и знаниями.", "Таңдалған бағыт жауаптар мен білім арқылы қаншалық расталатынын тексереді.", "Checks how strongly the chosen direction is already supported by answers and knowledge."),
+                "stage_id": "signal",
+                "category": "test",
+                "status": "verified" if validator_done else ("recommended" if guide_done else "locked"),
+                "tags": ["test-2", "verification"],
+                "position": {"x": 0, "y": 1},
+            },
+            {
+                "id": "signal-profile-map",
+                "title": pick_text(language, "Персональная карта мотивации", "Жеке мотивация картасы", "Personal motivation map"),
+                "description": pick_text(language, "Собирает ваши сигналы в понятный профиль и задает персональное направление дерева.", "Сигналдарыңызды түсінікті профильге жинап, ағаштың жеке бағытын қояды.", "Combines your signals into a readable profile and sets the personal direction of the tree."),
+                "stage_id": "signal",
+                "category": "profile",
+                "status": "verified" if guide_done else "available",
+                "tags": ["profile", "motivation"],
+                "position": {"x": 0, "y": 2},
+            },
+        ]
+        for node in signal_nodes:
+            add_node(node)
+
+        for index, item in enumerate(FOUNDATION_NODE_LIBRARY):
+            status, progress, skill_id = cls._resolve_progress(
+                skill_name=item["title"][language],
+                default_status="in_progress" if guide_done else "locked",
+                progress_map=progress_map,
+                validator_skills=validator_context["verified_skills"],
+            )
+            node_id = f"foundation-{item['key']}"
+            add_node(
+                {
+                    "id": node_id,
+                    "title": item["title"][language],
+                    "description": item["description"][language],
+                    "stage_id": "foundation",
+                    "category": "foundation",
+                    "status": status,
+                    "progress_percentage": progress,
+                    "related_skill_id": skill_id,
+                    "tags": item["tags"],
+                    "position": {"x": 1, "y": index},
+                }
+            )
+            for source_id in ("signal-career-guide", "signal-validator", "signal-profile-map"):
+                edges.append({"source": source_id, "target": node_id, "emphasis": "strong" if source_id == "signal-career-guide" else "normal"})
+
+        shared_skills = cls._collect_shared_skills(target_professions)
+        for index, skill_name in enumerate(shared_skills[:4]):
+            status, progress, skill_id = cls._resolve_progress(
+                skill_name=skill_name,
+                default_status="available" if guide_done else "locked",
+                progress_map=progress_map,
+                validator_skills=validator_context["verified_skills"],
+            )
+            node_id = f"shared-{index}"
+            add_node(
+                {
+                    "id": node_id,
+                    "title": skill_name,
+                    "description": pick_text(language, "Эта ветка полезна сразу для нескольких целевых профессий, поэтому усиливает все дерево.", "Бұл тармақ бірнеше мақсатты мамандыққа бірден қажет, сондықтан бүкіл ағашты күшейтеді.", "This branch matters across multiple target professions, so it strengthens the whole tree."),
+                    "stage_id": "shared",
+                    "category": "shared_skill",
+                    "status": status,
+                    "progress_percentage": progress,
+                    "related_skill_id": skill_id,
+                    "is_shared": True,
+                    "profession_slugs": [item["slug"] for item in target_professions if skill_name in (item.get("shared_skills") or [])],
+                    "tags": ["shared", "bridge"],
+                    "position": {"x": 2, "y": index},
+                }
+            )
+            for foundation_node in [node for node in nodes if node["stage_id"] == "foundation"]:
+                edges.append({"source": foundation_node["id"], "target": node_id, "emphasis": "normal"})
+
+        specialization_y = 0
+        launch_sources: list[str] = []
+        for profession in target_professions[:4]:
+            lane = profession["slug"] or f"profession-{profession['profession_id']}"
+            base_status = "available" if guide_done else "locked"
+            for skill_index, skill_name in enumerate((profession.get("unique_skills") or [])[:2]):
+                status, progress, skill_id = cls._resolve_progress(
+                    skill_name=skill_name,
+                    default_status=base_status,
+                    progress_map=progress_map,
+                    validator_skills=validator_context["verified_skills"],
+                )
+                node_id = f"{lane}-skill-{skill_index}"
+                add_node(
+                    {
+                        "id": node_id,
+                        "title": skill_name,
+                        "description": pick_text(language, f"Узел усиливает профиль для трека «{profession['name']}».", f"Бұл түйін «{profession['name']}» трегін күшейтеді.", f"This node strengthens the path toward {profession['name']}."),
+                        "stage_id": "specialization",
+                        "lane": lane,
+                        "category": "specialization_skill",
+                        "status": status,
+                        "progress_percentage": progress,
+                        "related_skill_id": skill_id,
+                        "profession_slugs": [profession["slug"]] if profession["slug"] else [],
+                        "cluster": profession.get("market_cluster"),
+                        "tags": ["specialization"],
+                        "position": {"x": 3, "y": specialization_y},
+                    }
+                )
+                parent_sources = [node["id"] for node in nodes if node["stage_id"] == "shared" and (not node["profession_slugs"] or profession["slug"] in node["profession_slugs"])]
+                for source_id in parent_sources[:2]:
+                    edges.append({"source": source_id, "target": node_id, "emphasis": "normal"})
+                specialization_y += 1
+
+            goal_id = f"{lane}-goal"
+            add_node(
+                {
+                    "id": goal_id,
+                    "title": profession["name"],
+                    "description": pick_text(language, "Одна из финальных ролей персонального дерева. Несколько целей возможны одновременно.", "Жеке ағаштың финал рөлдерінің бірі. Бірнеше мақсат қатар жүруі мүмкін.", "One of the end roles in the personal tree. Several goals can coexist."),
+                    "stage_id": "specialization",
+                    "lane": lane,
+                    "category": "goal",
+                    "status": "goal" if guide_done else "locked",
+                    "profession_slugs": [profession["slug"]] if profession["slug"] else [],
+                    "cluster": profession.get("market_cluster"),
+                    "tags": ["goal", profession.get("market_cluster")],
+                    "position": {"x": 3, "y": specialization_y},
+                }
+            )
+            launch_sources.append(goal_id)
+            for source_id in [node["id"] for node in nodes if node["stage_id"] == "specialization" and node["lane"] == lane and node["id"] != goal_id]:
+                edges.append({"source": source_id, "target": goal_id, "emphasis": "strong"})
+            specialization_y += 1
+
+        for index, item in enumerate(LAUNCH_NODE_LIBRARY):
+            default_status = "recommended" if guide_done else "locked"
+            if item["key"] in {"portfolio", "launch"} and validator_done:
+                default_status = "available"
+            node_id = f"launch-{item['key']}"
+            add_node(
+                {
+                    "id": node_id,
+                    "title": item["title"][language],
+                    "description": item["description"][language],
+                    "stage_id": "launch",
+                    "category": "launch",
+                    "status": default_status,
+                    "tags": item["tags"],
+                    "position": {"x": 4, "y": index},
+                }
+            )
+            for source_id in launch_sources[:4]:
+                edges.append({"source": source_id, "target": node_id, "emphasis": "normal"})
+
+        stages = []
+        for stage_id, title, subtitle in [
+            ("signal", pick_text(language, "Сигналы", "Сигналдар", "Signals"), pick_text(language, "Текущая персонализация из тестов", "Тесттен келген ағымдағы даралау", "Current personalization from tests")),
+            ("foundation", pick_text(language, "База", "База", "Foundation"), pick_text(language, "То, на чем держатся все ветки", "Барлық тармақтарды ұстап тұратын база", "The layer every branch stands on")),
+            ("shared", pick_text(language, "Общие ветки", "Ортақ тармақтар", "Shared branches"), pick_text(language, "Навыки, которые работают сразу на несколько целей", "Бірнеше мақсатқа қатар жұмыс істейтін дағдылар", "Skills that support several goals at once")),
+            ("specialization", pick_text(language, "Специализация", "Мамандану", "Specialization"), pick_text(language, "Разветвление под ваши целевые профессии", "Мақсатты мамандықтарға қарай таралу", "Branches for your target professions")),
+            ("launch", pick_text(language, "Выход в профессию", "Кәсіпке шығу", "Launch"), pick_text(language, "Учеба, доказательства и первые реальные шаги", "Оқу, дәлелдер және алғашқы нақты қадамдар", "Study route, proof, and first real moves")),
+        ]:
+            stage_nodes = [node for node in nodes if node["stage_id"] == stage_id]
+            progress = int(round(sum(node["progress_percentage"] for node in stage_nodes) / len(stage_nodes))) if stage_nodes else 0
+            stages.append({"id": stage_id, "title": title, "subtitle": subtitle, "progress_percentage": progress, "node_ids": [node["id"] for node in stage_nodes]})
+
+        return nodes, edges, stages
+
+    @classmethod
+    def _build_next_actions(
+        cls,
+        *,
+        guide_context: dict[str, Any],
+        validator_context: dict[str, Any],
+        target_professions: list[dict[str, Any]],
+        language: str,
+    ) -> list[str]:
+        actions: list[str] = []
+
+        if not guide_context.get("session"):
+            actions.append(pick_text(language, "Сначала пройдите профгид, чтобы дерево перестроилось под ваши реальные сильные стороны.", "Алдымен кәсіп гидін өтіп, ағашты нақты күшті жақтарыңызға бейімдеңіз.", "Start with the career guide so the tree can adapt to your real strengths."))
+
+        top_profession = target_professions[0]["name"] if target_professions else pick_text(language, "выбранную профессию", "таңдалған мамандықты", "your chosen profession")
+        if not validator_context["sessions"]:
+            actions.append(pick_text(language, f"Затем пройдите Career Validator под трек «{top_profession}», чтобы получить первое подтверждение прогресса.", f"Одан кейін «{top_profession}» трегі бойынша Career Validator өтіп, алғашқы растауды алыңыз.", f"Then take Career Validator for the {top_profession} track to get your first proof of progress."))
+
+        if target_professions:
+            first_shared = next((skill for skill in target_professions[0].get("shared_skills") or []), None)
+            if first_shared:
+                actions.append(pick_text(language, f"Сделайте ближайший фокус на общей ветке «{first_shared}»: она усилит сразу несколько целей.", f"Алғашқы фокусты «{first_shared}» ортақ тармағына қойыңыз: ол бірнеше мақсатты бірден күшейтеді.", f"Put your next focus on the shared branch {first_shared}: it strengthens several goals at once."))
+            first_unique = next((skill for skill in target_professions[0].get("unique_skills") or []), None)
+            if first_unique:
+                actions.append(pick_text(language, f"После этого соберите маленький кейс или проект по узлу «{first_unique}».", f"Одан кейін «{first_unique}» түйіні бойынша шағын кейс не жоба жасаңыз.", f"After that, create a small case or project around the node {first_unique}."))
+
+        return actions[:4]
+
+    @classmethod
+    def _build_source_notes(
+        cls,
+        *,
+        guide_context: dict[str, Any],
+        validator_context: dict[str, Any],
+        catalog_count: int,
+        language: str,
+    ) -> list[str]:
+        notes = [pick_text(language, f"Маршрут опирается на весь каталог профессий: {catalog_count}.", f"Маршрут толық мамандық каталогына сүйенеді: {catalog_count}.", f"The route is built on the full profession catalog: {catalog_count}.")]
+        if guide_context.get("session") and guide_context["session"].created_at:
+            notes.append(pick_text(language, f"Профгид учтен по результатам от {guide_context['session'].created_at.isoformat()}.", f"Кәсіп гиді {guide_context['session'].created_at.isoformat()} нәтижелерімен ескерілді.", f"Career guide results from {guide_context['session'].created_at.isoformat()} were included."))
+        if validator_context["sessions"]:
+            latest = validator_context["sessions"][0]
+            if latest.created_at:
+                notes.append(pick_text(language, f"Career Validator учтен по последней завершенной сессии от {latest.created_at.isoformat()}.", f"Career Validator соңғы аяқталған {latest.created_at.isoformat()} сессиясы арқылы ескерілді.", f"Career Validator was included from the latest completed session on {latest.created_at.isoformat()}."))
+        return notes
+
+    @classmethod
+    def _build_overview(
+        cls,
+        *,
+        nodes: list[dict[str, Any]],
+        catalog_count: int,
+        completed_tests: int,
+        recommended_professions: int,
+    ) -> dict[str, Any]:
+        verified_nodes = sum(1 for node in nodes if node["status"] == "verified")
+        active_nodes = sum(1 for node in nodes if node["status"] != "locked")
+        completion = round(sum(node["progress_percentage"] for node in nodes) / len(nodes), 1) if nodes else 0.0
+        return {
+            "mode": "personalized",
+            "catalog_professions_count": catalog_count,
+            "recommended_professions_count": recommended_professions,
+            "completed_tests": completed_tests,
+            "verified_nodes": verified_nodes,
+            "active_nodes": active_nodes,
+            "completion_percentage": completion,
+        }
+
+    @classmethod
+    def _collect_shared_skills(cls, target_professions: list[dict[str, Any]]) -> list[str]:
+        if not target_professions:
+            return ["Communication", "Research", "Project work"]
+
+        counter = Counter()
+        original_names: dict[str, str] = {}
+        for profession in target_professions:
+            for skill_name in (profession.get("shared_skills") or []) + (profession.get("unique_skills") or []):
+                normalized = cls._normalize_text(skill_name)
+                counter[normalized] += 1
+                original_names.setdefault(normalized, skill_name)
+
+        shared = [original_names[key] for key, count in counter.items() if count > 1]
+        if shared:
+            return shared
+
+        fallback = []
+        for profession in target_professions:
+            fallback.extend(profession.get("shared_skills") or [])
+        return cls._dedupe_preserve(fallback)[:4] or ["Project practice", "Analytical thinking", "Communication"]
+
+    @classmethod
+    def _resolve_progress(
+        cls,
+        *,
+        skill_name: str,
+        default_status: str,
+        progress_map: dict[str, UserSkillProgress],
+        validator_skills: set[str],
+    ) -> tuple[str, int, int | None]:
+        normalized = cls._normalize_text(skill_name)
+        if normalized in validator_skills:
+            return "verified", 100, None
+
+        progress = progress_map.get(normalized)
+        if not progress:
+            return default_status, STATUS_PROGRESS.get(default_status, 0), None
+
+        raw_status = getattr(progress.status, "value", progress.status)
+        status = "verified" if raw_status == "verified" else "in_progress"
+        return status, int(progress.progress_percentage or STATUS_PROGRESS.get(status, 0)), progress.skill_id
+
+    @classmethod
+    def _is_validator_session(cls, payload: dict[str, Any]) -> bool:
+        return bool(payload.get("parsed_resume") or payload.get("target_profession") or payload.get("final_verdict"))
+
+    @classmethod
+    def _normalize_text(cls, value: str | None) -> str:
+        if not value:
+            return ""
+        return " ".join(TOKEN_RE.findall(str(value).lower()))
+
+    @classmethod
+    def _tokenize(cls, value: str | None) -> set[str]:
+        return {token for token in TOKEN_RE.findall(str(value or "").lower()) if len(token) > 2}
+
+    @classmethod
+    def _infer_cluster(cls, name: str, keywords: list[str] | set[str]) -> str | None:
+        tokens = cls._tokenize(name)
+        for keyword in keywords or []:
+            tokens.update(cls._tokenize(str(keyword)))
+
+        best_cluster = None
+        best_score = 0
+        for cluster, cluster_tokens in CLUSTER_KEYWORDS.items():
+            score = len(tokens & cluster_tokens)
+            if score > best_score:
+                best_cluster = cluster
+                best_score = score
+        return best_cluster
+
+    @classmethod
+    def _dedupe_preserve(cls, values: list[str]) -> list[str]:
+        seen = set()
+        result = []
+        for value in values:
+            normalized = cls._normalize_text(value)
+            if not normalized or normalized in seen:
+                continue
+            seen.add(normalized)
+            result.append(value)
+        return result

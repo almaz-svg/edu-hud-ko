@@ -26,6 +26,7 @@ from app.db.models_skill import MaterialStatus
 from app.schemas.skill import *
 from app.services.syllabus_parser_service import SyllabusParserService
 from app.services.challenge_validator_service import ChallengeValidatorService
+from app.services.talent_tree_service import TalentTreeService
 
 router = APIRouter(prefix="/skills", tags=["Skill Tree"])
 
@@ -100,6 +101,20 @@ async def get_skill_tree(
         tree.append(node)
     
     return tree
+
+
+@router.get("/talent-tree", response_model=TalentTreeResponse)
+async def get_personal_talent_tree(
+    language: Optional[str] = Query(None),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Получить персональное древо талантов на основе тестов и каталога профессий."""
+    return await TalentTreeService.get_personal_tree(
+        user_id=current_user.id,
+        language=language,
+        db=db,
+    )
 
 
 @router.get("/{skill_id}", response_model=SkillResponse)

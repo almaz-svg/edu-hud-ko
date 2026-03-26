@@ -317,6 +317,15 @@ Requirements:
         result_data = ai_result or CareerService._heuristic_analysis(profile, answers, language)
         recommended_universities = await CareerService._find_recommended_universities(result_data['professions'], db)
 
+        session_data.update({
+            'analysis': result_data['analysis'],
+            'profile_summary': result_data.get('profile_summary') or {},
+            'suggested_professions': result_data['professions'],
+            'recommended_universities': recommended_universities,
+        })
+        session.result_json = session_data
+        await db.commit()
+
         return {
             'session_id': session.id,
             'is_finished': True,
