@@ -110,6 +110,7 @@ const messages = {
       careerValidator: 'Career Validator',
       adminDashboard: 'Admin dashboard',
       aiSync: 'Sync + Enrich',
+      talentTreeReview: 'Talent Tree Review',
       adminUsers: 'Accounts',
       tour: '3D tour',
     },
