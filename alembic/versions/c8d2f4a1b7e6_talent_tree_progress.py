@@ -9,6 +9,7 @@ from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
 
 
 revision: str = "c8d2f4a1b7e6"
@@ -17,21 +18,23 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
-talent_tree_progress_status = sa.Enum(
+talent_tree_progress_status = postgresql.ENUM(
     "available",
     "in_progress",
     "pending_review",
     "verified",
     "rejected",
     name="talenttreeprogressstatus",
+    create_type=False,
 )
 
-talent_tree_proof_type = sa.Enum(
+talent_tree_proof_type = postgresql.ENUM(
     "test_result",
     "project_link",
     "certificate",
     "mentor_review",
     name="talenttreeprooftype",
+    create_type=False,
 )
 
 
