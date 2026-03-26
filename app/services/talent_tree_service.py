@@ -833,7 +833,7 @@ class TalentTreeService:
                 "code": "project_link",
                 "label": pick_text(language, "Ссылка на проект", "Жоба сілтемесі", "Project link"),
                 "description": pick_text(language, "Подготовлено под будущую загрузку GitHub, Behance, Kaggle и других ссылок.", "Болашақта GitHub, Behance, Kaggle және өзге сілтемелерді қосуға дайын.", "Prepared for future GitHub, Behance, Kaggle, and other project links."),
-                "enabled": False,
+                "enabled": True,
                 "default_for_now": False,
                 "requires_review": True,
             },
@@ -841,7 +841,7 @@ class TalentTreeService:
                 "code": "certificate",
                 "label": pick_text(language, "Сертификат", "Сертификат", "Certificate"),
                 "description": pick_text(language, "Архитектура уже допускает подтверждение внешними сертификатами.", "Архитектура сыртқы сертификатпен растауды қазірдің өзінде қолдайды.", "The architecture already supports verification through external certificates."),
-                "enabled": False,
+                "enabled": True,
                 "default_for_now": False,
                 "requires_review": True,
             },
@@ -849,7 +849,7 @@ class TalentTreeService:
                 "code": "mentor_review",
                 "label": pick_text(language, "Проверка наставником", "Ментор тексеруі", "Mentor review"),
                 "description": pick_text(language, "Позже можно будет подтвердить узлы вручную через преподавателя, наставника или работодателя.", "Кейін түйіндерді мұғалім, ментор немесе жұмыс беруші арқылы қолмен растауға болады.", "Later the nodes can be manually verified by a teacher, mentor, or employer."),
-                "enabled": False,
+                "enabled": True,
                 "default_for_now": False,
                 "requires_review": True,
             },
@@ -876,6 +876,13 @@ class TalentTreeService:
             node.setdefault("profession_slugs", [])
             node.setdefault("supported_proof_types", proof_types)
             node.setdefault("proof_type", "test_result")
+            node.setdefault("proof_artifact", None)
+            node.setdefault("proof_metadata", {})
+            node.setdefault("notes", None)
+            node.setdefault("saved_progress_id", None)
+            node.setdefault("review_comment", None)
+            node.setdefault("updated_at", None)
+            node.setdefault("verified_at", None)
             node.setdefault("tags", [])
             node.setdefault("progress_percentage", STATUS_PROGRESS.get(node["status"], 0))
             nodes.append(node)
