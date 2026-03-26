@@ -117,6 +117,8 @@ export const adminAPI = {
   syncMarketAnalytics: (params = {}) => apiClient.post('/admin/sync-market-analytics', null, { params, timeout: 0 }),
   getSourceHealth: (params = {}) => apiClient.get('/admin/source-health', { params }),
   syncAIKnowledge: () => apiClient.post('/ai/sync', null, { timeout: 180000 }),
+  getTalentTreeReviewQueue: (params = {}) => apiClient.get('/skills/talent-tree/review-queue', { params }),
+  reviewTalentTreeProgress: (progressId, data) => apiClient.post(`/skills/talent-tree/progress/${progressId}/review`, data),
   getUsers: () => apiClient.get('/admin/users'),
   createUser: (data) => apiClient.post('/admin/users', data),
   updateUser: (userId, data) => apiClient.patch(`/admin/users/${userId}`, data),

@@ -50,7 +50,7 @@ const messages = {
       boljam: 'Болжам',
       careerGuide: 'Профгид',
       talentTree: 'Древо талантов',
-      careerValidator: 'Career Validator',
+      careerValidator: 'Валидатор карьеры',
       adminDashboard: 'Панель управления',
       aiSync: 'Sync + Enrich',
       adminUsers: 'Аккаунты',
@@ -78,7 +78,7 @@ const messages = {
       boljam: 'Болжам',
       careerGuide: 'Кәсіп гиді',
       talentTree: 'Таланттар ағашы',
-      careerValidator: 'Career Validator',
+      careerValidator: 'Мансап валидаторы',
       adminDashboard: 'Басқару панелі',
       aiSync: 'Sync + Enrich',
       adminUsers: 'Аккаунттар',
@@ -208,7 +208,7 @@ const Layout = () => {
       >
         <div className="border-b app-border p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between lg:hidden">
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">EduHub</div>
+            <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">EduHub Ecosystem</div>
             <button
               type="button"
               onClick={() => setIsSidebarOpen(false)}
@@ -225,7 +225,7 @@ const Layout = () => {
                 <GraduationCap className="h-6 w-6" />
               </div>
               <div className="min-w-0">
-                <div className="text-xl font-bold text-(--text)">EduHub</div>
+                <div className="text-xl font-bold text-(--text)">EduHub Ecosystem</div>
                 <div className="text-xs font-medium app-text-muted">{t('subtitle')}</div>
               </div>
             </Link>
@@ -384,7 +384,7 @@ const Layout = () => {
                   <GraduationCap className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate text-base font-bold text-(--text)">EduHub</div>
+                  <div className="truncate text-base font-bold text-(--text)">EduHub Ecosystem</div>
                   <div className="truncate text-xs app-text-muted">{t('subtitle')}</div>
                 </div>
               </Link>
