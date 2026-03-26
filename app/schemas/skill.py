@@ -112,7 +112,14 @@ class TalentTreeNode(BaseModel):
     profession_slugs: List[str] = Field(default_factory=list)
     proof_type: str = "test_result"
     supported_proof_types: List[str] = Field(default_factory=list)
+    proof_artifact: Optional[str] = None
+    proof_metadata: Optional[Dict[str, Any]] = None
+    notes: Optional[str] = None
+    saved_progress_id: Optional[int] = None
     related_skill_id: Optional[int] = None
+    review_comment: Optional[str] = None
+    updated_at: Optional[str] = None
+    verified_at: Optional[str] = None
     tags: List[str] = Field(default_factory=list)
     position: Optional[Dict[str, float]] = None
 
@@ -143,6 +150,50 @@ class TalentTreeResponse(BaseModel):
     edges: List[TalentTreeEdge] = Field(default_factory=list)
     next_actions: List[str] = Field(default_factory=list)
     source_notes: List[str] = Field(default_factory=list)
+
+
+class TalentTreeProgressUpsertRequest(BaseModel):
+    node_id: str = Field(..., min_length=2, max_length=200)
+    stage_id: Optional[str] = Field(None, max_length=120)
+    status: Optional[str] = Field(None, max_length=40)
+    progress_percentage: Optional[int] = Field(None, ge=0, le=100)
+    proof_method: Optional[str] = Field(None, max_length=40)
+    proof_artifact: Optional[str] = Field(None, max_length=1000)
+    proof_metadata: Optional[Dict[str, Any]] = None
+    notes: Optional[str] = Field(None, max_length=4000)
+    submit_for_review: bool = False
+    language: Optional[str] = Field(None, max_length=8)
+
+
+class TalentTreeProgressReviewRequest(BaseModel):
+    approved: bool
+    verification_comment: Optional[str] = Field(None, max_length=4000)
+    score: Optional[int] = Field(None, ge=0, le=100)
+
+
+class TalentTreeProgressResponse(BaseModel):
+    id: int
+    user_id: int
+    node_id: str
+    stage_id: str
+    node_title: Optional[str] = None
+    node_category: Optional[str] = None
+    status: str
+    progress_percentage: int = 0
+    proof_method: str
+    proof_artifact: Optional[str] = None
+    proof_metadata: Optional[Dict[str, Any]] = None
+    notes: Optional[str] = None
+    score: Optional[int] = None
+    verified_by: Optional[int] = None
+    verification_comment: Optional[str] = None
+    started_at: Optional[str] = None
+    submitted_at: Optional[str] = None
+    updated_at: Optional[str] = None
+    verified_at: Optional[str] = None
+
+    class Config:
+        from_attributes = True
 
 
 class MaterialBase(BaseModel):
@@ -311,4 +362,3 @@ class SkillStatistics(BaseModel):
     average_time_hours: float
     average_score: float
     popular_materials: List[Dict[str, Any]]
-

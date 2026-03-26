@@ -22,6 +22,25 @@ class SkillStatus(str, enum.Enum):
     VERIFIED = "verified"
 
 
+class TalentTreeProgressStatus(str, enum.Enum):
+    """Статусы сохраненного прогресса по узлам дерева талантов."""
+
+    AVAILABLE = "available"
+    IN_PROGRESS = "in_progress"
+    PENDING_REVIEW = "pending_review"
+    VERIFIED = "verified"
+    REJECTED = "rejected"
+
+
+class TalentTreeProofType(str, enum.Enum):
+    """Способы подтверждения прогресса по узлам дерева талантов."""
+
+    TEST_RESULT = "test_result"
+    PROJECT_LINK = "project_link"
+    CERTIFICATE = "certificate"
+    MENTOR_REVIEW = "mentor_review"
+
+
 class MaterialType(str, enum.Enum):
     """Тип учебного материала"""
     LECTURE = "lecture"
@@ -189,6 +208,40 @@ class UserSkillProgress(Base):
     # Связи
     user = relationship("User", foreign_keys=[user_id], back_populates="skill_progress")
     skill = relationship("Skill", back_populates="user_progress")
+    verifier = relationship("User", foreign_keys=[verified_by])
+
+
+class UserTalentTreeProgress(Base):
+    """Персистентный прогресс пользователя по синтетическим узлам дерева талантов."""
+
+    __tablename__ = "user_talent_tree_progress"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+
+    node_id = Column(String, nullable=False, index=True)
+    stage_id = Column(String, nullable=False, index=True)
+    node_title = Column(String, nullable=True)
+    node_category = Column(String, nullable=True)
+
+    status = Column(Enum(TalentTreeProgressStatus), default=TalentTreeProgressStatus.AVAILABLE, nullable=False)
+    progress_percentage = Column(Integer, default=0)
+
+    proof_method = Column(Enum(TalentTreeProofType), default=TalentTreeProofType.TEST_RESULT, nullable=False)
+    proof_artifact = Column(String, nullable=True)
+    proof_metadata = Column(JSON, nullable=True)
+    notes = Column(Text, nullable=True)
+
+    score = Column(Integer, nullable=True)
+    verified_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    verification_comment = Column(Text, nullable=True)
+
+    started_at = Column(String, nullable=True)
+    submitted_at = Column(String, nullable=True)
+    updated_at = Column(String, default=lambda: datetime.utcnow().isoformat(), onupdate=lambda: datetime.utcnow().isoformat())
+    verified_at = Column(String, nullable=True)
+
+    user = relationship("User", foreign_keys=[user_id], back_populates="talent_tree_progress")
     verifier = relationship("User", foreign_keys=[verified_by])
 
 

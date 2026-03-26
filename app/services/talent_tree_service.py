@@ -12,8 +12,8 @@ from sqlalchemy.orm import selectinload
 from app.core.language import normalize_language, pick_text
 from app.db.models import CareerTestAnswer, CareerTestSession
 from app.db.models_analytics import MarketForecast, ProfessionCategory, ProfessionSkill
-from app.db.models_skill import UserSkillProgress
-from app.schemas.skill import TalentTreeResponse
+from app.db.models_skill import TalentTreeProgressStatus, TalentTreeProofType, UserSkillProgress, UserTalentTreeProgress
+from app.schemas.skill import TalentTreeProgressResponse, TalentTreeProgressReviewRequest, TalentTreeProgressUpsertRequest, TalentTreeResponse
 from app.services.analytics_service import AnalyticsService, MARKET_CLUSTER_PROFILES
 
 TOKEN_RE = re.compile(r"[a-zа-яёәғқңөұүһі0-9]+", re.IGNORECASE)
@@ -123,10 +123,25 @@ LAUNCH_NODE_LIBRARY = [
 STATUS_PROGRESS = {
     "verified": 100,
     "in_progress": 60,
+    "pending_review": 82,
+    "rejected": 32,
     "available": 25,
     "recommended": 15,
     "goal": 12,
     "locked": 0,
+}
+
+REVIEW_PROOF_METHODS = {
+    TalentTreeProofType.PROJECT_LINK.value,
+    TalentTreeProofType.CERTIFICATE.value,
+    TalentTreeProofType.MENTOR_REVIEW.value,
+}
+
+USER_EDITABLE_NODE_CATEGORIES = {
+    "foundation",
+    "shared_skill",
+    "specialization_skill",
+    "launch",
 }
 
 
@@ -155,6 +170,7 @@ class TalentTreeService:
 
         profession_ids = [item["profession"].id for item in matched_professions]
         progress_map = await cls._load_progress_map(user_id, db)
+        tree_progress_map = await cls._load_tree_progress_map(user_id, db)
         market_map = await cls._load_market_map(profession_ids, db)
         skill_map = await cls._load_profession_skill_map(profession_ids, db)
 
@@ -176,6 +192,11 @@ class TalentTreeService:
             target_professions=target_professions,
             progress_map=progress_map,
             language=language,
+        )
+        cls._apply_saved_tree_progress(
+            nodes=nodes,
+            stages=stages,
+            tree_progress_map=tree_progress_map,
         )
         next_actions = cls._build_next_actions(
             guide_context=guide_context,
@@ -207,6 +228,112 @@ class TalentTreeService:
             next_actions=next_actions,
             source_notes=source_notes,
         )
+
+    @classmethod
+    async def list_saved_progress(
+        cls,
+        *,
+        user_id: int,
+        db: AsyncSession,
+    ) -> list[TalentTreeProgressResponse]:
+        progress_map = await cls._load_tree_progress_map(user_id, db)
+        return [cls._serialize_tree_progress_record(row) for row in progress_map.values()]
+
+    @classmethod
+    async def save_node_progress(
+        cls,
+        *,
+        user_id: int,
+        payload: TalentTreeProgressUpsertRequest,
+        db: AsyncSession,
+    ) -> TalentTreeProgressResponse:
+        language = normalize_language(payload.language)
+        tree = await cls.get_personal_tree(user_id=user_id, language=language, db=db)
+        node = next((item for item in tree.nodes if item.id == payload.node_id), None)
+        if not node:
+            raise ValueError("Node not found in the personalized talent tree")
+        if node.category not in USER_EDITABLE_NODE_CATEGORIES:
+            raise ValueError("This node is synced automatically and cannot be edited manually")
+
+        result = await db.execute(
+            select(UserTalentTreeProgress).where(
+                UserTalentTreeProgress.user_id == user_id,
+                UserTalentTreeProgress.node_id == payload.node_id,
+            )
+        )
+        record = result.scalar_one_or_none()
+        if not record:
+            record = UserTalentTreeProgress(
+                user_id=user_id,
+                node_id=node.id,
+                stage_id=payload.stage_id or node.stage_id,
+                node_title=node.title,
+                node_category=node.category,
+            )
+            db.add(record)
+
+        proof_method = payload.proof_method or getattr(record.proof_method, "value", record.proof_method) or node.proof_type or TalentTreeProofType.TEST_RESULT.value
+        proof_method = cls._validate_proof_method(proof_method)
+
+        record.stage_id = payload.stage_id or node.stage_id
+        record.node_title = node.title
+        record.node_category = node.category
+        record.proof_method = TalentTreeProofType(proof_method)
+        record.proof_artifact = payload.proof_artifact or None
+        record.proof_metadata = payload.proof_metadata or None
+        record.notes = payload.notes or None
+
+        status = cls._resolve_saved_status(
+            requested_status=payload.status,
+            current_status=getattr(record.status, "value", record.status),
+            proof_method=proof_method,
+            submit_for_review=payload.submit_for_review,
+        )
+        progress_percentage = payload.progress_percentage
+        if progress_percentage is None:
+            progress_percentage = STATUS_PROGRESS.get(status, node.progress_percentage or 0)
+            if payload.submit_for_review:
+                progress_percentage = max(progress_percentage, 82)
+        record.status = TalentTreeProgressStatus(status)
+        record.progress_percentage = int(progress_percentage)
+
+        now_iso = cls._now_iso()
+        if status in {TalentTreeProgressStatus.IN_PROGRESS.value, TalentTreeProgressStatus.PENDING_REVIEW.value} and not record.started_at:
+            record.started_at = now_iso
+        if status == TalentTreeProgressStatus.PENDING_REVIEW.value:
+            record.submitted_at = now_iso
+        record.updated_at = now_iso
+
+        await db.commit()
+        await db.refresh(record)
+        return cls._serialize_tree_progress_record(record)
+
+    @classmethod
+    async def review_node_progress(
+        cls,
+        *,
+        progress_id: int,
+        reviewer_id: int,
+        payload: TalentTreeProgressReviewRequest,
+        db: AsyncSession,
+    ) -> TalentTreeProgressResponse:
+        record = await db.get(UserTalentTreeProgress, progress_id)
+        if not record:
+            raise ValueError("Progress record not found")
+
+        now_iso = cls._now_iso()
+        record.status = TalentTreeProgressStatus.VERIFIED if payload.approved else TalentTreeProgressStatus.REJECTED
+        record.progress_percentage = 100 if payload.approved else min(int(record.progress_percentage or 40), 65)
+        record.verified_by = reviewer_id
+        record.verification_comment = payload.verification_comment or None
+        if payload.score is not None:
+            record.score = payload.score
+        record.updated_at = now_iso
+        record.verified_at = now_iso if payload.approved else None
+
+        await db.commit()
+        await db.refresh(record)
+        return cls._serialize_tree_progress_record(record)
 
     @classmethod
     async def _load_completed_sessions(cls, user_id: int, db: AsyncSession) -> list[CareerTestSession]:
@@ -548,6 +675,19 @@ class TalentTreeService:
         for row in rows:
             if row.skill and row.skill.name:
                 progress_map[cls._normalize_text(row.skill.name)] = row
+        return progress_map
+
+    @classmethod
+    async def _load_tree_progress_map(cls, user_id: int, db: AsyncSession) -> dict[str, UserTalentTreeProgress]:
+        result = await db.execute(
+            select(UserTalentTreeProgress)
+            .where(UserTalentTreeProgress.user_id == user_id)
+            .order_by(UserTalentTreeProgress.id.desc())
+        )
+        rows = result.scalars().all()
+        progress_map: dict[str, UserTalentTreeProgress] = {}
+        for row in rows:
+            progress_map.setdefault(row.node_id, row)
         return progress_map
 
     @classmethod
@@ -987,6 +1127,97 @@ class TalentTreeService:
         }
 
     @classmethod
+    def _apply_saved_tree_progress(
+        cls,
+        *,
+        nodes: list[dict[str, Any]],
+        stages: list[dict[str, Any]],
+        tree_progress_map: dict[str, UserTalentTreeProgress],
+    ) -> None:
+        if not tree_progress_map:
+            return
+
+        for node in nodes:
+            saved = tree_progress_map.get(node["id"])
+            if not saved:
+                continue
+
+            node["status"] = getattr(saved.status, "value", saved.status)
+            node["progress_percentage"] = int(saved.progress_percentage or STATUS_PROGRESS.get(node["status"], node.get("progress_percentage", 0)))
+            node["proof_type"] = getattr(saved.proof_method, "value", saved.proof_method) or node.get("proof_type", TalentTreeProofType.TEST_RESULT.value)
+            node["proof_artifact"] = saved.proof_artifact
+            node["proof_metadata"] = saved.proof_metadata or {}
+            node["notes"] = saved.notes
+            node["saved_progress_id"] = saved.id
+            node["review_comment"] = saved.verification_comment
+            node["updated_at"] = saved.updated_at
+            node["verified_at"] = saved.verified_at
+
+        for stage in stages:
+            stage_nodes = [node for node in nodes if node["stage_id"] == stage["id"]]
+            stage["progress_percentage"] = int(
+                round(sum(node["progress_percentage"] for node in stage_nodes) / len(stage_nodes))
+            ) if stage_nodes else 0
+
+    @classmethod
+    def _serialize_tree_progress_record(cls, row: UserTalentTreeProgress) -> TalentTreeProgressResponse:
+        return TalentTreeProgressResponse(
+            id=row.id,
+            user_id=row.user_id,
+            node_id=row.node_id,
+            stage_id=row.stage_id,
+            node_title=row.node_title,
+            node_category=row.node_category,
+            status=getattr(row.status, "value", row.status),
+            progress_percentage=int(row.progress_percentage or 0),
+            proof_method=getattr(row.proof_method, "value", row.proof_method),
+            proof_artifact=row.proof_artifact,
+            proof_metadata=row.proof_metadata,
+            notes=row.notes,
+            score=row.score,
+            verified_by=row.verified_by,
+            verification_comment=row.verification_comment,
+            started_at=row.started_at,
+            submitted_at=row.submitted_at,
+            updated_at=row.updated_at,
+            verified_at=row.verified_at,
+        )
+
+    @classmethod
+    def _validate_proof_method(cls, proof_method: str) -> str:
+        normalized = str(proof_method or TalentTreeProofType.TEST_RESULT.value).strip().lower()
+        if normalized not in {item.value for item in TalentTreeProofType}:
+            raise ValueError("Unsupported proof method")
+        return normalized
+
+    @classmethod
+    def _resolve_saved_status(
+        cls,
+        *,
+        requested_status: str | None,
+        current_status: str | None,
+        proof_method: str,
+        submit_for_review: bool,
+    ) -> str:
+        if submit_for_review:
+            if proof_method == TalentTreeProofType.TEST_RESULT.value:
+                return TalentTreeProgressStatus.IN_PROGRESS.value
+            return TalentTreeProgressStatus.PENDING_REVIEW.value
+
+        requested = str(requested_status or current_status or TalentTreeProgressStatus.IN_PROGRESS.value).strip().lower()
+        if requested == TalentTreeProgressStatus.VERIFIED.value:
+            raise ValueError("Verified status is assigned by test sync or manual review, not by the student form")
+        allowed = {
+            TalentTreeProgressStatus.AVAILABLE.value,
+            TalentTreeProgressStatus.IN_PROGRESS.value,
+            TalentTreeProgressStatus.PENDING_REVIEW.value,
+            TalentTreeProgressStatus.REJECTED.value,
+        }
+        if requested not in allowed:
+            raise ValueError("Unsupported progress status")
+        return requested
+
+    @classmethod
     def _collect_shared_skills(cls, target_professions: list[dict[str, Any]]) -> list[str]:
         if not target_professions:
             return ["Communication", "Research", "Project work"]
@@ -1028,6 +1259,12 @@ class TalentTreeService:
         raw_status = getattr(progress.status, "value", progress.status)
         status = "verified" if raw_status == "verified" else "in_progress"
         return status, int(progress.progress_percentage or STATUS_PROGRESS.get(status, 0)), progress.skill_id
+
+    @classmethod
+    def _now_iso(cls) -> str:
+        from datetime import datetime
+
+        return datetime.utcnow().isoformat()
 
     @classmethod
     def _is_validator_session(cls, payload: dict[str, Any]) -> bool:

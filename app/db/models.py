@@ -77,6 +77,12 @@ class User(Base):
         foreign_keys="UserSkillProgress.user_id", 
         back_populates="user"
     )
+    talent_tree_progress = relationship(
+        "UserTalentTreeProgress",
+        foreign_keys="UserTalentTreeProgress.user_id",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
 
     career_sessions = relationship("CareerTestSession", back_populates="user", cascade="all, delete-orphan")
 
