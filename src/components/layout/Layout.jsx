@@ -223,7 +223,9 @@ const Layout = () => {
                 <div className="text-xl font-bold text-(--text)">EduHub</div>
                 <div className="text-xs font-medium app-text-muted">{t('subtitle')}</div>
               </div>
-            </Link>
+            </Link> 
+
+            <p className="mt-4 text-sm app-text-muted">{t('title')}</p>
 
             <div className="app-muted-panel flex items-center justify-between gap-3 rounded-2xl border p-2">
               <ThemeToggle compact />
@@ -231,9 +233,7 @@ const Layout = () => {
                 <LanguageSwitcher compact />
               </div>
             </div>
-          </div>
-
-          <p className="mt-4 text-sm app-text-muted">{t('title')}</p>
+          </div>          
         </div>
 
         <nav className="flex-1 space-y-6 overflow-y-auto px-4 py-6">
