@@ -1,13 +1,11 @@
 """
-Pydantic схемы для Skill Tree API
-app/schemas/skill.py
+Pydantic schemas for the skill tree and talent tree APIs.
 """
+
+from typing import Any, Dict, List, Optional
+
 from pydantic import BaseModel, Field
-from typing import Optional, List, Dict, Any
-from datetime import datetime
 
-
-# ============= SKILL (Навыки) =============
 
 class SkillBase(BaseModel):
     name: str = Field(..., min_length=2, max_length=200)
@@ -35,38 +33,123 @@ class SkillUpdate(BaseModel):
 class SkillResponse(SkillBase):
     id: int
     syllabus_source_file: Optional[str]
-    
-    # Динамические поля
     materials_count: int = 0
     challenges_count: int = 0
-    completion_rate: float = 0.0  # Процент студентов, которые прошли
+    completion_rate: float = 0.0
 
     class Config:
         from_attributes = True
 
 
 class SkillTreeNode(BaseModel):
-    """Узел дерева навыков для визуализации"""
+    """Recursive skill tree node for the legacy skill tree view."""
+
     id: int
     name: str
     level: int
     is_global: bool
-    status: str  # locked, in_progress, verified
+    status: str
     progress_percentage: int = 0
-    children: List['SkillTreeNode'] = []
-    position: Optional[Dict[str, float]] = None  # {"x": 0, "y": 0} для React Flow
+    children: List["SkillTreeNode"] = Field(default_factory=list)
+    position: Optional[Dict[str, float]] = None
 
     class Config:
         from_attributes = True
 
 
-# ============= MATERIALS (Материалы) =============
+class TalentTreeProofMethod(BaseModel):
+    code: str
+    label: str
+    description: str
+    enabled: bool = True
+    default_for_now: bool = False
+    requires_review: bool = False
+
+
+class TalentTreeProfile(BaseModel):
+    summary: str
+    dominant_traits: List[str] = Field(default_factory=list)
+    motivators: List[str] = Field(default_factory=list)
+    watchouts: List[str] = Field(default_factory=list)
+
+
+class TalentTreeProfession(BaseModel):
+    profession_id: Optional[int] = None
+    slug: Optional[str] = None
+    name: str
+    name_ru: Optional[str] = None
+    name_kz: Optional[str] = None
+    name_en: Optional[str] = None
+    source: str
+    fit_score: int = Field(0, ge=0, le=100)
+    market_cluster: Optional[str] = None
+    demand_index: Optional[float] = None
+    average_salary: Optional[int] = None
+    shared_skills: List[str] = Field(default_factory=list)
+    unique_skills: List[str] = Field(default_factory=list)
+    reasons: List[str] = Field(default_factory=list)
+
+
+class TalentTreeStage(BaseModel):
+    id: str
+    title: str
+    subtitle: Optional[str] = None
+    progress_percentage: int = Field(0, ge=0, le=100)
+    node_ids: List[str] = Field(default_factory=list)
+
+
+class TalentTreeNode(BaseModel):
+    id: str
+    title: str
+    description: Optional[str] = None
+    stage_id: str
+    lane: str = "core"
+    category: str
+    status: str
+    progress_percentage: int = Field(0, ge=0, le=100)
+    is_shared: bool = False
+    cluster: Optional[str] = None
+    profession_slugs: List[str] = Field(default_factory=list)
+    proof_type: str = "test_result"
+    supported_proof_types: List[str] = Field(default_factory=list)
+    related_skill_id: Optional[int] = None
+    tags: List[str] = Field(default_factory=list)
+    position: Optional[Dict[str, float]] = None
+
+
+class TalentTreeEdge(BaseModel):
+    source: str
+    target: str
+    emphasis: str = "normal"
+
+
+class TalentTreeOverview(BaseModel):
+    mode: str = "personalized"
+    catalog_professions_count: int = 0
+    recommended_professions_count: int = 0
+    completed_tests: int = 0
+    verified_nodes: int = 0
+    active_nodes: int = 0
+    completion_percentage: float = Field(0.0, ge=0, le=100)
+
+
+class TalentTreeResponse(BaseModel):
+    overview: TalentTreeOverview
+    profile: TalentTreeProfile
+    stages: List[TalentTreeStage] = Field(default_factory=list)
+    target_professions: List[TalentTreeProfession] = Field(default_factory=list)
+    proof_methods: List[TalentTreeProofMethod] = Field(default_factory=list)
+    nodes: List[TalentTreeNode] = Field(default_factory=list)
+    edges: List[TalentTreeEdge] = Field(default_factory=list)
+    next_actions: List[str] = Field(default_factory=list)
+    source_notes: List[str] = Field(default_factory=list)
+
 
 class MaterialBase(BaseModel):
     skill_id: int
-    type: str  # lecture, video, code_task, 3d_model, article, quiz
+    type: str
     title: str = Field(..., min_length=3, max_length=200)
-    content: Dict[str, Any]  # Гибкий JSONB контент
+    content: Dict[str, Any]
 
 
 class MaterialCreate(MaterialBase):
@@ -87,8 +170,6 @@ class MaterialResponse(MaterialBase):
     status: str
     created_at: str
     updated_at: str
-    
-    # Дополнительно
     author_name: Optional[str] = None
     user_has_liked: bool = False
 
@@ -97,19 +178,16 @@ class MaterialResponse(MaterialBase):
 
 
 class MaterialVote(BaseModel):
-    """Лайк/дизлайк материала"""
-    rating: int = Field(..., ge=-1, le=1)  # -1, 0 (убрать), 1
+    rating: int = Field(..., ge=-1, le=1)
     comment: Optional[str] = None
 
-
-# ============= CHALLENGES (Челленджи) =============
 
 class ChallengeBase(BaseModel):
     skill_id: int
     title: str = Field(..., min_length=5, max_length=200)
     task_description: str = Field(..., min_length=20)
     requirements: Optional[Dict[str, Any]] = None
-    verification_type: str  # ai_vision, manual_employer, auto_test
+    verification_type: str
     ai_validation_prompt: Optional[str] = None
     points: int = Field(100, ge=10, le=1000)
     max_attempts: int = Field(3, ge=1, le=10)
@@ -133,8 +211,6 @@ class ChallengeResponse(ChallengeBase):
     employer_id: int
     is_active: bool
     created_at: str
-    
-    # Дополнительно
     employer_name: Optional[str] = None
     submissions_count: int = 0
     completion_rate: float = 0.0
@@ -143,11 +219,9 @@ class ChallengeResponse(ChallengeBase):
         from_attributes = True
 
 
-# ============= SUBMISSIONS (Решения) =============
-
 class SubmissionCreate(BaseModel):
     challenge_id: int
-    submission_file: str  # URL загруженного файла
+    submission_file: str
     description: Optional[str] = None
     submission_metadata: Optional[Dict[str, Any]] = None
 
@@ -172,17 +246,13 @@ class SubmissionResponse(BaseModel):
 
 
 class SubmissionVerdict(BaseModel):
-    """Вердикт по проверке челленджа"""
-    status: str  # approved, rejected
+    status: str
     score: int = Field(..., ge=0, le=100)
     feedback: str
 
 
-# ============= PROGRESS (Прогресс) =============
-
 class ProgressUpdate(BaseModel):
-    """Обновление прогресса"""
-    status: Optional[str] = None  # locked, in_progress, verified
+    status: Optional[str] = None
     progress_percentage: Optional[int] = Field(None, ge=0, le=100)
     proof_artifact: Optional[str] = None
     proof_metadata: Optional[Dict[str, Any]] = None
@@ -207,27 +277,20 @@ class ProgressResponse(BaseModel):
         from_attributes = True
 
 
-# ============= SYLLABUS PARSING =============
-
 class SyllabusParseRequest(BaseModel):
-    """Запрос на парсинг учебного плана"""
     specialty_name: str
     specialty_code: Optional[str] = None
 
 
 class SyllabusParseResponse(BaseModel):
-    """Результат парсинга"""
-    status: str  # success, error
+    status: str
     skills_created: int
     tree_structure: List[Dict[str, Any]]
-    warnings: List[str] = []
-    errors: List[str] = []
+    warnings: List[str] = Field(default_factory=list)
+    errors: List[str] = Field(default_factory=list)
 
-
-# ============= DASHBOARD =============
 
 class StudentDashboard(BaseModel):
-    """Дашборд студента"""
     total_skills: int
     completed_skills: int
     in_progress_skills: int
@@ -241,7 +304,6 @@ class StudentDashboard(BaseModel):
 
 
 class SkillStatistics(BaseModel):
-    """Статистика по навыку"""
     skill_id: int
     skill_name: str
     total_students: int
@@ -249,3 +311,4 @@ class SkillStatistics(BaseModel):
     average_time_hours: float
     average_score: float
     popular_materials: List[Dict[str, Any]]
+
