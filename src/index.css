@@ -332,6 +332,83 @@
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0.9));
   }
 
+  .talent-tree-shell {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background:
+      radial-gradient(circle at top left, rgba(14, 165, 233, 0.1), transparent 24%),
+      radial-gradient(circle at right center, rgba(245, 158, 11, 0.08), transparent 22%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.76), rgba(255, 255, 255, 0.96));
+    box-shadow: var(--card-shadow);
+  }
+
+  .talent-tree-shell::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+    background-size: 22px 22px;
+    opacity: 0.7;
+    pointer-events: none;
+  }
+
+  .talent-stage-card {
+    position: relative;
+    border: 1px solid var(--border);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.94));
+    box-shadow: var(--card-shadow);
+    backdrop-filter: blur(18px);
+  }
+
+  .talent-stage-card::after {
+    content: '';
+    position: absolute;
+    left: 1.25rem;
+    right: 1.25rem;
+    top: 0;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(14, 165, 233, 0.8), rgba(16, 185, 129, 0.55), rgba(217, 70, 239, 0.5));
+  }
+
+  .talent-node {
+    position: relative;
+    backdrop-filter: blur(16px);
+  }
+
+  .talent-connector {
+    position: relative;
+    width: 4.5rem;
+    min-width: 4.5rem;
+    align-self: stretch;
+  }
+
+  .talent-connector::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(14, 165, 233, 0.18), rgba(14, 165, 233, 0.45), rgba(16, 185, 129, 0.3));
+  }
+
+  .talent-connector::after {
+    content: '';
+    position: absolute;
+    right: 0.15rem;
+    top: calc(50% - 0.34rem);
+    width: 0.68rem;
+    height: 0.68rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.9), rgba(16, 185, 129, 0.75));
+    box-shadow: 0 0 18px rgba(14, 165, 233, 0.28);
+  }
+
   :root[data-theme='dark'] .bg-white,
   :root[data-theme='dark'] .bg-white\/80,
   :root[data-theme='dark'] .bg-white\/90,
@@ -429,5 +506,17 @@
 
   :root[data-theme='dark'] .student-notice {
     background: linear-gradient(180deg, rgba(16, 28, 48, 0.78), rgba(16, 28, 48, 0.96));
+  }
+
+  :root[data-theme='dark'] .talent-tree-shell {
+    background:
+      radial-gradient(circle at top left, rgba(56, 189, 248, 0.12), transparent 24%),
+      radial-gradient(circle at right center, rgba(245, 158, 11, 0.08), transparent 22%),
+      linear-gradient(180deg, rgba(16, 28, 48, 0.88), rgba(16, 28, 48, 0.98));
+  }
+
+  :root[data-theme='dark'] .talent-stage-card {
+    background:
+      linear-gradient(180deg, rgba(16, 28, 48, 0.88), rgba(16, 28, 48, 0.98));
   }
 }
