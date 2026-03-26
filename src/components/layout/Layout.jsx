@@ -214,20 +214,22 @@ const Layout = () => {
             </button>
           </div>
 
-          <div className="flex items-start justify-between gap-3">
-            <Link to="/home" className="flex items-center gap-3" onClick={() => setIsSidebarOpen(false)}>
+          <div className="space-y-4">
+            <Link to="/home" className="flex min-w-0 items-center gap-3" onClick={() => setIsSidebarOpen(false)}>
               <div className="rounded-2xl bg-linear-to-br from-sky-500 to-cyan-500 p-3 text-white shadow-lg shadow-sky-500/25">
                 <GraduationCap className="h-6 w-6" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="text-xl font-bold text-(--text)">EduHub</div>
                 <div className="text-xs font-medium app-text-muted">{t('subtitle')}</div>
               </div>
             </Link>
 
-            <div className="flex items-center gap-2">
+            <div className="app-muted-panel flex items-center justify-between gap-3 rounded-2xl border p-2">
               <ThemeToggle compact />
-              <LanguageSwitcher compact />
+              <div className="flex min-w-0 flex-1 justify-end">
+                <LanguageSwitcher compact />
+              </div>
             </div>
           </div>
 
