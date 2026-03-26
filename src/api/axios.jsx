@@ -107,6 +107,8 @@ export const careerValidatorAPI = {
 
 export const skillsAPI = {
   getTalentTree: (params = {}) => apiClient.get('/skills/talent-tree', { params }),
+  getTalentTreeProgress: () => apiClient.get('/skills/talent-tree/progress'),
+  saveTalentTreeProgress: (data) => apiClient.post('/skills/talent-tree/progress', data),
 };
 
 export const adminAPI = {

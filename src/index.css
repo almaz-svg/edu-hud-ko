@@ -380,6 +380,85 @@
     backdrop-filter: blur(16px);
   }
 
+  .talent-tree-toolbar {
+    position: relative;
+    z-index: 1;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(16px);
+  }
+
+  .talent-stage-pill {
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.78);
+    color: var(--text-soft);
+    transition:
+      transform 160ms ease,
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease;
+  }
+
+  .talent-stage-pill:hover {
+    transform: translateY(-1px);
+    background: var(--surface-strong);
+  }
+
+  .talent-stage-pill-active {
+    border-color: rgba(14, 165, 233, 0.24);
+    background: rgba(15, 23, 42, 0.94);
+    color: #ffffff;
+  }
+
+  .talent-tree-viewport {
+    position: relative;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-behavior: smooth;
+    padding-bottom: 1rem;
+    overscroll-behavior-x: contain;
+  }
+
+  .talent-tree-viewport::after {
+    content: '';
+    position: sticky;
+    right: 0;
+    top: 0;
+    display: block;
+    width: 2.5rem;
+    height: 100%;
+    margin-left: auto;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(243, 248, 253, 0.96));
+  }
+
+  .talent-tree-canvas {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .talent-node-button {
+    width: 100%;
+    text-align: left;
+    transition:
+      transform 180ms ease,
+      box-shadow 180ms ease,
+      border-color 180ms ease;
+  }
+
+  .talent-node-button:hover {
+    transform: translateY(-1px);
+  }
+
+  .talent-node-button.is-selected {
+    border-color: rgba(14, 165, 233, 0.4);
+    box-shadow:
+      0 0 0 2px rgba(14, 165, 233, 0.12),
+      0 18px 34px -26px rgba(14, 165, 233, 0.38);
+  }
+
   .talent-connector {
     position: relative;
     width: 4.5rem;
@@ -518,5 +597,19 @@
   :root[data-theme='dark'] .talent-stage-card {
     background:
       linear-gradient(180deg, rgba(16, 28, 48, 0.88), rgba(16, 28, 48, 0.98));
+  }
+
+  :root[data-theme='dark'] .talent-tree-toolbar,
+  :root[data-theme='dark'] .talent-stage-pill {
+    background: rgba(15, 23, 42, 0.54);
+  }
+
+  :root[data-theme='dark'] .talent-stage-pill-active {
+    background: rgba(56, 189, 248, 0.18);
+    color: #e8f7ff;
+  }
+
+  :root[data-theme='dark'] .talent-tree-viewport::after {
+    background: linear-gradient(90deg, rgba(16, 28, 48, 0), rgba(16, 28, 48, 0.98));
   }
 }
