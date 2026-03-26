@@ -53,6 +53,9 @@ const messages = {
       careerValidator: 'Валидатор карьеры',
       adminDashboard: 'Панель управления',
       aiSync: 'Sync + Enrich',
+      talentTreeReview: 'Talent Tree Review',
+      talentTreeReview: 'Таланттар ағашын тексеру',
+      talentTreeReview: 'Проверка древа талантов',
       adminUsers: 'Аккаунты',
       tour: '3D тур',
     },
@@ -310,6 +313,7 @@ const Layout = () => {
               <div className="space-y-2">
                 {renderNavItem({ icon: ShieldCheck, label: t('menu.adminDashboard'), path: '/admin' })}
                 {renderNavItem({ icon: Brain, label: t('menu.aiSync'), path: '/admin/ai-sync' })}
+                {renderNavItem({ icon: ClipboardCheck, label: t('menu.talentTreeReview'), path: '/admin/talent-tree-review' })}
                 {isSuperAdmin ? renderNavItem({ icon: Users, label: t('menu.adminUsers'), path: '/admin/users' }) : null}
               </div>
             </section>

@@ -1,6 +1,6 @@
 ﻿import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BarChart3, Bot, Database, ShieldCheck, Sparkles, Star, Users, Wrench } from 'lucide-react';
+import { BarChart3, Bot, ClipboardCheck, Database, ShieldCheck, Sparkles, Star, Users, Wrench } from 'lucide-react';
 import { adminAPI } from '../../api/axios';
 import { Card } from '../../components/ui/Card';
 import { useAuth } from '../../context/AuthContext';
@@ -16,11 +16,12 @@ const messages = {
     actionCards: {
       sync: { title: 'Sync + Enrich', description: 'Запустить ручное обновление официальных реестров и enrichment сайтов.' },
       ai: { title: 'AI Sync', description: 'Перестроить базу знаний для AI-ассистента.' },
+      review: { title: 'Ревью древа талантов', description: 'Проверять пользовательские доказательства по узлам дерева талантов и подтверждать прогресс.' },
       rating: { title: 'AI Рейтинги', description: 'Поручить ИИ проанализировать и выставить рейтинги 10 новым вузам.' },
       catalog: { title: 'Каталог', description: 'Проверить, как новые данные отображаются в общем каталоге.' },
       users: { title: 'Аккаунты', description: 'Создавать и редактировать пользовательские и админские аккаунты.' },
     },
-    metrics: { refresh: 'Ручное обновление', etl: 'Источники', ai: 'AI база знаний', catalog: 'Каталог данных' },
+    metrics: { refresh: 'Ручное обновление', etl: 'Источники', ai: 'AI база знаний', catalog: 'Каталог данных', review: 'Модерация роста' },
     buttons: { open: 'Открыть', openCatalog: 'Открыть каталог', openSyncPage: 'Открыть центр синхронизации', loading: 'Идет оценка ИИ...' },
   },
   kz: {
@@ -32,11 +33,12 @@ const messages = {
     actionCards: {
       sync: { title: 'Sync + Enrich', description: 'Ресми тізімдер мен сайт enrichment жаңартуын қолмен іске қосу.' },
       ai: { title: 'AI Sync', description: 'AI көмекшісі үшін білім базасын қайта құру.' },
+      review: { title: 'Таланттар ағашын тексеру', description: 'Таланттар ағашындағы түйіндер бойынша пайдаланушы дәлелдерін қарап, прогресті растау.' },
       rating: { title: 'AI Рейтингтер', description: '10 жаңа университеттерге AI арқылы талдау жасап, рейтингтер беру.' },
       catalog: { title: 'Каталог', description: 'Жаңа деректердің жалпы каталогта қалай көрінетінін тексеру.' },
       users: { title: 'Аккаунттар', description: 'Пайдаланушы және әкімші аккаунттарын құру мен өңдеу.' },
     },
-    metrics: { refresh: 'Қолмен жаңарту', etl: 'Дереккөздер', ai: 'AI білім базасы', catalog: 'Деректер каталогы' },
+    metrics: { refresh: 'Қолмен жаңарту', etl: 'Дереккөздер', ai: 'AI білім базасы', catalog: 'Деректер каталогы', review: 'Өсу модерациясы' },
     buttons: { open: 'Ашу', openCatalog: 'Каталогты ашу', openSyncPage: 'Синхрондау орталығын ашу', loading: 'AI бағалауда...' },
   },
   en: {
@@ -48,11 +50,12 @@ const messages = {
     actionCards: {
       sync: { title: 'Sync + Enrich', description: 'Run manual official registry sync and website enrichment.' },
       ai: { title: 'AI Sync', description: 'Rebuild the knowledge base for the AI assistant.' },
+      review: { title: 'Talent Tree Review', description: 'Review user proof submissions for talent-tree nodes and confirm progress.' },
       rating: { title: 'AI Ratings', description: 'Assign AI to analyze and rate 10 new universities.' },
       catalog: { title: 'Catalog', description: 'Check how the new data appears in the main catalog.' },
       users: { title: 'Accounts', description: 'Create and edit user and admin accounts.' },
     },
-    metrics: { refresh: 'Manual refresh', etl: 'Sources', ai: 'AI knowledge base', catalog: 'Data catalog' },
+    metrics: { refresh: 'Manual refresh', etl: 'Sources', ai: 'AI knowledge base', catalog: 'Data catalog', review: 'Growth moderation' },
     buttons: { open: 'Open', openCatalog: 'Open catalog', openSyncPage: 'Open sync center', loading: 'AI is rating...' },
   },
 };
@@ -81,8 +84,9 @@ const AdminDashboard = () => {
   const cards = [
     { icon: Database, title: t('actionCards.sync.title'), description: t('actionCards.sync.description'), action: () => navigate('/admin/ai-sync'), color: 'from-cyan-500 to-blue-500' },
     { icon: Bot, title: t('actionCards.ai.title'), description: t('actionCards.ai.description'), action: () => navigate('/admin/ai-sync'), color: 'from-violet-500 to-fuchsia-500' },
+    { icon: ClipboardCheck, title: t('actionCards.review.title'), description: t('actionCards.review.description'), action: () => navigate('/admin/talent-tree-review'), color: 'from-emerald-500 to-teal-500' },
     { icon: Star, title: t('actionCards.rating.title'), description: t('actionCards.rating.description'), action: () => ratingMutation.mutate(), color: 'from-amber-500 to-orange-500', isPending: ratingMutation.isPending },
-    { icon: BarChart3, title: t('actionCards.catalog.title'), description: t('actionCards.catalog.description'), action: () => navigate('/catalog'), color: 'from-emerald-500 to-teal-500' },
+    { icon: BarChart3, title: t('actionCards.catalog.title'), description: t('actionCards.catalog.description'), action: () => navigate('/catalog'), color: 'from-sky-500 to-cyan-500' },
   ];
 
   if (isSuperAdmin) {
@@ -94,6 +98,7 @@ const AdminDashboard = () => {
     { label: t('metrics.etl'), value: 'gov.kz + sites + HH.kz', icon: Sparkles },
     { label: t('metrics.ai'), value: 'Vector DB', icon: Bot },
     { label: t('metrics.catalog'), value: 'Live backend', icon: Database },
+    { label: t('metrics.review'), value: 'Talent Tree', icon: ClipboardCheck },
   ];
 
   return (
@@ -114,7 +119,7 @@ const AdminDashboard = () => {
         </div>
       </section>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
         {metrics.map((metric) => (
           <Card key={metric.label} className="border-slate-200 p-5 shadow-sm">
             <div className="flex items-center justify-between">
