@@ -30,7 +30,7 @@ import { usePageTranslations } from '../../utils/usePageTranslations';
 const messages = {
   ru: {
     title: 'Платформа вузов и колледжей',
-    subtitle: 'Сравнение, ИИ-инструменты и карьерная аналитика',
+    // subtitle: 'Сравнение, ИИ-инструменты и карьерная аналитика',
     navigation: 'Навигация',
     tools: 'Инструменты',
     admin: 'Администрирование',
@@ -57,7 +57,7 @@ const messages = {
   },
   kz: {
     title: 'ЖОО және колледж платформасы',
-    subtitle: 'Салыстыру, AI-құралдар және мансап аналитикасы',
+    // subtitle: 'Салыстыру, AI-құралдар және мансап аналитикасы',
     navigation: 'Навигация',
     tools: 'Құралдар',
     admin: 'Әкімшілік',
@@ -84,7 +84,7 @@ const messages = {
   },
   en: {
     title: 'Universities and colleges platform',
-    subtitle: 'Comparison, AI tools, and career analytics',
+    // subtitle: 'Comparison, AI tools, and career analytics',
     navigation: 'Navigation',
     tools: 'Tools',
     admin: 'Administration',
