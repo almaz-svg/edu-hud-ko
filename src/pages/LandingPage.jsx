@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Languages,
   Menu,
+  Network,
   Search,
   Sparkles,
   SunMoon,
@@ -39,10 +40,10 @@ const messages = {
     hero: {
       badge: 'Каталог, AI и рынок труда в одном месте',
       title: 'Выбирайте университет и карьерное направление без лишнего шума',
-      text: 'University DataHub объединяет каталог, AI-инструменты и карьерную аналитику в одном спокойном интерфейсе.',
+      text: 'EduHub Ecosystem объединяет каталог, AI-инструменты, древо талантов и карьерную аналитику в одном спокойном интерфейсе.',
       points: [
         'Каталог учреждений, карта и сравнение',
-        'AI-ассистент, профгид и Career Validator',
+        'AI-ассистент, профгид, древо талантов и валидатор карьеры',
         'Три языка и светлая или темная тема по умолчанию',
       ],
       panelTitle: 'Что уже внутри',
@@ -71,7 +72,7 @@ const messages = {
       text: 'Лендинг плавно переводит пользователя от знакомства к действию.',
       steps: [
         ['Сузьте круг', 'Откройте каталог, карту и сравнение, чтобы быстро убрать слабые варианты.'],
-        ['Проверьте гипотезы', 'Используйте AI, профгид и Career Validator, чтобы проверить выбранное направление.'],
+        ['Проверьте гипотезы', 'Используйте AI, профгид, древо талантов и валидатор карьеры, чтобы проверить выбранное направление.'],
         ['Сверьтесь с рынком', 'Откройте Болжам и поймите, какие навыки и направления реально востребованы.'],
       ],
     },
@@ -104,8 +105,8 @@ const messages = {
       note: 'Без тяжелого онбординга и без лишних экранов на старте.',
     },
     footer: {
-      text: 'University DataHub объединяет каталог, AI и карьерную аналитику в одной среде.',
-      rights: '© 2026 University DataHub. Все права защищены.',
+      text: 'EduHub Ecosystem объединяет каталог, AI, древо талантов и карьерную аналитику в одной среде.',
+      rights: '© 2026 EduHub Ecosystem. Все права защищены.',
     },
   },
   kz: {
@@ -122,10 +123,10 @@ const messages = {
     hero: {
       badge: 'Каталог, AI және еңбек нарығы бір жерде',
       title: 'Университет пен мансап бағытын артық шуылсыз таңдаңыз',
-      text: 'University DataHub каталогты, AI құралдарын және мансап аналитикасын бір интерфейсте біріктіреді.',
+      text: 'EduHub Ecosystem каталогты, AI құралдарын, таланттар ағашын және мансап аналитикасын бір интерфейсте біріктіреді.',
       points: [
         'Мекемелер каталогы, карта және салыстыру',
-        'AI көмекші, кәсіби гид және Career Validator',
+        'AI көмекші, кәсіп гиді, таланттар ағашы және мансап валидаторы',
         'Үш тіл және әдепкіде жарық не қараңғы тақырып',
       ],
       panelTitle: 'Платформа ішінде не бар',
@@ -154,7 +155,7 @@ const messages = {
       text: 'Лендинг пайдаланушыны танысудан нақты әрекетке дейін біртіндеп алып келеді.',
       steps: [
         ['Ауқымды тарылтыңыз', 'Каталогты, картаны және салыстыруды ашып, әлсіз нұсқаларды тез алып тастаңыз.'],
-        ['Гипотезаларды тексеріңіз', 'AI, кәсіби гид және Career Validator арқылы бағытты қайта тексеріңіз.'],
+        ['Гипотезаларды тексеріңіз', 'AI, кәсіп гиді, таланттар ағашы және мансап валидаторы арқылы бағытты қайта тексеріңіз.'],
         ['Нарықпен салыстырыңыз', 'Болжамды ашып, қай дағдылар мен бағыттардың шын сұраныста екенін түсініңіз.'],
       ],
     },
@@ -187,8 +188,8 @@ const messages = {
       note: 'Күрделі онбордингсіз және артық экрандарсыз.',
     },
     footer: {
-      text: 'University DataHub каталогты, AI мен мансап аналитикасын бір ортаға біріктіреді.',
-      rights: '© 2026 University DataHub. Барлық құқықтар қорғалған.',
+      text: 'EduHub Ecosystem каталогты, AI, таланттар ағашы мен мансап аналитикасын бір ортаға біріктіреді.',
+      rights: '© 2026 EduHub Ecosystem. Барлық құқықтар қорғалған.',
     },
   },
   en: {
@@ -205,10 +206,10 @@ const messages = {
     hero: {
       badge: 'Catalog, AI, and labor-market insight in one place',
       title: 'Choose a university and career direction without the noise',
-      text: 'University DataHub brings catalog exploration, AI tools, and career analytics into one calm interface.',
+      text: 'EduHub Ecosystem brings catalog exploration, AI tools, the talent tree, and career analytics into one calm interface.',
       points: [
         'Institution catalog, map, and comparison',
-        'AI assistant, career guide, and Career Validator',
+        'AI assistant, career guide, the talent tree, and Career Validator',
         'Three languages and light or dark theme by default',
       ],
       panelTitle: 'What is already inside',
@@ -237,7 +238,7 @@ const messages = {
       text: 'The landing page moves the user from context to action step by step.',
       steps: [
         ['Narrow the field', 'Open the catalog, map, and comparison tools to remove weak options quickly.'],
-        ['Test the hypothesis', 'Use AI, the career guide, and Career Validator to pressure-test the direction.'],
+        ['Test the hypothesis', 'Use AI, the career guide, the talent tree, and Career Validator to pressure-test the direction.'],
         ['Check the market', 'Open Bolzham to understand which skills and paths are actually in demand.'],
       ],
     },
@@ -270,8 +271,8 @@ const messages = {
       note: 'No heavy onboarding and no noisy first-run experience.',
     },
     footer: {
-      text: 'University DataHub brings catalog exploration, AI, and career analytics into one workspace.',
-      rights: '© 2026 University DataHub. All rights reserved.',
+      text: 'EduHub Ecosystem brings catalog exploration, AI, the talent tree, and career analytics into one workspace.',
+      rights: '© 2026 EduHub Ecosystem. All rights reserved.',
     },
   },
 };
@@ -328,7 +329,7 @@ const LandingPage = () => {
               <GraduationCap className="h-6 w-6" />
             </div>
             <div className="min-w-0">
-              <div className="truncate text-lg font-bold text-(--text)">University DataHub</div>
+              <div className="truncate text-lg font-bold text-(--text)">EduHub Ecosystem</div>
               <div className="truncate text-xs app-text-muted">{t('brandLead')}</div>
             </div>
           </Link>
@@ -426,7 +427,7 @@ const LandingPage = () => {
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{t('hero.panelTitle')}</div>
-                    <div className="mt-3 text-2xl font-bold text-(--text)">EduHub</div>
+                    <div className="mt-3 text-2xl font-bold text-(--text)">EduHub Ecosystem</div>
                   </div>
                   <div className="rounded-2xl bg-linear-to-br from-sky-500 to-cyan-500 p-3 text-white shadow-lg shadow-sky-500/25">
                     <GraduationCap className="h-5 w-5" />
@@ -630,7 +631,7 @@ const LandingPage = () => {
       <footer className="mx-auto max-w-7xl border-t border-(--border) px-2 pb-4 pt-6 sm:px-0">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="text-sm font-semibold text-(--text)">University DataHub</div>
+            <div className="text-sm font-semibold text-(--text)">EduHub Ecosystem</div>
             <p className="mt-1 text-sm app-text-muted">{t('footer.text')}</p>
           </div>
           <div className="text-sm app-text-muted">{t('footer.rights')}</div>

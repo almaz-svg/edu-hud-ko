@@ -24,7 +24,7 @@ const messages = {
   ru: {
     heroBadge: 'Живые данные и карта учреждений',
     heading: 'Выбирайте следующий шаг в образовании спокойнее и точнее',
-    subheading: 'EduHub помогает исследовать университеты и колледжи, сравнивать варианты, сохранять сильные находки и использовать AI-инструменты без информационного хаоса.',
+    subheading: 'EduHub Ecosystem помогает исследовать университеты и колледжи, сравнивать варианты, сохранять сильные находки и использовать AI-инструменты без информационного хаоса.',
     openCatalog: 'Открыть каталог',
     openAssistant: 'Поговорить с AI',
     stats: {
@@ -63,7 +63,7 @@ const messages = {
         description: 'Новая аналитика рынка труда с зарплатами, спросом и навыками по профессиям.',
       },
       validator: {
-        title: 'Career Validator',
+        title: 'Валидатор карьеры',
         description: 'Практический модуль для подготовки к резюме и интервью без ощущения экзамена.',
       },
     },
@@ -79,7 +79,7 @@ const messages = {
   kz: {
     heroBadge: 'Тірі деректер және мекемелер картасы',
     heading: 'Білімдегі келесі қадамды сабырмен әрі нақты таңдаңыз',
-    subheading: 'EduHub университеттер мен колледждерді зерттеуге, нұсқаларды салыстыруға, мықты таңдауларды сақтауға және AI-құралдарды түсінікті қолдануға көмектеседі.',
+    subheading: 'EduHub Ecosystem университеттер мен колледждерді зерттеуге, нұсқаларды салыстыруға, мықты таңдауларды сақтауға және AI-құралдарды түсінікті қолдануға көмектеседі.',
     openCatalog: 'Каталогты ашу',
     openAssistant: 'AI-мен сөйлесу',
     stats: {
@@ -118,7 +118,7 @@ const messages = {
         description: 'Мамандықтар бойынша жалақы, сұраныс және дағдылар аналитикасы.',
       },
       validator: {
-        title: 'Career Validator',
+        title: 'Мансап валидаторы',
         description: 'Резюме мен интервьюге дайындалуға арналған практикалық модуль.',
       },
     },
@@ -134,7 +134,7 @@ const messages = {
   en: {
     heroBadge: 'Live data and institutions map',
     heading: 'Choose your next step in education with more clarity',
-    subheading: 'EduHub helps you explore universities and colleges, compare options, save strong candidates, and use AI tools without information overload.',
+    subheading: 'EduHub Ecosystem helps you explore universities and colleges, compare options, save strong candidates, and use AI tools without information overload.',
     openCatalog: 'Open catalog',
     openAssistant: 'Talk to AI',
     stats: {

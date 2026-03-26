@@ -82,6 +82,7 @@ const messages = {
       careerValidator: 'Мансап валидаторы',
       adminDashboard: 'Басқару панелі',
       aiSync: 'Sync + Enrich',
+      talentTreeReview: 'Таланттар ағашын тексеру',
       adminUsers: 'Аккаунттар',
       tour: '3D тур',
     },
