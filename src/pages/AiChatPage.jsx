@@ -218,7 +218,7 @@ const MessageBubble = ({ message }) => (
 );
 
 const VoicePicker = ({ copy, voices, selectedVoiceURI, onChange, className }) => (
-  <label className={cn('flex min-h-[76px] items-center gap-3 rounded-[1.45rem] border app-border bg-transparent px-4 py-3 transition hover:bg-(--surface-muted)', className)}>
+  <label className={cn('student-hero-panel flex min-h-[76px] items-center gap-3 rounded-[1.45rem] px-4 py-3 transition hover:-translate-y-0.5 hover:shadow-sm', className)}>
     <Volume2 className="h-4 w-4 shrink-0 text-sky-600" />
     <div className="min-w-0 flex-1">
       <div className="text-[11px] font-semibold uppercase tracking-[0.18em] app-text-muted">{copy.voiceLabel}</div>
@@ -466,7 +466,7 @@ const AiChatPage = () => {
               <button
                 type="button"
                 onClick={() => navigate(-1)}
-                className="inline-flex min-h-[76px] items-center justify-center gap-2 rounded-[1.45rem] border app-border bg-transparent px-5 py-3 text-sm font-semibold text-(--text-soft) transition hover:bg-(--surface-muted) hover:text-(--text)"
+                className="student-hero-panel inline-flex min-h-[76px] items-center justify-center gap-2 rounded-[1.45rem] px-5 py-3 text-sm font-semibold text-(--text-soft) transition hover:-translate-y-0.5 hover:shadow-sm hover:text-(--text)"
               >
                 <ArrowLeft className="h-4 w-4" />
                 {copy.back}
@@ -480,7 +480,7 @@ const AiChatPage = () => {
                     synthesisRef.current?.cancel();
                   }
                 }}
-                className="inline-flex min-h-[76px] items-center justify-center gap-2 rounded-[1.45rem] border app-border bg-transparent px-5 py-3 text-sm font-semibold text-(--text-soft) transition hover:bg-(--surface-muted) hover:text-(--text)"
+                className="student-hero-panel inline-flex min-h-[76px] items-center justify-center gap-2 rounded-[1.45rem] px-5 py-3 text-sm font-semibold text-(--text-soft) transition hover:-translate-y-0.5 hover:shadow-sm hover:text-(--text)"
                 title={voiceEnabled ? copy.mute : copy.unmute}
               >
                 {voiceEnabled ? <Volume2 className="h-4 w-4 text-sky-600" /> : <VolumeX className="h-4 w-4 text-rose-500" />}
