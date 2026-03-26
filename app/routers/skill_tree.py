@@ -20,9 +20,9 @@ from app.db.models_skill import (
     UserSkillProgress, 
     ChallengeSubmission, 
     MaterialRating,
-    MaterialStatus  
+    MaterialStatus,
+    TalentTreeProgressStatus,
 )
-from app.db.models_skill import MaterialStatus
 from app.schemas.skill import *
 from app.services.syllabus_parser_service import SyllabusParserService
 from app.services.challenge_validator_service import ChallengeValidatorService
@@ -127,6 +127,27 @@ async def get_talent_tree_progress(
         user_id=current_user.id,
         db=db,
     )
+
+
+@router.get("/talent-tree/review-queue", response_model=List[TalentTreeProgressResponse])
+async def get_talent_tree_review_queue(
+    status: Optional[str] = Query(TalentTreeProgressStatus.PENDING_REVIEW.value),
+    limit: int = Query(80, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Получить очередь ручной проверки доказательств по узлам дерева талантов."""
+    if not has_admin_role(current_user):
+        raise HTTPException(403, "Только для администраторов")
+
+    try:
+        return await TalentTreeService.list_review_queue(
+            status=status,
+            limit=limit,
+            db=db,
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
 @router.post("/talent-tree/progress", response_model=TalentTreeProgressResponse)

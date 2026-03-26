@@ -174,6 +174,8 @@ class TalentTreeProgressReviewRequest(BaseModel):
 class TalentTreeProgressResponse(BaseModel):
     id: int
     user_id: int
+    user_name: Optional[str] = None
+    user_email: Optional[str] = None
     node_id: str
     stage_id: str
     node_title: Optional[str] = None
@@ -186,6 +188,8 @@ class TalentTreeProgressResponse(BaseModel):
     notes: Optional[str] = None
     score: Optional[int] = None
     verified_by: Optional[int] = None
+    reviewer_name: Optional[str] = None
+    reviewer_email: Optional[str] = None
     verification_comment: Optional[str] = None
     started_at: Optional[str] = None
     submitted_at: Optional[str] = None

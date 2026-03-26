@@ -240,6 +240,39 @@ class TalentTreeService:
         return [cls._serialize_tree_progress_record(row) for row in progress_map.values()]
 
     @classmethod
+    async def list_review_queue(
+        cls,
+        *,
+        status: str | None,
+        limit: int,
+        db: AsyncSession,
+    ) -> list[TalentTreeProgressResponse]:
+        normalized_status = str(status or TalentTreeProgressStatus.PENDING_REVIEW.value).strip().lower()
+        if normalized_status == "all":
+            normalized_status = ""
+        elif normalized_status not in {item.value for item in TalentTreeProgressStatus}:
+            raise ValueError("Unsupported review queue status")
+
+        stmt = (
+            select(UserTalentTreeProgress)
+            .options(
+                selectinload(UserTalentTreeProgress.user),
+                selectinload(UserTalentTreeProgress.verifier),
+            )
+            .order_by(
+                UserTalentTreeProgress.submitted_at.desc(),
+                UserTalentTreeProgress.updated_at.desc(),
+                UserTalentTreeProgress.id.desc(),
+            )
+            .limit(limit)
+        )
+        if normalized_status:
+            stmt = stmt.where(UserTalentTreeProgress.status == TalentTreeProgressStatus(normalized_status))
+
+        result = await db.execute(stmt)
+        return [cls._serialize_tree_progress_record(row) for row in result.scalars().all()]
+
+    @classmethod
     async def save_node_progress(
         cls,
         *,
@@ -1168,9 +1201,13 @@ class TalentTreeService:
 
     @classmethod
     def _serialize_tree_progress_record(cls, row: UserTalentTreeProgress) -> TalentTreeProgressResponse:
+        user = getattr(row, "user", None)
+        reviewer = getattr(row, "verifier", None)
         return TalentTreeProgressResponse(
             id=row.id,
             user_id=row.user_id,
+            user_name=user.full_name if user else None,
+            user_email=user.email if user else None,
             node_id=row.node_id,
             stage_id=row.stage_id,
             node_title=row.node_title,
@@ -1183,6 +1220,8 @@ class TalentTreeService:
             notes=row.notes,
             score=row.score,
             verified_by=row.verified_by,
+            reviewer_name=reviewer.full_name if reviewer else None,
+            reviewer_email=reviewer.email if reviewer else None,
             verification_comment=row.verification_comment,
             started_at=row.started_at,
             submitted_at=row.submitted_at,
