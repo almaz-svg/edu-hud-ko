@@ -364,7 +364,7 @@ const LandingPage = () => {
         </div>
 
         {isMenuOpen ? (
-          <div className="mt-4 space-y-4 rounded-[1.5rem] border border-(--border) bg-(--surface-solid) p-4 sm:hidden">
+          <div className="mt-4 space-y-4 rounded-3xl border border-(--border) bg-(--surface-solid) p-4 sm:hidden">
             <div className="grid gap-2">
               {navItems.map((item) => (
                 <a key={item.href} href={item.href} onClick={() => setIsMenuOpen(false)} className="rounded-2xl px-4 py-3 text-sm font-medium app-text-muted transition hover:bg-(--surface-muted) hover:text-(--text)">
@@ -390,7 +390,7 @@ const LandingPage = () => {
       </header>
 
       <main className="mx-auto mt-6 flex max-w-7xl flex-col gap-8 pb-12">
-        <section className="student-hero rounded-[2rem] px-6 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-12">
+        <section className="student-hero rounded-4xl px-6 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-12">
           <div className="student-soft-grid absolute inset-0 opacity-70" />
           <div className="relative z-10 grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
             <div className="max-w-3xl">
@@ -522,7 +522,7 @@ const LandingPage = () => {
         </section>
 
         <section id="analytics" className="grid gap-6 lg:grid-cols-[1fr_0.95fr]">
-          <Card className="student-cta-card rounded-[2rem] p-7 sm:p-8">
+          <Card className="student-cta-card rounded-4xl p-7 sm:p-8">
             <SectionBadge icon={TrendingUp}>{t('analytics.badge')}</SectionBadge>
             <h2 className="mt-5 text-3xl font-bold text-(--text) sm:text-4xl">{t('analytics.title')}</h2>
             <p className="mt-4 text-sm leading-7 app-text-muted">{t('analytics.text')}</p>
@@ -547,7 +547,7 @@ const LandingPage = () => {
             </div>
           </Card>
 
-          <Card className="overflow-hidden rounded-[2rem] p-0">
+          <Card className="overflow-hidden rounded-4xl p-0">
             <div className="bg-linear-to-br from-slate-950 via-slate-900 to-cyan-900 px-6 py-6 text-white">
               <div className="inline-flex rounded-2xl bg-white/10 p-3"><BarChart3 className="h-6 w-6" /></div>
               <div className="mt-4 text-2xl font-bold">{t('analytics.previewTitle')}</div>
@@ -558,7 +558,7 @@ const LandingPage = () => {
                 { name: 'Backend Developer', salary: '620 000 ₸', demand: '+22%' },
                 { name: 'UX Designer', salary: '510 000 ₸', demand: '+15%' },
               ].map((role) => (
-                <div key={role.name} className="rounded-[1.5rem] border border-(--border) bg-(--surface-muted) px-4 py-4">
+                <div key={role.name} className="rounded-3xl border border-(--border) bg-(--surface-muted) px-4 py-4">
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <div className="text-sm font-semibold text-(--text)">{role.name}</div>
@@ -572,7 +572,7 @@ const LandingPage = () => {
                 </div>
               ))}
 
-              <div className="rounded-[1.5rem] border border-(--border) bg-(--surface-solid) px-4 py-5">
+              <div className="rounded-3xl border border-(--border) bg-(--surface-solid) px-4 py-5">
                 <div className="text-sm font-semibold text-(--text)">{t('analytics.skillsTitle')}</div>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {['SQL', 'Python', 'Power BI', 'REST API', 'Figma', 'Communication'].map((skill) => (
@@ -605,7 +605,7 @@ const LandingPage = () => {
         </section>
 
         <section id="start">
-          <Card className="student-hero rounded-[2rem] p-0">
+          <Card className="student-hero rounded-4xl p-0">
             <div className="student-soft-grid absolute inset-0 opacity-70" />
             <div className="relative z-10 grid gap-6 px-6 py-8 sm:px-8 sm:py-10 lg:grid-cols-[1fr_auto] lg:items-center">
               <div className="max-w-3xl">

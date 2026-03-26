@@ -234,7 +234,7 @@ const SearchableSelect = ({ label, searchLabel, searchPlaceholder, options, valu
         </button>
 
         {isOpen ? (
-          <div className="app-card absolute left-0 right-0 top-[calc(100%+0.5rem)] z-30 rounded-[1.5rem] border p-3 shadow-xl">
+          <div className="app-card absolute left-0 right-0 top-[calc(100%+0.5rem)] z-30 rounded-3xl border p-3 shadow-xl">
             <div className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{searchLabel}</div>
             <input
               type="text"
@@ -472,7 +472,7 @@ const CareerAnalytics = () => {
                   <p className="mt-1 text-sm app-text-muted">{t('topSkillsHint')}</p>
                 </div>
               </div>
-              <div className="mt-6 h-[26rem]">
+              <div className="mt-6 h-104">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={skillsChartData} layout="vertical" margin={{ left: 16 }}>
                     <CartesianGrid stroke="rgba(148,163,184,0.12)" horizontal={false} />
