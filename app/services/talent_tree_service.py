@@ -10,12 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.language import normalize_language, pick_text
-from app.db.models import CareerTestSession
+from app.db.models import CareerTestAnswer, CareerTestSession
 from app.db.models_analytics import MarketForecast, ProfessionCategory, ProfessionSkill
 from app.db.models_skill import UserSkillProgress
 from app.schemas.skill import TalentTreeResponse
 from app.services.analytics_service import AnalyticsService, MARKET_CLUSTER_PROFILES
-from app.services.career_service import CareerService
 
 TOKEN_RE = re.compile(r"[a-zа-яёәғқңөұүһі0-9]+", re.IGNORECASE)
 
@@ -30,6 +29,19 @@ CLUSTER_KEYWORDS = {
     "education": {"teacher", "education", "curriculum", "lesson", "оқыту", "мұғалім"},
     "social": {"psycholog", "hr", "people", "communication", "counsel", "эмпат", "психолог"},
     "law": {"law", "lawyer", "legal", "contract", "юрист", "заң"},
+}
+
+CLUSTER_ROLE_SAMPLES = {
+    "technology": ["Software Engineer", "Frontend Developer", "Backend Developer"],
+    "data": ["Data Analyst", "Data Scientist", "Business Analyst"],
+    "business": ["Product Manager", "Marketing Manager", "Sales Manager"],
+    "operations": ["Logistics Specialist", "Supply Chain Manager", "Project Manager"],
+    "creative": ["UX/UI Designer", "Graphic Designer", "Content Manager"],
+    "engineering": ["Civil Engineer", "Mechanical Engineer", "Electrical Engineer"],
+    "health": ["Doctor", "Nurse", "Laboratory Specialist"],
+    "education": ["Teacher", "English Teacher", "Education Program Lead"],
+    "social": ["Psychologist", "HR Manager", "Recruiter"],
+    "law": ["Lawyer", "Compliance Specialist", "Legal Advisor"],
 }
 
 FOUNDATION_NODE_LIBRARY = [
@@ -222,11 +234,11 @@ class TalentTreeService:
 
             hydrated = dict(payload)
             if not hydrated.get("suggested_professions"):
-                answers = await CareerService._load_answers(session.id, db)
-                fallback = CareerService._heuristic_analysis(
-                    payload.get("profile") or {},
-                    answers,
-                    normalize_language(payload.get("language") or language),
+                fallback = await cls._build_local_guide_fallback(
+                    session_id=session.id,
+                    profile=payload.get("profile") or {},
+                    language=normalize_language(payload.get("language") or language),
+                    db=db,
                 )
                 hydrated["analysis"] = fallback.get("analysis")
                 hydrated["profile_summary"] = fallback.get("profile_summary") or {}
@@ -246,6 +258,81 @@ class TalentTreeService:
             "profile": {},
             "profile_summary": {},
             "suggested_professions": [],
+        }
+
+    @classmethod
+    async def _build_local_guide_fallback(
+        cls,
+        *,
+        session_id: int,
+        profile: dict[str, Any],
+        language: str,
+        db: AsyncSession,
+    ) -> dict[str, Any]:
+        answers_result = await db.execute(
+            select(CareerTestAnswer)
+            .where(CareerTestAnswer.session_id == session_id)
+            .order_by(CareerTestAnswer.question_number.asc())
+        )
+        answers = answers_result.scalars().all()
+        combined_text_parts = [
+            " ".join(str(item) for item in profile.get("interests", []) if item),
+            " ".join(str(item) for item in profile.get("strengths", []) if item),
+            " ".join(str(item) for item in profile.get("work_values", []) if item),
+            str(profile.get("preferred_environment") or ""),
+            str(profile.get("constraints") or ""),
+            str(profile.get("notes") or ""),
+            " ".join(answer.answer_text for answer in answers if answer.answer_text),
+        ]
+        combined_text = " ".join(part for part in combined_text_parts if part).strip()
+        ranked_clusters = cls._rank_clusters(combined_text)
+        dominant_traits = cls._extract_terms(combined_text, 6)
+        motivators = [str(item) for item in profile.get("work_values", []) if item][:4] or dominant_traits[:3]
+        watchouts = []
+        if profile.get("constraints"):
+            watchouts.append(str(profile["constraints"]))
+        if profile.get("preferred_environment"):
+            watchouts.append(
+                pick_text(
+                    language,
+                    f"Важно учесть предпочитаемую среду: {profile['preferred_environment']}.",
+                    f"Қалаған ортаңызды ескеру маңызды: {profile['preferred_environment']}.",
+                    f"Preferred environment matters here: {profile['preferred_environment']}.",
+                )
+            )
+
+        professions = []
+        for cluster in ranked_clusters[:3]:
+            sample_name = CLUSTER_ROLE_SAMPLES.get(cluster, ["Specialist"])[0]
+            professions.append(
+                {
+                    "name": sample_name,
+                    "reason": pick_text(
+                        language,
+                        f"Путь выглядит реалистично, потому что в ответах заметны сигналы к кластеру {cluster}.",
+                        f"Жауаптарда {cluster} кластеріне тән сигналдар байқалады, сондықтан бұл бағыт шынайы көрінеді.",
+                        f"This direction looks realistic because your answers point toward the {cluster} cluster.",
+                    ),
+                    "keywords": list(CLUSTER_KEYWORDS.get(cluster, []))[:4],
+                    "fit_score": 72,
+                }
+            )
+
+        summary = pick_text(
+            language,
+            "Персональный профиль собран эвристически по сохраненному тесту и ответам. После нового прохождения профгида дерево станет еще точнее.",
+            "Жеке профиль сақталған тест пен жауаптарға эвристикалық түрде жиналды. Кәсіп гидін қайта өткеннен кейін ағаш одан да дәлірек болады.",
+            "The personal profile was reconstructed heuristically from the saved test and answers. A fresh career guide run will make the tree more precise.",
+        )
+
+        return {
+            "analysis": summary,
+            "profile_summary": {
+                "dominant_traits": dominant_traits,
+                "motivators": motivators,
+                "watchouts": watchouts,
+            },
+            "professions": professions,
         }
 
     @classmethod
@@ -970,6 +1057,21 @@ class TalentTreeService:
                 best_cluster = cluster
                 best_score = score
         return best_cluster
+
+    @classmethod
+    def _rank_clusters(cls, text: str) -> list[str]:
+        tokens = cls._tokenize(text)
+        ranked = sorted(
+            CLUSTER_KEYWORDS.keys(),
+            key=lambda cluster: len(tokens & CLUSTER_KEYWORDS[cluster]),
+            reverse=True,
+        )
+        return [cluster for cluster in ranked if len(tokens & CLUSTER_KEYWORDS[cluster]) > 0] or ranked[:3]
+
+    @classmethod
+    def _extract_terms(cls, text: str, limit: int) -> list[str]:
+        counter = Counter(token for token in TOKEN_RE.findall((text or "").lower()) if len(token) > 3)
+        return [token for token, _ in counter.most_common(limit)]
 
     @classmethod
     def _dedupe_preserve(cls, values: list[str]) -> list[str]:
