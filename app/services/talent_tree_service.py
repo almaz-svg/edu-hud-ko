@@ -824,7 +824,7 @@ class TalentTreeService:
             {
                 "code": "test_result",
                 "label": pick_text(language, "Тесты платформы", "Платформа тесттері", "Platform tests"),
-                "description": pick_text(language, "Текущий основной способ подтверждения прогресса в первом запуске.", "Алғашқы іске қосуда прогресті растаудың негізгі тәсілі.", "The primary proof method in the first release."),
+                "description": pick_text(language, "Автоматически подтверждает сигналы профгида и validator без ручной отправки.", "Кәсіп гиді мен validator сигналдарын қолмен жібермей автоматты түрде растайды.", "Automatically confirms guide and validator signals without manual submission."),
                 "enabled": True,
                 "default_for_now": True,
                 "requires_review": False,
@@ -832,7 +832,7 @@ class TalentTreeService:
             {
                 "code": "project_link",
                 "label": pick_text(language, "Ссылка на проект", "Жоба сілтемесі", "Project link"),
-                "description": pick_text(language, "Подготовлено под будущую загрузку GitHub, Behance, Kaggle и других ссылок.", "Болашақта GitHub, Behance, Kaggle және өзге сілтемелерді қосуға дайын.", "Prepared for future GitHub, Behance, Kaggle, and other project links."),
+                "description": pick_text(language, "Подходит для GitHub, Behance, Kaggle и других ссылок на реальную практику. После отправки уходит на ручную проверку.", "GitHub, Behance, Kaggle және басқа практикалық сілтемелерге арналған. Жіберілгеннен кейін қолмен тексеруге кетеді.", "Use this for GitHub, Behance, Kaggle, and other real project links. Submitted items go to manual review."),
                 "enabled": True,
                 "default_for_now": False,
                 "requires_review": True,
@@ -840,7 +840,7 @@ class TalentTreeService:
             {
                 "code": "certificate",
                 "label": pick_text(language, "Сертификат", "Сертификат", "Certificate"),
-                "description": pick_text(language, "Архитектура уже допускает подтверждение внешними сертификатами.", "Архитектура сыртқы сертификатпен растауды қазірдің өзінде қолдайды.", "The architecture already supports verification through external certificates."),
+                "description": pick_text(language, "Позволяет прикрепить внешний сертификат и отправить его на верификацию по нужному узлу дерева.", "Сыртқы сертификатты тіркеп, оны ағаштың қажетті түйіні бойынша верификацияға жіберуге мүмкіндік береді.", "Lets you attach an external certificate and send it for verification against the selected node."),
                 "enabled": True,
                 "default_for_now": False,
                 "requires_review": True,
@@ -848,7 +848,7 @@ class TalentTreeService:
             {
                 "code": "mentor_review",
                 "label": pick_text(language, "Проверка наставником", "Ментор тексеруі", "Mentor review"),
-                "description": pick_text(language, "Позже можно будет подтвердить узлы вручную через преподавателя, наставника или работодателя.", "Кейін түйіндерді мұғалім, ментор немесе жұмыс беруші арқылы қолмен растауға болады.", "Later the nodes can be manually verified by a teacher, mentor, or employer."),
+                "description": pick_text(language, "Можно отправить узел на ручную оценку преподавателю, наставнику или модератору платформы.", "Түйінді мұғалімге, менторға немесе платформа модераторына қолмен бағалауға жіберуге болады.", "You can send a node to a teacher, mentor, or platform moderator for manual review."),
                 "enabled": True,
                 "default_for_now": False,
                 "requires_review": True,
