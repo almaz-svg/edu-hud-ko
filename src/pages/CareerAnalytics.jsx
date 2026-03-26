@@ -221,7 +221,7 @@ const SearchableSelect = ({ label, searchLabel, searchPlaceholder, options, valu
   }, [displayValue, options, query]);
 
   return (
-    <div className="space-y-2" ref={containerRef}>
+    <div className={cn('space-y-2', isOpen && 'relative z-30')} ref={containerRef}>
       <label className="text-sm font-semibold text-(--text)">{label}</label>
       <div className="relative">
         <button
@@ -234,7 +234,7 @@ const SearchableSelect = ({ label, searchLabel, searchPlaceholder, options, valu
         </button>
 
         {isOpen ? (
-          <div className="app-card absolute left-0 right-0 top-[calc(100%+0.5rem)] z-20 rounded-[1.5rem] border p-3 shadow-xl">
+          <div className="app-card absolute left-0 right-0 top-[calc(100%+0.5rem)] z-30 rounded-[1.5rem] border p-3 shadow-xl">
             <div className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{searchLabel}</div>
             <input
               type="text"
@@ -329,7 +329,7 @@ const CareerAnalytics = () => {
 
   return (
     <div className="space-y-8 pb-8">
-      <section className="student-hero rounded-4xl px-6 py-8 sm:px-8 lg:px-10">
+      <section className="student-hero overflow-visible rounded-4xl px-6 py-8 sm:px-8 lg:px-10">
         <div className="student-soft-grid absolute inset-0 opacity-65" />
         <div className="relative z-10 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
           <div>
@@ -341,7 +341,7 @@ const CareerAnalytics = () => {
             <p className="mt-4 max-w-3xl text-sm leading-7 app-text-muted sm:text-base">{t('subtitle')}</p>
           </div>
 
-          <Card className="student-cta-card space-y-5 p-6">
+          <Card className="student-cta-card relative z-20 space-y-5 overflow-visible p-6">
             <SearchableSelect
               label={t('profession')}
               searchLabel={t('searchProfession')}
