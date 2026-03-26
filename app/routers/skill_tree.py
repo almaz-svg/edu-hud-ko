@@ -117,6 +117,57 @@ async def get_personal_talent_tree(
     )
 
 
+@router.get("/talent-tree/progress", response_model=List[TalentTreeProgressResponse])
+async def get_talent_tree_progress(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Получить сохраненный прогресс пользователя по узлам дерева талантов."""
+    return await TalentTreeService.list_saved_progress(
+        user_id=current_user.id,
+        db=db,
+    )
+
+
+@router.post("/talent-tree/progress", response_model=TalentTreeProgressResponse)
+async def save_talent_tree_progress(
+    payload: TalentTreeProgressUpsertRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Сохранить или обновить прогресс по конкретному узлу дерева талантов."""
+    try:
+        return await TalentTreeService.save_node_progress(
+            user_id=current_user.id,
+            payload=payload,
+            db=db,
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/talent-tree/progress/{progress_id}/review", response_model=TalentTreeProgressResponse)
+async def review_talent_tree_progress(
+    progress_id: int,
+    payload: TalentTreeProgressReviewRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Ручная верификация доказательства по узлу дерева талантов."""
+    if not has_admin_role(current_user):
+        raise HTTPException(403, "Только для администраторов")
+
+    try:
+        return await TalentTreeService.review_node_progress(
+            progress_id=progress_id,
+            reviewer_id=current_user.id,
+            payload=payload,
+            db=db,
+        )
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
 @router.get("/{skill_id}", response_model=SkillResponse)
 async def get_skill(
     skill_id: int,
