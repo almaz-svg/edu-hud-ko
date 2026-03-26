@@ -217,15 +217,15 @@ const MessageBubble = ({ message }) => (
   </div>
 );
 
-const VoicePicker = ({ copy, voices, selectedVoiceURI, onChange }) => (
-  <label className="flex min-w-[240px] flex-1 items-center gap-3 rounded-[1.2rem] bg-(--surface-solid) px-4 py-3 shadow-sm">
+const VoicePicker = ({ copy, voices, selectedVoiceURI, onChange, className }) => (
+  <label className={cn('flex min-h-[76px] items-center gap-3 rounded-[1.45rem] border app-border bg-transparent px-4 py-3 transition hover:bg-(--surface-muted)', className)}>
     <Volume2 className="h-4 w-4 shrink-0 text-sky-600" />
     <div className="min-w-0 flex-1">
       <div className="text-[11px] font-semibold uppercase tracking-[0.18em] app-text-muted">{copy.voiceLabel}</div>
       <select
         value={selectedVoiceURI}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-1 w-full cursor-pointer bg-transparent text-sm font-semibold text-(--text) outline-none"
+        className="mt-1 w-full cursor-pointer bg-transparent pr-2 text-sm font-semibold text-(--text) outline-none"
       >
         <option value="">{copy.voiceAuto}</option>
         {voices.map((voice) => (
@@ -462,39 +462,38 @@ const AiChatPage = () => {
             </div>
             <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{copy.title}</h1>
             <p className="mt-4 max-w-2xl text-sm leading-7 app-text-muted sm:text-base">{copy.subtitle}</p>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-6 grid gap-3 lg:grid-cols-[minmax(180px,0.85fr)_minmax(240px,1fr)_minmax(320px,1.35fr)]">
               <button
                 type="button"
                 onClick={() => navigate(-1)}
-                className="student-button-secondary inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold"
+                className="inline-flex min-h-[76px] items-center justify-center gap-2 rounded-[1.45rem] border app-border bg-transparent px-5 py-3 text-sm font-semibold text-(--text-soft) transition hover:bg-(--surface-muted) hover:text-(--text)"
               >
                 <ArrowLeft className="h-4 w-4" />
                 {copy.back}
               </button>
-              <div className="app-muted-panel flex min-w-[280px] flex-1 flex-wrap items-center gap-2 rounded-[1.5rem] border p-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = !voiceEnabled;
-                    setVoiceEnabled(next);
-                    if (!next) {
-                      synthesisRef.current?.cancel();
-                    }
-                  }}
-                  className="inline-flex items-center gap-2 rounded-[1.2rem] bg-(--surface-solid) px-4 py-3 text-sm font-semibold text-(--text-soft) shadow-sm transition hover:bg-(--surface-strong) hover:text-(--text)"
-                  title={voiceEnabled ? copy.mute : copy.unmute}
-                >
-                  {voiceEnabled ? <Volume2 className="h-4 w-4 text-sky-600" /> : <VolumeX className="h-4 w-4 text-rose-500" />}
-                  {voiceEnabled ? copy.voiceOn : copy.voiceOff}
-                </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !voiceEnabled;
+                  setVoiceEnabled(next);
+                  if (!next) {
+                    synthesisRef.current?.cancel();
+                  }
+                }}
+                className="inline-flex min-h-[76px] items-center justify-center gap-2 rounded-[1.45rem] border app-border bg-transparent px-5 py-3 text-sm font-semibold text-(--text-soft) transition hover:bg-(--surface-muted) hover:text-(--text)"
+                title={voiceEnabled ? copy.mute : copy.unmute}
+              >
+                {voiceEnabled ? <Volume2 className="h-4 w-4 text-sky-600" /> : <VolumeX className="h-4 w-4 text-rose-500" />}
+                {voiceEnabled ? copy.voiceOn : copy.voiceOff}
+              </button>
 
-                <VoicePicker
-                  copy={copy}
-                  voices={availableVoices}
-                  selectedVoiceURI={selectedVoiceURI}
-                  onChange={handleVoiceSelection}
-                />
-              </div>
+              <VoicePicker
+                copy={copy}
+                voices={availableVoices}
+                selectedVoiceURI={selectedVoiceURI}
+                onChange={handleVoiceSelection}
+                className="min-w-0"
+              />
             </div>
           </div>
 
