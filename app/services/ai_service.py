@@ -234,7 +234,7 @@ class AIService:
 
         client = AIComponents.get_openai()
         system_msg = (
-            'You are the University DataHub assistant for universities and colleges in Kazakhstan. '
+            'You are the EduHub Ecosystem assistant for universities and colleges in Kazakhstan. '
             'Answer only from the provided context. If you rely on extra web context, say so briefly. '
             f'{language_instruction(language)} Be specific and concise.'
         )

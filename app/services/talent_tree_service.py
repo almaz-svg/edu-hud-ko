@@ -933,7 +933,7 @@ class TalentTreeService:
             },
             {
                 "id": "signal-validator",
-                "title": pick_text(language, "Career Validator", "Career Validator", "Career Validator"),
+                "title": pick_text(language, "Валидатор карьеры", "Мансап валидаторы", "Career Validator"),
                 "description": pick_text(language, "Проверяет, насколько выбранное направление уже подтверждается ответами и знаниями.", "Таңдалған бағыт жауаптар мен білім арқылы қаншалық расталатынын тексереді.", "Checks how strongly the chosen direction is already supported by answers and knowledge."),
                 "stage_id": "signal",
                 "category": "test",
@@ -1114,7 +1114,7 @@ class TalentTreeService:
 
         top_profession = target_professions[0]["name"] if target_professions else pick_text(language, "выбранную профессию", "таңдалған мамандықты", "your chosen profession")
         if not validator_context["sessions"]:
-            actions.append(pick_text(language, f"Затем пройдите Career Validator под трек «{top_profession}», чтобы получить первое подтверждение прогресса.", f"Одан кейін «{top_profession}» трегі бойынша Career Validator өтіп, алғашқы растауды алыңыз.", f"Then take Career Validator for the {top_profession} track to get your first proof of progress."))
+            actions.append(pick_text(language, f"Затем пройдите валидатор карьеры под трек «{top_profession}», чтобы получить первое подтверждение прогресса.", f"Одан кейін «{top_profession}» трегі бойынша мансап валидаторын өтіп, алғашқы растауды алыңыз.", f"Then take Career Validator for the {top_profession} track to get your first proof of progress."))
 
         if target_professions:
             first_shared = next((skill for skill in target_professions[0].get("shared_skills") or []), None)
@@ -1141,7 +1141,7 @@ class TalentTreeService:
         if validator_context["sessions"]:
             latest = validator_context["sessions"][0]
             if latest.created_at:
-                notes.append(pick_text(language, f"Career Validator учтен по последней завершенной сессии от {latest.created_at.isoformat()}.", f"Career Validator соңғы аяқталған {latest.created_at.isoformat()} сессиясы арқылы ескерілді.", f"Career Validator was included from the latest completed session on {latest.created_at.isoformat()}."))
+                notes.append(pick_text(language, f"Валидатор карьеры учтен по последней завершенной сессии от {latest.created_at.isoformat()}.", f"Мансап валидаторы соңғы аяқталған {latest.created_at.isoformat()} сессиясы арқылы ескерілді.", f"Career Validator was included from the latest completed session on {latest.created_at.isoformat()}."))
         return notes
 
     @classmethod

@@ -214,7 +214,7 @@ async def export_results_pdf(
         raise HTTPException(400, 'Вердикт еще не сформирован')
 
     language = normalize_language((session.result_json or {}).get('language'))
-    title = pick_text(language, 'Отчет Career Validator', 'Career Validator есебі', 'Career Validator Report')
+    title = pick_text(language, 'Отчет валидатора карьеры', 'Мансап валидаторы есебі', 'Career Validator Report')
     role_label = pick_text(language, 'Целевая роль', 'Мақсатты рөл', 'Target role')
     score_label = pick_text(language, 'Оценка готовности', 'Дайындық бағасы', 'Readiness score')
     overall_label = pick_text(language, 'Общая оценка', 'Жалпы бағалау', 'Overall assessment')

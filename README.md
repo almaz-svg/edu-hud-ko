@@ -1,6 +1,6 @@
-# University DataHub Backend
+# EduHub Ecosystem Backend
 
-Backend API for `EduHub` / `University DataHub`.
+Backend API for `EduHub Ecosystem`.
 
 ## Requirements
 

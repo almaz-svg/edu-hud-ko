@@ -20,7 +20,7 @@ from scripts.sync_official_institutions import sync_official_sources
 refresh_task = None
 
 app = FastAPI(
-    title='University DataHub API',
+    title='EduHub Ecosystem API',
     description='Комплексная платформа для каталогизации университетов Казахстана',
     version='2.0.0',
 )
@@ -110,7 +110,7 @@ async def shutdown_refresh() -> None:
 async def root():
     return {
         'status': 'ok',
-        'message': 'University DataHub API v2.0',
+        'message': 'EduHub Ecosystem API v2.0',
         'features': [
             'AI-powered recommendations',
             'Advanced catalog filtering',
