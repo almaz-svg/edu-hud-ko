@@ -24,8 +24,8 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
 const COPY = {
   ru: {
-    badge: 'Resume validator',
-    title: 'AI Resume Interview',
+    badge: 'Валидатор карьеры',
+    title: 'AI-собеседование по карьере',
     subtitle: 'Загрузите резюме и пройдите адаптивное интервью под целевую роль без ощущения экзамена.',
     upload: 'Загрузите или вставьте резюме',
     uploadText: 'Поддерживаются PDF и TXT. Можно вставить текст вручную, если файл пока не готов.',
@@ -77,8 +77,8 @@ const COPY = {
     },
   },
   kz: {
-    badge: 'Resume validator',
-    title: 'AI Resume Interview',
+    badge: 'Мансап валидаторы',
+    title: 'AI мансап сұхбаты',
     subtitle: 'Резюмені жүктеп, мақсатты рөлге бейімделген сұхбаттан емтихан сезімінсіз өтіңіз.',
     upload: 'Резюмені жүктеңіз немесе қойыңыз',
     uploadText: 'PDF және TXT қолдауы бар. Файл дайын болмаса, мәтінді қолмен енгізуге болады.',
@@ -130,8 +130,8 @@ const COPY = {
     },
   },
   en: {
-    badge: 'Resume validator',
-    title: 'AI Resume Interview',
+    badge: 'Career Validator',
+    title: 'AI Career Interview',
     subtitle: 'Upload a resume and run an adaptive interview for the target role without the feeling of an exam.',
     upload: 'Upload or paste your resume',
     uploadText: 'PDF and TXT are supported. You can also paste the text manually if the file is not ready yet.',

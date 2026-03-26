@@ -22,7 +22,7 @@ const messages = {
     registerPrompt: 'Еще нет аккаунта?',
     registerLink: 'Создать аккаунт',
     defaultError: 'Ошибка входа',
-    badge: 'Личный кабинет EduHub',
+    badge: 'Личный кабинет EduHub Ecosystem',
     featureTitle: 'Что вы получите после входа',
     features: [
       'Личный shortlist и быстрый возврат к сильным вариантам.',
@@ -46,7 +46,7 @@ const messages = {
     registerPrompt: 'Әлі аккаунтыңыз жоқ па?',
     registerLink: 'Аккаунт ашу',
     defaultError: 'Кіру қатесі',
-    badge: 'EduHub жеке кабинеті',
+    badge: 'EduHub Ecosystem жеке кабинеті',
     featureTitle: 'Кіргеннен кейін не аласыз',
     features: [
       'Жеке shortlist және мықты нұсқаларға жылдам оралу.',
@@ -70,7 +70,7 @@ const messages = {
     registerPrompt: 'No account yet?',
     registerLink: 'Create account',
     defaultError: 'Login failed',
-    badge: 'EduHub account',
+    badge: 'EduHub Ecosystem account',
     featureTitle: 'What you unlock after login',
     features: [
       'A personal shortlist and faster return to strong options.',

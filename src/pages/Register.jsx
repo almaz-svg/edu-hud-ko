@@ -23,7 +23,7 @@ const messages = {
     loading: 'Регистрация...',
     loginPrompt: 'Уже есть аккаунт?',
     loginLink: 'Войти',
-    badge: 'Новый аккаунт EduHub',
+    badge: 'Новый аккаунт EduHub Ecosystem',
     featureTitle: 'Что откроется после регистрации',
     features: [
       'Сохранение сильных вариантов и возвращение к ним без повторного поиска.',
@@ -47,7 +47,7 @@ const messages = {
     loading: 'Тіркелуде...',
     loginPrompt: 'Аккаунтыңыз бар ма?',
     loginLink: 'Кіру',
-    badge: 'EduHub жаңа аккаунты',
+    badge: 'EduHub Ecosystem жаңа аккаунты',
     featureTitle: 'Тіркелгеннен кейін не ашылады',
     features: [
       'Мықты нұсқаларды сақтап, оларға қайта іздеусіз оралу.',
@@ -71,7 +71,7 @@ const messages = {
     loading: 'Creating account...',
     loginPrompt: 'Already have an account?',
     loginLink: 'Log in',
-    badge: 'New EduHub account',
+    badge: 'New EduHub Ecosystem account',
     featureTitle: 'What opens after signup',
     features: [
       'Save strong options and return to them without starting over.',

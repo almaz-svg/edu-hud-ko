@@ -154,7 +154,7 @@ const ThreeDTourWidget = ({ isOpen, onClose }) => {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em]">
               <Globe className="h-3.5 w-3.5" />
-              EduHub
+              EduHub Ecosystem
             </div>
             <h2 className="mt-3 text-2xl font-bold">{copy.title}</h2>
             <p className="mt-2 max-w-3xl text-sm text-sky-50">{copy.subtitle}</p>

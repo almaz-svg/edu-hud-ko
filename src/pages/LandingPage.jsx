@@ -10,7 +10,6 @@ import {
   GraduationCap,
   Languages,
   Menu,
-  Network,
   Search,
   Sparkles,
   SunMoon,
