@@ -32,6 +32,8 @@ const COPY = {
     unmute: 'Включить озвучку',
     voiceOn: 'Озвучка включена',
     voiceOff: 'Озвучка выключена',
+    voiceLabel: 'Голос помощника',
+    voiceAuto: 'Автовыбор системы',
     enableMic: 'Нажмите и говорите',
     stopMic: 'Остановить запись',
     placeholder: 'Напишите сообщение...',
@@ -71,6 +73,8 @@ const COPY = {
     unmute: 'Озвучканы қосу',
     voiceOn: 'Озвучка қосулы',
     voiceOff: 'Озвучка өшірулі',
+    voiceLabel: 'Көмекші дауысы',
+    voiceAuto: 'Жүйелік автотаңдау',
     enableMic: 'Басып сөйлеңіз',
     stopMic: 'Жазуды тоқтату',
     placeholder: 'Хабарлама жазыңыз...',
@@ -110,6 +114,8 @@ const COPY = {
     unmute: 'Enable voice',
     voiceOn: 'Voice enabled',
     voiceOff: 'Voice disabled',
+    voiceLabel: 'Assistant voice',
+    voiceAuto: 'System auto-select',
     enableMic: 'Press and speak',
     stopMic: 'Stop recording',
     placeholder: 'Type a message...',
@@ -143,6 +149,49 @@ const speechLocale = {
   en: 'en-US',
 };
 
+const voiceStorageKey = (language) => `ai_assistant_voice_${language}`;
+
+const voiceLanguagePriority = {
+  ru: ['ru'],
+  kz: ['kk', 'kz', 'ru'],
+  en: ['en'],
+};
+
+const getStoredVoice = (language) => {
+  if (typeof window === 'undefined') {
+    return '';
+  }
+  return window.localStorage.getItem(voiceStorageKey(language)) || '';
+};
+
+const getVoicesForLanguage = (voices, language) => {
+  const priorities = voiceLanguagePriority[language] || [language];
+  const lowerVoices = voices.map((voice) => ({ voice, lang: voice.lang?.toLowerCase() || '' }));
+  let matchedVoices = [];
+
+  priorities.forEach((prefix) => {
+    lowerVoices.forEach(({ voice, lang }) => {
+      if (lang.startsWith(prefix) && !matchedVoices.some((item) => item.voiceURI === voice.voiceURI)) {
+        matchedVoices.push(voice);
+      }
+    });
+  });
+
+  if (!matchedVoices.length) {
+    matchedVoices = voices.slice();
+  }
+
+  return matchedVoices.sort((left, right) => {
+    if (left.default !== right.default) {
+      return Number(right.default) - Number(left.default);
+    }
+    if (left.localService !== right.localService) {
+      return Number(right.localService) - Number(left.localService);
+    }
+    return left.name.localeCompare(right.name);
+  });
+};
+
 const MessageBubble = ({ message }) => (
   <div className={cn('flex gap-4', message.role === 'user' && 'flex-row-reverse')}>
     <div
@@ -168,6 +217,27 @@ const MessageBubble = ({ message }) => (
   </div>
 );
 
+const VoicePicker = ({ copy, voices, selectedVoiceURI, onChange }) => (
+  <label className="flex min-w-[240px] flex-1 items-center gap-3 rounded-[1.2rem] bg-(--surface-solid) px-4 py-3 shadow-sm">
+    <Volume2 className="h-4 w-4 shrink-0 text-sky-600" />
+    <div className="min-w-0 flex-1">
+      <div className="text-[11px] font-semibold uppercase tracking-[0.18em] app-text-muted">{copy.voiceLabel}</div>
+      <select
+        value={selectedVoiceURI}
+        onChange={(event) => onChange(event.target.value)}
+        className="mt-1 w-full cursor-pointer bg-transparent text-sm font-semibold text-(--text) outline-none"
+      >
+        <option value="">{copy.voiceAuto}</option>
+        {voices.map((voice) => (
+          <option key={voice.voiceURI} value={voice.voiceURI}>
+            {voice.name} ({voice.lang})
+          </option>
+        ))}
+      </select>
+    </div>
+  </label>
+);
+
 const AiChatPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -181,10 +251,16 @@ const AiChatPage = () => {
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [availableVoices, setAvailableVoices] = useState([]);
+  const [selectedVoiceURI, setSelectedVoiceURI] = useState(() => getStoredVoice(language));
   const [supportError, setSupportError] = useState(null);
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null);
   const synthesisRef = useRef(typeof window !== 'undefined' ? window.speechSynthesis : null);
+  const selectedVoice = useMemo(
+    () => availableVoices.find((voice) => voice.voiceURI === selectedVoiceURI) || null,
+    [availableVoices, selectedVoiceURI]
+  );
 
   const statusText = useMemo(() => {
     if (isListening) return copy.listening;
@@ -211,12 +287,53 @@ const AiChatPage = () => {
 
     synthesisRef.current.cancel();
     const utterance = new SpeechSynthesisUtterance(text.replace(/[*#]/g, ''));
-    utterance.lang = voiceLocale;
+    utterance.lang = selectedVoice?.lang || voiceLocale;
+    if (selectedVoice) {
+      utterance.voice = selectedVoice;
+    }
     utterance.onstart = () => setIsSpeaking(true);
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => setIsSpeaking(false);
     synthesisRef.current.speak(utterance);
   };
+
+  useEffect(() => {
+    setSelectedVoiceURI(getStoredVoice(language));
+  }, [language]);
+
+  useEffect(() => {
+    const synthesis = synthesisRef.current;
+    if (!synthesis) {
+      return undefined;
+    }
+
+    const loadVoices = () => {
+      const voices = getVoicesForLanguage(synthesis.getVoices(), language);
+      setAvailableVoices(voices);
+    };
+
+    loadVoices();
+    synthesis.addEventListener?.('voiceschanged', loadVoices);
+
+    return () => {
+      synthesis.removeEventListener?.('voiceschanged', loadVoices);
+    };
+  }, [language]);
+
+  useEffect(() => {
+    if (!selectedVoiceURI) {
+      return;
+    }
+
+    if (availableVoices.some((voice) => voice.voiceURI === selectedVoiceURI)) {
+      return;
+    }
+
+    setSelectedVoiceURI('');
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(voiceStorageKey(language));
+    }
+  }, [availableVoices, language, selectedVoiceURI]);
 
   useEffect(() => {
     const welcome = { id: 1, role: 'assistant', content: copy.welcome };
@@ -260,6 +377,17 @@ const AiChatPage = () => {
       }
     };
   }, [copy, initialMessage, voiceLocale]);
+
+  const handleVoiceSelection = (voiceURI) => {
+    setSelectedVoiceURI(voiceURI);
+    if (typeof window !== 'undefined') {
+      if (voiceURI) {
+        window.localStorage.setItem(voiceStorageKey(language), voiceURI);
+      } else {
+        window.localStorage.removeItem(voiceStorageKey(language));
+      }
+    }
+  };
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -343,21 +471,30 @@ const AiChatPage = () => {
                 <ArrowLeft className="h-4 w-4" />
                 {copy.back}
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !voiceEnabled;
-                  setVoiceEnabled(next);
-                  if (!next) {
-                    synthesisRef.current?.cancel();
-                  }
-                }}
-                className="student-button-muted inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold"
-                title={voiceEnabled ? copy.mute : copy.unmute}
-              >
-                {voiceEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-                {voiceEnabled ? copy.voiceOn : copy.voiceOff}
-              </button>
+              <div className="app-muted-panel flex min-w-[280px] flex-1 flex-wrap items-center gap-2 rounded-[1.5rem] border p-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !voiceEnabled;
+                    setVoiceEnabled(next);
+                    if (!next) {
+                      synthesisRef.current?.cancel();
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 rounded-[1.2rem] bg-(--surface-solid) px-4 py-3 text-sm font-semibold text-(--text-soft) shadow-sm transition hover:bg-(--surface-strong) hover:text-(--text)"
+                  title={voiceEnabled ? copy.mute : copy.unmute}
+                >
+                  {voiceEnabled ? <Volume2 className="h-4 w-4 text-sky-600" /> : <VolumeX className="h-4 w-4 text-rose-500" />}
+                  {voiceEnabled ? copy.voiceOn : copy.voiceOff}
+                </button>
+
+                <VoicePicker
+                  copy={copy}
+                  voices={availableVoices}
+                  selectedVoiceURI={selectedVoiceURI}
+                  onChange={handleVoiceSelection}
+                />
+              </div>
             </div>
           </div>
 
