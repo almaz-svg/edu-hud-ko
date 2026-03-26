@@ -18,6 +18,7 @@ const AiChatPage = lazy(() => import('./pages/AiChatPage'));
 const CareerGuide = lazy(() => import('./pages/CareerGuide'));
 const CareerAnalytics = lazy(() => import('./pages/CareerAnalytics'));
 const CareerValidator = lazy(() => import('./pages/CareerValidator'));
+const TalentTree = lazy(() => import('./pages/TalentTree'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AiSyncPage = lazy(() => import('./pages/admin/AiSyncPage'));
 const UserManagementPage = lazy(() => import('./pages/admin/UserManagementPage'));
@@ -64,6 +65,7 @@ function App() {
                 <Route path="/career-guide" element={<CareerGuide />} />
                 <Route path="/career-analytics" element={<CareerAnalytics />} />
                 <Route path="/career-validator" element={<CareerValidator />} />
+                <Route path="/talent-tree" element={<TalentTree />} />
                 <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
                 <Route path="/admin/ai-sync" element={<ProtectedRoute requireAdmin><AiSyncPage /></ProtectedRoute>} />
                 <Route path="/admin/users" element={<ProtectedRoute requireSuperAdmin><UserManagementPage /></ProtectedRoute>} />

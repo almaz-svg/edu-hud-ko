@@ -13,6 +13,7 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  Network,
   Search,
   ShieldCheck,
   Sparkles,
@@ -48,6 +49,7 @@ const messages = {
       aiChat: 'AI ассистент',
       boljam: 'Болжам',
       careerGuide: 'Профгид',
+      talentTree: 'Древо талантов',
       careerValidator: 'Career Validator',
       adminDashboard: 'Панель управления',
       aiSync: 'Sync + Enrich',
@@ -75,6 +77,7 @@ const messages = {
       aiChat: 'AI көмекші',
       boljam: 'Болжам',
       careerGuide: 'Кәсіп гиді',
+      talentTree: 'Таланттар ағашы',
       careerValidator: 'Career Validator',
       adminDashboard: 'Басқару панелі',
       aiSync: 'Sync + Enrich',
@@ -102,6 +105,7 @@ const messages = {
       aiChat: 'AI assistant',
       boljam: 'Bolzham',
       careerGuide: 'Career Guide',
+      talentTree: 'Talent Tree',
       careerValidator: 'Career Validator',
       adminDashboard: 'Admin dashboard',
       aiSync: 'Sync + Enrich',
@@ -152,6 +156,7 @@ const Layout = () => {
 
   const toolItems = [
     { icon: Compass, label: t('menu.careerGuide'), path: '/career-guide', accent: 'violet' },
+    { icon: Network, label: t('menu.talentTree'), path: '/talent-tree', accent: 'amber' },
     { icon: ClipboardCheck, label: t('menu.careerValidator'), path: '/career-validator', accent: 'cyan' },
   ];
 
@@ -223,7 +228,7 @@ const Layout = () => {
                 <div className="text-xl font-bold text-(--text)">EduHub</div>
                 <div className="text-xs font-medium app-text-muted">{t('subtitle')}</div>
               </div>
-            </Link> 
+            </Link>
 
             <p className="mt-4 text-sm app-text-muted">{t('title')}</p>
 
@@ -233,7 +238,7 @@ const Layout = () => {
                 <LanguageSwitcher compact />
               </div>
             </div>
-          </div>          
+          </div>
         </div>
 
         <nav className="flex-1 space-y-6 overflow-y-auto px-4 py-6">
@@ -257,9 +262,13 @@ const Layout = () => {
                   ? active
                     ? 'from-cyan-600 to-blue-600 text-white'
                     : 'from-cyan-50 to-blue-50 text-cyan-700 hover:from-cyan-100 hover:to-blue-100'
-                  : active
-                    ? 'from-violet-600 to-fuchsia-600 text-white'
-                    : 'from-violet-50 to-fuchsia-50 text-violet-700 hover:from-violet-100 hover:to-fuchsia-100';
+                  : item.accent === 'amber'
+                    ? active
+                      ? 'from-amber-500 to-orange-600 text-white'
+                      : 'from-amber-50 to-orange-50 text-amber-800 hover:from-amber-100 hover:to-orange-100'
+                    : active
+                      ? 'from-violet-600 to-fuchsia-600 text-white'
+                      : 'from-violet-50 to-fuchsia-50 text-violet-700 hover:from-violet-100 hover:to-fuchsia-100';
 
                 return (
                   <Link

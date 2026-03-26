@@ -105,6 +105,10 @@ export const careerValidatorAPI = {
   exportPDF: (sessionId) => apiClient.get(`/resume-validator/export/${sessionId}`, { responseType: 'blob' }),
 };
 
+export const skillsAPI = {
+  getTalentTree: (params = {}) => apiClient.get('/skills/talent-tree', { params }),
+};
+
 export const adminAPI = {
   syncOfficialData: (params = {}) => apiClient.post('/admin/sync-official-data', null, { params, timeout: 0 }),
   enrichOfficialData: (params = {}) => apiClient.post('/admin/enrich-official-data', null, { params, timeout: 0 }),
