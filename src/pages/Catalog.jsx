@@ -1,7 +1,7 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, Briefcase, Building2, ChevronLeft, ChevronRight, DollarSign, Eye, Filter, GitCompare, Grid, Heart, Home, Landmark, List, MapPin, Search, Sparkles, Star, Users, X } from 'lucide-react';
+import { BookOpen, Briefcase, Building2, ChevronLeft, ChevronRight, DollarSign, Eye, Filter, GitCompare, Grid, Heart, Home, Landmark, List, MapPin, Search, Star, Users, X } from 'lucide-react';
 import { favoritesAPI, universitiesAPI } from '../api/axios';
 import { Card } from '../components/ui/Card';
 import { useAuth } from '../context/AuthContext';
@@ -258,7 +258,7 @@ const Catalog = () => {
         <div className="relative z-10 grid gap-6 lg:grid-cols-[1.25fr_0.85fr] lg:items-end">
           <div className="max-w-3xl">
             <div className="student-hero-chip inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium">
-              <Sparkles className="h-4 w-4 text-sky-500" />
+              <Building2 className="h-4 w-4 text-sky-500" />
               {copy.badge}
             </div>
             <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{copy.title}</h1>

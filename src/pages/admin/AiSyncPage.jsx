@@ -1,7 +1,7 @@
 ﻿import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Bot, Database, RefreshCw, Sparkles, ArrowLeft, CheckCircle2, AlertTriangle, BarChart3 } from 'lucide-react';
+import { ArrowLeft, AlertTriangle, BarChart3, CheckCircle2, Database, GraduationCap, MessageSquare, RefreshCw, Wrench } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { adminAPI } from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
@@ -10,27 +10,29 @@ import { usePageTranslations } from '../../utils/usePageTranslations';
 const messages = {
   ru: {
     heading: 'Центр синхронизации',
-    subheading: 'Управление реестрами, website ETL и AI knowledge base в одном месте',
+    subheading: 'Управление реестрами, website ETL, аналитикой и базой знаний в одном месте',
     noAccess: 'Только администратор может запускать синхронизацию.',
     back: 'Назад',
     options: 'Параметры enrichment',
     analyticsInfoTitle: 'Как работает синхронизация HH.kz',
     analyticsInfoText: 'Если модуль Болжам открыт впервые и таблицы еще пустые, система сама поднимает демо-историю. Кнопка HH.kz ниже нужна для live-обновления вакансий, зарплат и навыков в фоне.',
-    limit: 'Лимит учреждений',
+    limit: 'Лимит обработки',
     force: 'Игнорировать last_enriched_at',
     actions: {
       sync: 'Sync registry',
       enrich: 'Enrich websites',
       combined: 'Sync + Enrich',
       analytics: 'Sync HH.kz analytics',
-      ai: 'AI Sync',
+      graduates: 'Sync graduates',
+      ai: 'Knowledge Sync',
     },
     descriptions: {
       sync: 'Обновляет официальный реестр вузов и колледжей из доступных источников и дополняет их структурированными данными.',
       enrich: 'Собирает программы, стоимость, гранты и общежития с официальных сайтов.',
       combined: 'Сначала обновляет реестр, затем запускает enrichment сайтов.',
       analytics: 'Запускает live-синхронизацию модуля Болжам с HH.kz. Демо-набор создается автоматически только для первого запуска.',
-      ai: 'Пересобирает AI knowledge base для ассистента.',
+      graduates: 'Собирает направления, специальности и список учебных заведений по данным выпускников.',
+      ai: 'Пересобирает базу знаний для консультанта и поиска.',
     },
     running: 'Выполняется...',
     completed: 'Операция завершена',
@@ -60,27 +62,29 @@ const messages = {
   },
   kz: {
     heading: 'Синхрондау орталығы',
-    subheading: 'Реестрлерді, website ETL және AI knowledge base бір жерден басқару',
+    subheading: 'Реестрлерді, website ETL, аналитиканы және білім базасын бір жерден басқару',
     noAccess: 'Синхрондауды тек әкімші іске қоса алады.',
     back: 'Артқа',
     options: 'Enrichment баптаулары',
     analyticsInfoTitle: 'HH.kz синхрондауы қалай жұмыс істейді',
     analyticsInfoText: 'Егер Болжам модулі алғаш рет ашылса және кестелер бос болса, жүйе демо-тарихты өзі толтырады. Төмендегі HH.kz батырмасы бос жұмыс орындары, жалақы және дағдылар бойынша live-жинауды фондық режимде іске қосады.',
-    limit: 'Мекеме лимиті',
+    limit: 'Өңдеу лимиті',
     force: 'last_enriched_at параметрін елемеу',
     actions: {
       sync: 'Sync registry',
       enrich: 'Enrich websites',
       combined: 'Sync + Enrich',
       analytics: 'HH.kz аналитикасын sync',
-      ai: 'AI Sync',
+      graduates: 'Түлектер sync',
+      ai: 'Knowledge Sync',
     },
     descriptions: {
       sync: 'Қолжетімді дереккөздерден ЖОО мен колледж тізілімін жаңартып, құрылымдалған деректермен толықтырады.',
       enrich: 'Ресми сайттардан бағдарламалар, бағалар, гранттар және жатақхана деректерін жинайды.',
       combined: 'Алдымен реестрді жаңартады, кейін сайт enrichment іске қосады.',
       analytics: 'Болжам модулін HH.kz-тен live деректермен жаңартады. Демо-жинақ тек алғашқы ашылғанда автоматты түрде жасалады.',
-      ai: 'AI көмекшісі үшін knowledge base қайта құрады.',
+      graduates: 'Түлектер дерегі бойынша бағыттар, мамандықтар және мекемелер тізімін жинайды.',
+      ai: 'Кеңесші мен іздеу үшін білім базасын қайта құрады.',
     },
     running: 'Орындалуда...',
     completed: 'Операция аяқталды',
@@ -110,27 +114,29 @@ const messages = {
   },
   en: {
     heading: 'Sync center',
-    subheading: 'Manage official registries, website ETL and the AI knowledge base in one place',
+    subheading: 'Manage official registries, website ETL, analytics, and the knowledge base in one place',
     noAccess: 'Only administrators can run sync actions.',
     back: 'Back',
     options: 'Enrichment options',
     analyticsInfoTitle: 'How HH.kz sync works',
     analyticsInfoText: 'When Bolzham is opened for the first time and the analytics tables are empty, the app seeds demo history automatically. The HH.kz action below is for live background refresh of vacancies, salaries, and skills.',
-    limit: 'Institution limit',
+    limit: 'Processing limit',
     force: 'Ignore last_enriched_at',
     actions: {
       sync: 'Sync registry',
       enrich: 'Enrich websites',
       combined: 'Sync + Enrich',
       analytics: 'Sync HH.kz analytics',
-      ai: 'AI Sync',
+      graduates: 'Sync graduates',
+      ai: 'Knowledge Sync',
     },
     descriptions: {
       sync: 'Refreshes the institutions registry from available sources and adds structured source data.',
       enrich: 'Collects programs, tuition, grants and dormitory data from official websites.',
       combined: 'Runs registry sync first and then website enrichment.',
       analytics: 'Runs a live HH.kz refresh for the Bolzham labor-market module. Demo history is only auto-seeded for the first launch.',
-      ai: 'Rebuilds the AI assistant knowledge base.',
+      graduates: 'Collects directions, specialties, and institution lists for the graduate analytics module.',
+      ai: 'Rebuilds the knowledge base for the advisor and search.',
     },
     running: 'Running...',
     completed: 'Operation completed',
@@ -202,6 +208,9 @@ const AiSyncPage = () => {
       if (action === 'analytics') {
         return adminAPI.syncMarketAnalytics();
       }
+      if (action === 'graduates') {
+        return adminAPI.syncGraduateAnalytics({ limit });
+      }
       return adminAPI.syncAIKnowledge();
     },
     onSuccess: (response) => {
@@ -218,10 +227,11 @@ const AiSyncPage = () => {
 
   const actions = [
     { key: 'sync', icon: Database, title: t('actions.sync'), description: t('descriptions.sync'), color: 'from-sky-500 to-blue-500' },
-    { key: 'enrich', icon: Sparkles, title: t('actions.enrich'), description: t('descriptions.enrich'), color: 'from-emerald-500 to-teal-500' },
+    { key: 'enrich', icon: Wrench, title: t('actions.enrich'), description: t('descriptions.enrich'), color: 'from-emerald-500 to-teal-500' },
     { key: 'combined', icon: RefreshCw, title: t('actions.combined'), description: t('descriptions.combined'), color: 'from-violet-500 to-fuchsia-500' },
     { key: 'analytics', icon: BarChart3, title: t('actions.analytics'), description: t('descriptions.analytics'), color: 'from-amber-500 to-orange-500' },
-    { key: 'ai', icon: Bot, title: t('actions.ai'), description: t('descriptions.ai'), color: 'from-slate-800 to-slate-950' },
+    { key: 'graduates', icon: GraduationCap, title: t('actions.graduates'), description: t('descriptions.graduates'), color: 'from-cyan-500 to-sky-600' },
+    { key: 'ai', icon: MessageSquare, title: t('actions.ai'), description: t('descriptions.ai'), color: 'from-slate-800 to-slate-950' },
   ];
   const healthItems = healthQuery.data?.sources || [];
   const handleHealthFetch = () => {
@@ -278,7 +288,7 @@ const AiSyncPage = () => {
         </div>
       </Card>
 
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
         {actions.map((action) => {
           const running = mutation.isPending && activeAction === action.key;
           return (

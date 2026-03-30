@@ -3,14 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import {
   ArrowRight,
-  Brain,
   Briefcase,
   Compass,
   GraduationCap,
   Loader2,
   MapPin,
   Send,
-  Sparkles,
   Star,
 } from 'lucide-react';
 import { careerAPI } from '../api/axios';
@@ -22,7 +20,7 @@ import { formatRating } from '../utils/formatRating';
 const COPY = {
   ru: {
     badge: 'Адаптивный профгид',
-    title: 'AI Career Guide',
+    title: 'Career Guide',
     subtitle: 'Вопросы и рекомендации подстраиваются под ваш профиль, чтобы путь выглядел понятнее и ближе к реальной жизни.',
     build: 'Соберите профиль',
     buildText: 'Пара минут контекста сделает вопросы заметно полезнее.',
@@ -79,7 +77,7 @@ const COPY = {
   },
   kz: {
     badge: 'Бейімделетін кәсіп гиді',
-    title: 'AI Career Guide',
+    title: 'Career Guide',
     subtitle: 'Сұрақтар мен ұсыныстар сіздің профиліңізге бейімделіп, жолды нақтырақ көрсетеді.',
     build: 'Профиль құрастыру',
     buildText: 'Бірнеше минуттық контекст сұрақтарды әлдеқайда пайдалы етеді.',
@@ -136,7 +134,7 @@ const COPY = {
   },
   en: {
     badge: 'Adaptive career guide',
-    title: 'AI Career Guide',
+    title: 'Career Guide',
     subtitle: 'Questions and recommendations adapt to your profile so the path feels clearer and closer to real life.',
     build: 'Build your profile',
     buildText: 'A few minutes of context makes the interview much more useful.',
@@ -247,7 +245,7 @@ const SummaryCard = ({ title, items, empty }) => (
 const FeatureCard = ({ title, text }) => (
   <Card className="student-cta-card p-5">
     <div className="student-icon-badge inline-flex rounded-2xl p-3">
-      <Brain className="h-5 w-5" />
+      <Compass className="h-5 w-5" />
     </div>
     <h3 className="mt-4 font-semibold text-(--text)">{title}</h3>
     <p className="mt-2 text-sm leading-6 app-text-muted">{text}</p>
@@ -472,7 +470,7 @@ const CareerGuide = () => {
           <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
-                <Sparkles className="h-4 w-4 text-sky-600" />
+                <GraduationCap className="h-4 w-4 text-sky-600" />
                 {copy.current}
               </div>
               <h1 className="mt-4 text-3xl font-bold text-(--text) sm:text-4xl">{question}</h1>
@@ -522,7 +520,7 @@ const CareerGuide = () => {
           <div className="space-y-4">
             <Card className="student-cta-card p-5">
               <div className="student-icon-badge inline-flex rounded-2xl p-3">
-                <Brain className="h-5 w-5" />
+                <Briefcase className="h-5 w-5" />
               </div>
               <div className="mt-4 text-lg font-semibold text-(--text)">{copy.previous}</div>
               <div className="mt-4 space-y-3">

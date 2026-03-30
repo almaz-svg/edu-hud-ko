@@ -1,5 +1,5 @@
 ﻿import { useMemo, useState } from 'react';
-import { Building2, MapPin, RadioTower, School, Sparkles } from 'lucide-react';
+import { Building2, MapPin, RadioTower, School } from 'lucide-react';
 import { useLanguage } from '../../context/useLanguage';
 import { formatRating } from '../../utils/formatRating';
 import { cn } from '../../utils/cn';
@@ -242,7 +242,7 @@ const KazakhstanInstitutionsMap = ({ mapData }) => {
       <div className="w-full overflow-hidden rounded-4xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-6 py-5">
           <div className="inline-flex items-center gap-2 rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-cyan-800">
-            <Sparkles className="h-3.5 w-3.5" />
+            <MapPin className="h-3.5 w-3.5" />
             {copy.badge}
           </div>
           <h2 className="mt-4 text-3xl font-bold text-slate-900">{copy.title}</h2>

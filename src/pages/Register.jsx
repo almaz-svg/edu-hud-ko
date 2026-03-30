@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, GraduationCap, HeartHandshake, Sparkles, Stars, Target } from 'lucide-react';
+import { ArrowRight, GraduationCap, HeartHandshake, Target } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import LanguageSwitcher from '../components/common/LanguageSwitcher';
 import ThemeToggle from '../components/common/ThemeToggle';
@@ -52,7 +52,7 @@ const messages = {
     features: [
       'Мықты нұсқаларды сақтап, оларға қайта іздеусіз оралу.',
       'ЖОО, колледж және мансап сценарийлерін бір кеңістікте салыстыру.',
-      'AI көмекші, кәсіп гиді және validator модульдері бар жеке траектория.',
+      'Цифрлық кеңесші, кәсіп гиді және validator модульдері бар жеке траектория.',
     ],
     panelTitle: 'Болашақты таңдау ретсіз емес, саналы болуы үшін сенімді тірек жасаймыз.',
   },
@@ -76,7 +76,7 @@ const messages = {
     features: [
       'Save strong options and return to them without starting over.',
       'Compare institutions and career paths in one calm workspace.',
-      'Build a personal route with AI guidance, the career guide, and validator tools.',
+      'Build a personal route with guided advice, the career guide, and validator tools.',
     ],
     panelTitle: 'We are building a calmer starting point so choosing the future feels intentional, not chaotic.',
   },
@@ -233,7 +233,7 @@ const Register = () => {
           <div className="relative z-10 flex h-full flex-col justify-between gap-8">
             <div>
               <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
-                <Stars className="h-4 w-4 text-emerald-600" />
+                <GraduationCap className="h-4 w-4 text-emerald-600" />
                 {t('badge')}
               </div>
               <h2 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{t('heading')}</h2>
@@ -249,8 +249,8 @@ const Register = () => {
                 <div className="text-xs font-semibold uppercase tracking-[0.2em] app-text-muted">{t('featureTitle')}</div>
                 <div className="mt-4 space-y-3">
                   {features.map((feature, index) => {
-                    const icons = [HeartHandshake, Target, Sparkles];
-                    const Icon = icons[index] || Sparkles;
+                    const icons = [HeartHandshake, Target, GraduationCap];
+                    const Icon = icons[index] || GraduationCap;
 
                     return (
                       <div key={feature} className="student-cta-card rounded-[1.6rem] p-4">

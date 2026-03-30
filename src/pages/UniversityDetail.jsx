@@ -14,7 +14,6 @@ import {
   Phone,
   RefreshCw,
   School,
-  Sparkles,
   Star,
   Wallet,
   Edit2,
@@ -416,7 +415,7 @@ const UniversityDetail = () => {
       value: previewDormitory?.description || (uni.has_dormitory ? t('dormitoryAvailable') : t('dormitoryUnknown')),
     },
     {
-      icon: Sparkles,
+      icon: BadgeCheck,
       label: t('grants'),
       value: previewGrants.length ? t('grantsAvailable') : t('grantsUnknown'),
     },
@@ -651,7 +650,7 @@ const UniversityDetail = () => {
                     </PreviewBox>
                   </div>
 
-                  <PreviewBox title={t('grants')} icon={Sparkles}>
+                  <PreviewBox title={t('grants')} icon={BadgeCheck}>
                     {previewGrants.length > 0 ? (
                       <div className="space-y-2">
                         {previewGrants.map((grant) => (

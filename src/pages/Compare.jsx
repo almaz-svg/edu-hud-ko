@@ -12,7 +12,6 @@ import {
   Home,
   MapPin,
   Percent,
-  Sparkles,
   Star,
   Trash2,
   Users,
@@ -267,7 +266,7 @@ const Compare = () => {
         <div className="relative z-10 grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
           <div className="max-w-3xl">
             <div className="student-hero-chip inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium">
-              <Sparkles className="h-4 w-4 text-amber-500" />
+              <GitCompare className="h-4 w-4 text-amber-500" />
               {copy.title}
             </div>
             <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text)">{copy.title}</h1>

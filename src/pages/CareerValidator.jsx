@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ArrowRight,
-  Brain,
+  BriefcaseBusiness,
   Calendar,
   CheckCircle,
   Clock,
@@ -11,7 +11,6 @@ import {
   History,
   Loader2,
   Play,
-  Sparkles,
   Upload,
 } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf';
@@ -131,7 +130,7 @@ const COPY = {
   },
   en: {
     badge: 'Career Validator',
-    title: 'AI Career Interview',
+    title: 'Career Interview',
     subtitle: 'Upload a resume and run an adaptive interview for the target role without the feeling of an exam.',
     upload: 'Upload or paste your resume',
     uploadText: 'PDF and TXT are supported. You can also paste the text manually if the file is not ready yet.',
@@ -224,7 +223,7 @@ const Field = ({ label, value, onChange, placeholder, multiline = false }) => (
 const TipCard = ({ children }) => (
   <Card className="student-cta-card p-5">
     <div className="student-icon-badge inline-flex rounded-2xl p-3">
-      <Sparkles className="h-5 w-5" />
+      <CheckCircle className="h-5 w-5" />
     </div>
     <p className="mt-4 text-sm leading-6 app-text-muted">{children}</p>
   </Card>
@@ -419,7 +418,7 @@ const CareerValidator = () => {
           <div className="student-soft-grid absolute inset-0 opacity-60" />
           <div className="relative z-10 max-w-3xl">
             <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
-              <Brain className="h-4 w-4 text-sky-600" />
+              <BriefcaseBusiness className="h-4 w-4 text-sky-600" />
               {copy.badge}
             </div>
             <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{copy.title}</h1>
@@ -598,7 +597,7 @@ const CareerValidator = () => {
           <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
-                <Brain className="h-4 w-4 text-sky-600" />
+                <BriefcaseBusiness className="h-4 w-4 text-sky-600" />
                 {currentRole}
               </div>
               <h1 className="mt-4 text-3xl font-bold text-(--text) sm:text-4xl">{currentQuestion.question_text}</h1>

@@ -7,7 +7,6 @@ import {
   ChevronDown,
   LineChart as LineChartIcon,
   MapPin,
-  Sparkles,
   TrendingUp,
 } from 'lucide-react';
 import {
@@ -334,7 +333,7 @@ const CareerAnalytics = () => {
         <div className="relative z-10 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
           <div>
             <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
-              <Sparkles className="h-4 w-4 text-sky-600" />
+              <TrendingUp className="h-4 w-4 text-sky-600" />
               {t('badge')}
             </div>
             <h1 className="mt-5 max-w-3xl text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{t('title')}</h1>
@@ -488,7 +487,7 @@ const CareerAnalytics = () => {
             <Card className="student-cta-card p-6">
               <div className="flex items-center gap-3">
                 <div className="student-icon-badge rounded-2xl p-3">
-                  <Sparkles className="h-5 w-5" />
+                  <LineChartIcon className="h-5 w-5" />
                 </div>
                 <div>
                   <h2 className="text-xl font-semibold text-(--text)">{localizeEntityField(forecastData.profession)}</h2>

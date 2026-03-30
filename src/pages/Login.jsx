@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, GraduationCap, HeartHandshake, MapPinned, Sparkles } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, GraduationCap, HeartHandshake, MapPinned } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import LanguageSwitcher from '../components/common/LanguageSwitcher';
 import ThemeToggle from '../components/common/ThemeToggle';
@@ -51,14 +51,14 @@ const messages = {
     features: [
       'Жеке shortlist және мықты нұсқаларға жылдам оралу.',
       'Таңдалған карталарды жоғалтпай ЖОО мен колледждерді салыстыру.',
-      'AI көмекші, кәсіп гиді және мансап сценарийлері бір жерде.',
+      'Цифрлық кеңесші, кәсіп гиді және мансап сценарийлері бір жерде.',
     ],
     panelTitle: 'Таңдауды ойда ұстамай жасауға болатын кезде болашаққа қадам жеңілдейді.',
     slowBackendWarning: 'Сервер оянып жатыр. Бұл бір минутқа дейін созылуы мүмкін, күте тұрыңыз.',
   },
   en: {
     heading: 'Welcome back',
-    subheading: 'Sign in and continue with saved institutions, comparisons, and AI guidance.',
+    subheading: 'Sign in and continue with saved institutions, comparisons, and guidance.',
     email: 'Email',
     password: 'Password',
     show: 'Show',
@@ -75,7 +75,7 @@ const messages = {
     features: [
       'A personal shortlist and faster return to strong options.',
       'University and college comparison without losing selected cards.',
-      'AI assistant, career guide, and future-planning flows in one place.',
+      'Digital advisor, career guide, and future-planning flows in one place.',
     ],
     panelTitle: 'The future feels calmer when your options are organized for you.',
     slowBackendWarning: 'The server is waking up. This may take up to a minute, please wait.',
@@ -146,7 +146,7 @@ const Login = () => {
           <div className="relative z-10 flex h-full flex-col justify-between gap-8">
             <div>
               <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
-                <Sparkles className="h-4 w-4 text-sky-600" />
+                <GraduationCap className="h-4 w-4 text-sky-600" />
                 {t('badge')}
               </div>
               <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{t('heading')}</h1>
@@ -163,7 +163,7 @@ const Login = () => {
                 <div className="mt-4 space-y-3">
                   {features.map((feature, index) => {
                     const icons = [HeartHandshake, MapPinned, GraduationCap];
-                    const Icon = icons[index] || Sparkles;
+                    const Icon = icons[index] || GraduationCap;
 
                     return (
                       <div key={feature} className="student-cta-card rounded-[1.6rem] p-4">

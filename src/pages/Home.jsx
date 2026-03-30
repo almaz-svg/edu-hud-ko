@@ -3,13 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
-  Bot,
   ClipboardCheck,
   Compass,
+  GraduationCap,
   Heart,
   MapPin,
+  MessageSquare,
   Search,
-  Sparkles,
   Star,
   TrendingUp,
   Users,
@@ -46,7 +46,7 @@ const messages = {
       favoritesText: 'Сохраняйте сильные варианты и возвращайтесь к ним позже.',
       compare: 'Сравнить варианты',
       compareText: 'Смотрите различия по программам, цене и общему профилю.',
-      assistant: 'Спросить AI',
+      assistant: 'Спросить консультанта',
       assistantText: 'Получайте объяснения простым языком и без перегруза.',
     },
     tools: {
@@ -101,12 +101,12 @@ const messages = {
       favoritesText: 'Мықты нұсқаларды сақтап, кейін қайта оралыңыз.',
       compare: 'Нұсқаларды салыстыру',
       compareText: 'Бағдарлама, баға және жалпы профиль бойынша айырмашылықты көріңіз.',
-      assistant: 'AI-дан сұрау',
+      assistant: 'Кеңесшіге сұрақ қою',
       assistantText: 'Қарапайым тілмен түсіндірме алыңыз.',
     },
     tools: {
       assistant: {
-        title: 'AI көмекші',
+        title: 'Цифрлық кеңесші',
         description: 'Бағдарламалар, жатақхана, түсу және оқу жүктемесі бойынша тез түсінуге көмектеседі.',
       },
       guide: {
@@ -134,9 +134,9 @@ const messages = {
   en: {
     heroBadge: 'Live data and institutions map',
     heading: 'Choose your next step in education with more clarity',
-    subheading: 'EduHub Ecosystem helps you explore universities and colleges, compare options, save strong candidates, and use AI tools without information overload.',
+    subheading: 'EduHub Ecosystem helps you explore universities and colleges, compare options, save strong candidates, and use guided tools without information overload.',
     openCatalog: 'Open catalog',
-    openAssistant: 'Talk to AI',
+    openAssistant: 'Open advisor',
     stats: {
       institutions: 'Institutions',
       programs: 'Programs',
@@ -156,12 +156,12 @@ const messages = {
       favoritesText: 'Save strong options and return to them later.',
       compare: 'Compare options',
       compareText: 'See differences in programs, pricing, and profile quickly.',
-      assistant: 'Ask AI',
+      assistant: 'Ask the advisor',
       assistantText: 'Get clear explanations without drowning in details.',
     },
     tools: {
       assistant: {
-        title: 'AI assistant',
+        title: 'Digital advisor',
         description: 'Explains programs, dormitories, admission paths, and workload in a simple format.',
       },
       guide: {
@@ -270,7 +270,7 @@ const Home = () => {
 
   const metricCards = [
     { label: t('stats.institutions'), value: stats?.total_universities || 0, icon: BookOpen },
-    { label: t('stats.programs'), value: stats?.total_programs || 0, icon: Sparkles },
+    { label: t('stats.programs'), value: stats?.total_programs || 0, icon: GraduationCap },
     { label: t('stats.students'), value: stats?.total_students ? stats.total_students.toLocaleString() : '0', icon: Users },
     { label: t('stats.cities'), value: stats?.total_cities || 0, icon: MapPin },
   ];
@@ -300,7 +300,7 @@ const Home = () => {
     {
       title: t('quickStart.assistant'),
       description: t('quickStart.assistantText'),
-      icon: Bot,
+      icon: MessageSquare,
       action: () => navigate('/ai-chat'),
       tone: 'bg-linear-to-br from-violet-500 to-fuchsia-500',
     },
@@ -308,7 +308,7 @@ const Home = () => {
 
   const tools = [
     {
-      icon: Bot,
+      icon: MessageSquare,
       title: t('tools.assistant.title'),
       description: t('tools.assistant.description'),
       path: '/ai-chat',
@@ -344,7 +344,7 @@ const Home = () => {
         <div className="relative z-10 grid gap-8 lg:grid-cols-[1.2fr_0.9fr]">
           <div className="max-w-3xl">
             <div className="student-hero-chip inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium">
-              <Sparkles className="h-4 w-4 text-sky-500" />
+              <GraduationCap className="h-4 w-4 text-sky-500" />
               {t('heroBadge')}
             </div>
             <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{t('heading')}</h1>

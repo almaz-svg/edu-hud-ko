@@ -4,14 +4,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   BarChart3,
-  Bot,
   CheckCircle2,
   Compass,
   GraduationCap,
   Languages,
   Menu,
+  MessageSquare,
   Search,
-  Sparkles,
   SunMoon,
   TrendingUp,
   X,
@@ -42,7 +41,7 @@ const messages = {
       text: 'EduHub Ecosystem объединяет каталог, AI-инструменты, древо талантов и карьерную аналитику в одном спокойном интерфейсе.',
       points: [
         'Каталог учреждений, карта и сравнение',
-        'AI-ассистент, профгид, древо талантов и валидатор карьеры',
+        'Цифровой консультант, профгид, древо талантов и валидатор карьеры',
         'Три языка и светлая или темная тема по умолчанию',
       ],
       panelTitle: 'Что уже внутри',
@@ -60,7 +59,7 @@ const messages = {
       text: 'Сначала вы смотрите данные, потом задаете вопросы, а затем принимаете решение.',
       cards: [
         ['Умный каталог', 'Фильтруйте университеты и колледжи по городу, цене, общежитию и рейтингу.'],
-        ['AI-ассистент', 'Получайте понятные объяснения по программам, поступлению и учебной нагрузке.'],
+        ['Цифровой консультант', 'Получайте понятные объяснения по программам, поступлению и учебной нагрузке.'],
         ['Профгид', 'Мягкий сценарий профориентации помогает увидеть сильные стороны и интересы.'],
         ['Болжам', 'Новый модуль показывает спрос на профессии, зарплаты и ключевые навыки.'],
       ],
@@ -125,7 +124,7 @@ const messages = {
       text: 'EduHub Ecosystem каталогты, AI құралдарын, таланттар ағашын және мансап аналитикасын бір интерфейсте біріктіреді.',
       points: [
         'Мекемелер каталогы, карта және салыстыру',
-        'AI көмекші, кәсіп гиді, таланттар ағашы және мансап валидаторы',
+        'Цифрлық кеңесші, кәсіп гиді, таланттар ағашы және мансап валидаторы',
         'Үш тіл және әдепкіде жарық не қараңғы тақырып',
       ],
       panelTitle: 'Платформа ішінде не бар',
@@ -143,7 +142,7 @@ const messages = {
       text: 'Алдымен деректерді көресіз, кейін сұрақ қоясыз, содан соң шешім қабылдайсыз.',
       cards: [
         ['Ақылды каталог', 'Университеттер мен колледждерді қала, баға, жатақхана және рейтинг бойынша сүзгіден өткізіңіз.'],
-        ['AI көмекші', 'Бағдарламалар, түсу және оқу жүктемесі туралы түсінікті жауап алыңыз.'],
+        ['Цифрлық кеңесші', 'Бағдарламалар, түсу және оқу жүктемесі туралы түсінікті жауап алыңыз.'],
         ['Кәсіби гид', 'Жұмсақ бағдарлау сценарийі қызығушылық пен күшті жақтарды көруге көмектеседі.'],
         ['Болжам', 'Жаңа модуль сұранысты, жалақыны және негізгі дағдыларды көрсетеді.'],
       ],
@@ -205,10 +204,10 @@ const messages = {
     hero: {
       badge: 'Catalog, AI, and labor-market insight in one place',
       title: 'Choose a university and career direction without the noise',
-      text: 'EduHub Ecosystem brings catalog exploration, AI tools, the talent tree, and career analytics into one calm interface.',
+      text: 'EduHub Ecosystem brings catalog exploration, guided tools, the talent tree, and career analytics into one calm interface.',
       points: [
         'Institution catalog, map, and comparison',
-        'AI assistant, career guide, the talent tree, and Career Validator',
+        'Digital advisor, career guide, the talent tree, and Career Validator',
         'Three languages and light or dark theme by default',
       ],
       panelTitle: 'What is already inside',
@@ -226,7 +225,7 @@ const messages = {
       text: 'You start with data, then ask questions, and only then move toward a decision.',
       cards: [
         ['Smart catalog', 'Filter universities and colleges by city, tuition, dormitory, and rating.'],
-        ['AI assistant', 'Get plain-language explanations about programs, admission, and workload.'],
+        ['Digital advisor', 'Get plain-language explanations about programs, admission, and workload.'],
         ['Career guide', 'A gentle orientation flow helps reveal strengths and interests.'],
         ['Bolzham', 'The new module shows demand, salary signals, and top skills.'],
       ],
@@ -395,7 +394,7 @@ const LandingPage = () => {
           <div className="relative z-10 grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
             <div className="max-w-3xl">
               <div className="student-hero-chip inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium">
-                <Sparkles className="h-4 w-4 text-sky-500" />
+              <GraduationCap className="h-4 w-4 text-sky-500" />
                 {t('hero.badge')}
               </div>
               <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl lg:text-6xl">{t('hero.title')}</h1>
@@ -467,7 +466,7 @@ const LandingPage = () => {
 
         <section id="features" className="space-y-5">
           <div className="max-w-3xl">
-            <SectionBadge icon={Sparkles}>{t('features.badge')}</SectionBadge>
+            <SectionBadge icon={Compass}>{t('features.badge')}</SectionBadge>
             <h2 className="mt-4 text-3xl font-bold text-(--text) sm:text-4xl">{t('features.title')}</h2>
             <p className="mt-3 text-sm leading-7 app-text-muted">{t('features.text')}</p>
           </div>
@@ -482,7 +481,7 @@ const LandingPage = () => {
                   'from-amber-500 via-orange-500 to-rose-500',
                 ][index])}>
                   <div className="inline-flex rounded-2xl bg-white/15 p-3 backdrop-blur-sm">
-                    {index === 0 ? <Search className="h-6 w-6" /> : index === 1 ? <Bot className="h-6 w-6" /> : index === 2 ? <Compass className="h-6 w-6" /> : <TrendingUp className="h-6 w-6" />}
+                    {index === 0 ? <Search className="h-6 w-6" /> : index === 1 ? <MessageSquare className="h-6 w-6" /> : index === 2 ? <Compass className="h-6 w-6" /> : <TrendingUp className="h-6 w-6" />}
                   </div>
                   <div className="mt-5 text-xl font-bold">{card[0]}</div>
                 </div>
@@ -510,7 +509,7 @@ const LandingPage = () => {
               <Card key={card[0]} className="rounded-[1.75rem] p-6">
                 <div className="flex items-start justify-between gap-4">
                   <div className="student-icon-badge rounded-2xl p-3">
-                    {index === 0 ? <Search className="h-5 w-5" /> : index === 1 ? <Sparkles className="h-5 w-5" /> : <BarChart3 className="h-5 w-5" />}
+                    {index === 0 ? <Search className="h-5 w-5" /> : index === 1 ? <Compass className="h-5 w-5" /> : <BarChart3 className="h-5 w-5" />}
                   </div>
                   <div className="rounded-full bg-(--surface-muted) px-3 py-1 text-xs font-semibold text-(--text-soft)">0{index + 1}</div>
                 </div>
@@ -595,7 +594,7 @@ const LandingPage = () => {
             {t('preferences.cards', []).map((card, index) => (
               <Card key={card[0]} className="student-cta-card rounded-[1.75rem] p-6">
                 <div className="student-icon-badge inline-flex rounded-2xl p-3">
-                  {index === 0 ? <Languages className="h-5 w-5" /> : index === 1 ? <SunMoon className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
+                  {index === 0 ? <Languages className="h-5 w-5" /> : index === 1 ? <SunMoon className="h-5 w-5" /> : <GraduationCap className="h-5 w-5" />}
                 </div>
                 <h3 className="mt-5 text-xl font-bold text-(--text)">{card[0]}</h3>
                 <p className="mt-3 text-sm leading-7 app-text-muted">{card[1]}</p>

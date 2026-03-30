@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Heart, MapPin, Sparkles, Star } from 'lucide-react';
+import { ArrowRight, Heart, MapPin, Star } from 'lucide-react';
 import { favoritesAPI } from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { Card } from '../components/ui/Card';
@@ -107,7 +107,7 @@ const Favorites = () => {
         <div className="relative z-10 grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
           <div className="max-w-3xl">
             <div className="student-hero-chip inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium">
-              <Sparkles className="h-4 w-4 text-rose-500" />
+              <Heart className="h-4 w-4 text-rose-500" />
               {t('title')}
             </div>
             <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text)">{t('title')}</h1>
