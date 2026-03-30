@@ -352,6 +352,10 @@ class GraduateAnalyticsService:
 
     @classmethod
     async def sync_dataset(cls, db: AsyncSession, limit: int | None = None) -> dict[str, int]:
+        started_at = datetime.utcnow()
+        limit_note = limit if limit is not None else 'all'
+        print(f"[graduate-sync] started at {started_at.isoformat()}Z with limit={limit_note}")
+
         university_lookup = await cls._load_universities(db)
 
         async with aiohttp.ClientSession(headers=REQUEST_HEADERS, timeout=REQUEST_TIMEOUT) as session:
@@ -415,6 +419,13 @@ class GraduateAnalyticsService:
                     matched_rows += 1
 
         await db.commit()
+        finished_at = datetime.utcnow()
+        duration_seconds = (finished_at - started_at).total_seconds()
+        print(
+            "[graduate-sync] finished at "
+            f"{finished_at.isoformat()}Z in {duration_seconds:.1f}s: "
+            f"specialties={specialty_rows}, institutions={institution_rows}, matched={matched_rows}"
+        )
         return {
             'specialties': specialty_rows,
             'institutions': institution_rows,

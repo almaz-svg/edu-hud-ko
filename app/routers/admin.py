@@ -92,7 +92,12 @@ async def bg_sync_graduate_analytics(limit: int | None):
         try:
             print(f"⏳ [ФОН] Запуск синхронизации модуля выпускников (лимит: {limit})...")
             result = await GraduateAnalyticsService.sync_dataset(db, limit=limit)
-            print(f"✅ [ФОН] Аналитика выпускников обновлена: {result}")
+            print(
+                "✅ [ФОН] Сбор аналитики выпускников завершен. "
+                f"Специальностей: {result['specialties']}, "
+                f"учреждений: {result['institutions']}, "
+                f"сопоставлено с локальной базой: {result['matched_institutions']}."
+            )
         except Exception as e:
             print(f"❌ [ФОН ОШИБКА] Сбой в процессе обновления аналитики выпускников: {e}")
 
