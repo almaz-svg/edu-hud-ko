@@ -11,7 +11,7 @@ if sys.platform == 'win32':
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 from app.db.database import AsyncSessionLocal
-from app.routers import admin, ai, analytics, auth, career, catalog, files, gamification, resume_validator, skill_tree, universities
+from app.routers import admin, ai, analytics, auth, career, catalog, files, gamification, graduate_analytics, resume_validator, skill_tree, universities
 from app.routers.favorites import router as favorites_router
 from app.services.admin_bootstrap_service import bootstrap_super_admin
 from scripts.enrich_official_institutions import enrich_institutions_from_websites
@@ -47,6 +47,7 @@ app.include_router(universities.router)
 app.include_router(admin.router)
 app.include_router(ai.router)
 app.include_router(analytics.router)
+app.include_router(graduate_analytics.router)
 app.include_router(catalog.router)
 app.include_router(favorites_router)
 app.include_router(career.router)

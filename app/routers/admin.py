@@ -13,6 +13,7 @@ from app.dependencies import require_admin, require_super_admin
 from app.schemas.user import UserAdminCreate, UserAdminListResponse, UserAdminUpdate
 from app.services.ai_rating_service import AIRatingService
 from app.services.analytics_service import AnalyticsService
+from app.services.graduate_analytics_service import GraduateAnalyticsService
 from scripts.enrich_official_institutions import enrich_institutions_from_websites
 from scripts.import_json import import_university_from_json
 from scripts.sync_official_institutions import get_source_health_report, sync_official_sources
@@ -85,6 +86,17 @@ async def bg_sync_market_analytics(demo_only: bool):
             print(f"❌ [ФОН ОШИБКА] Сбой в процессе обновления аналитики рынка труда: {e}")
 
 
+async def bg_sync_graduate_analytics(limit: int | None):
+    """Фоновая задача для обновления аналитики выпускников по специальностям."""
+    async with AsyncSessionLocal() as db:
+        try:
+            print(f"⏳ [ФОН] Запуск синхронизации модуля выпускников (лимит: {limit})...")
+            result = await GraduateAnalyticsService.sync_dataset(db, limit=limit)
+            print(f"✅ [ФОН] Аналитика выпускников обновлена: {result}")
+        except Exception as e:
+            print(f"❌ [ФОН ОШИБКА] Сбой в процессе обновления аналитики выпускников: {e}")
+
+
 
 @router.post('/sync-official-data')
 async def sync_official_data(
@@ -153,6 +165,19 @@ async def sync_market_analytics(
     return {
         "status": "accepted",
         "message": f"Обновление аналитики рынка труда запущено в фоновом {mode_text}.",
+    }
+
+
+@router.post('/sync-graduate-analytics')
+async def sync_graduate_analytics(
+    limit: int | None = Query(None, ge=1, le=3000),
+    _: User = Depends(require_admin),
+):
+    asyncio.create_task(bg_sync_graduate_analytics(limit=limit))
+    limit_note = f' Лимит специальностей: {limit}.' if limit else ''
+    return {
+        "status": "accepted",
+        "message": f"Сбор аналитики выпускников запущен в фоновом режиме.{limit_note}",
     }
 
 
