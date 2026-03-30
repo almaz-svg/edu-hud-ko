@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import {
   BarChart3,
-  Bot,
-  Brain,
   ClipboardCheck,
   Compass,
   GitCompare,
@@ -13,12 +11,13 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  MessageSquare,
   Network,
   Search,
   ShieldCheck,
-  Sparkles,
   TrendingUp,
   Users,
+  Wrench,
   X,
 } from 'lucide-react';
 import ThreeDTourWidget from '../../components/ui/ThreeDTourWidget';
@@ -46,13 +45,14 @@ const messages = {
       catalog: 'Каталог',
       compare: 'Сравнение',
       favorites: 'Избранное',
-      aiChat: 'AI ассистент',
+      aiChat: 'Консультант',
       boljam: 'Болжам',
+      graduateAnalytics: 'Выпускники',
       careerGuide: 'Профгид',
       talentTree: 'Древо талантов',
       careerValidator: 'Валидатор карьеры',
       adminDashboard: 'Панель управления',
-      aiSync: 'Sync + Enrich',
+      aiSync: 'Data Sync',
       talentTreeReview: 'Проверка древа талантов',
       adminUsers: 'Аккаунты',
       tour: '3D тур',
@@ -75,13 +75,14 @@ const messages = {
       catalog: 'Каталог',
       compare: 'Салыстыру',
       favorites: 'Таңдаулылар',
-      aiChat: 'AI көмекші',
+      aiChat: 'Кеңесші',
       boljam: 'Болжам',
+      graduateAnalytics: 'Түлектер',
       careerGuide: 'Кәсіп гиді',
       talentTree: 'Таланттар ағашы',
       careerValidator: 'Мансап валидаторы',
       adminDashboard: 'Басқару панелі',
-      aiSync: 'Sync + Enrich',
+      aiSync: 'Data Sync',
       talentTreeReview: 'Таланттар ағашын тексеру',
       adminUsers: 'Аккаунттар',
       tour: '3D тур',
@@ -104,13 +105,14 @@ const messages = {
       catalog: 'Catalog',
       compare: 'Compare',
       favorites: 'Favorites',
-      aiChat: 'AI assistant',
+      aiChat: 'Advisor',
       boljam: 'Bolzham',
+      graduateAnalytics: 'Graduates',
       careerGuide: 'Career Guide',
       talentTree: 'Talent Tree',
       careerValidator: 'Career Validator',
       adminDashboard: 'Admin dashboard',
-      aiSync: 'Sync + Enrich',
+      aiSync: 'Data Sync',
       talentTreeReview: 'Talent Tree Review',
       adminUsers: 'Accounts',
       tour: '3D tour',
@@ -153,8 +155,9 @@ const Layout = () => {
     { icon: Search, label: t('menu.catalog'), path: '/catalog' },
     { icon: GitCompare, label: t('menu.compare'), path: '/compare' },
     { icon: Heart, label: t('menu.favorites'), path: '/favorites' },
-    { icon: Bot, label: t('menu.aiChat'), path: '/ai-chat' },
+    { icon: MessageSquare, label: t('menu.aiChat'), path: '/ai-chat' },
     { icon: TrendingUp, label: t('menu.boljam'), path: '/career-analytics' },
+    { icon: GraduationCap, label: t('menu.graduateAnalytics'), path: '/graduate-analytics' },
   ];
 
   const toolItems = [
@@ -255,7 +258,7 @@ const Layout = () => {
 
           <section>
             <div className="mb-3 flex items-center gap-2 px-2 text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">
-              <Sparkles className="h-3.5 w-3.5" />
+              <Compass className="h-3.5 w-3.5" />
               {t('tools')}
             </div>
             <div className="space-y-2">
@@ -312,7 +315,7 @@ const Layout = () => {
               </div>
               <div className="space-y-2">
                 {renderNavItem({ icon: ShieldCheck, label: t('menu.adminDashboard'), path: '/admin' })}
-                {renderNavItem({ icon: Brain, label: t('menu.aiSync'), path: '/admin/ai-sync' })}
+                {renderNavItem({ icon: Wrench, label: t('menu.aiSync'), path: '/admin/ai-sync' })}
                 {renderNavItem({ icon: ClipboardCheck, label: t('menu.talentTreeReview'), path: '/admin/talent-tree-review' })}
                 {isSuperAdmin ? renderNavItem({ icon: Users, label: t('menu.adminUsers'), path: '/admin/users' }) : null}
               </div>

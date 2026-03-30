@@ -3,30 +3,29 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
+  GraduationCap,
   Mic,
   Send,
-  Sparkles,
   StopCircle,
   User,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { aiAPI } from '../api/axios';
-import EveBot from '../components/ui/EveBot';
 import { Card } from '../components/ui/Card';
 import { cn } from '../utils/cn';
 import { useLanguage } from '../context/useLanguage';
 
 const COPY = {
   ru: {
-    badge: 'AI-помощник',
+    badge: 'Цифровой консультант',
     title: 'Спокойный разговор о выборе',
     subtitle: 'Спросите про вузы, программы, гранты, общежитие или следующий шаг. Ответы даются простым языком и без перегруза.',
     online: 'Готов к диалогу',
     listening: 'Слушаю...',
     speaking: 'Озвучиваю ответ...',
     thinking: 'Думаю над ответом...',
-    welcome: 'Привет! Я AI-помощник EduHub Ecosystem. Помогу сравнить варианты, объяснить разницу между программами и подготовиться к следующему шагу.',
+    welcome: 'Привет! Я цифровой консультант EduHub Ecosystem. Помогу сравнить варианты, объяснить разницу между программами и подготовиться к следующему шагу.',
     unsupported: 'Этот браузер не поддерживает голосовой ввод.',
     mute: 'Выключить озвучку',
     unmute: 'Включить озвучку',
@@ -45,7 +44,7 @@ const COPY = {
     botSpeaking: 'Озвучиваю рекомендации...',
     apiError: 'Не удалось получить ответ от сервера. Попробуйте позже.',
     back: 'Назад',
-    statusTitle: 'Что умеет помощник',
+    statusTitle: 'Что помогает сделать консультант',
     tips: [
       'Объясняет разницу между вузами и колледжами простыми словами.',
       'Помогает уточнить, какой путь ближе по интересам и ограничениям.',
@@ -60,14 +59,14 @@ const COPY = {
     voiceErrorTitle: 'Голосовой режим недоступен',
   },
   kz: {
-    badge: 'AI көмекші',
+    badge: 'Цифрлық кеңесші',
     title: 'Таңдау туралы тыныш әңгіме',
     subtitle: 'ЖОО, бағдарлама, грант, жатақхана немесе келесі қадам туралы сұраңыз. Жауаптар қарапайым тілмен беріледі.',
     online: 'Диалогқа дайын',
     listening: 'Тыңдап тұрмын...',
     speaking: 'Жауапты оқып тұрмын...',
     thinking: 'Жауап дайындап жатырмын...',
-    welcome: 'Сәлем! Мен EduHub Ecosystem AI көмекшісімін. Нұсқаларды салыстыруға, бағдарламалар арасындағы айырманы түсіндіруге және келесі қадамды анықтауға көмектесемін.',
+    welcome: 'Сәлем! Мен EduHub Ecosystem цифрлық кеңесшісімін. Нұсқаларды салыстыруға, бағдарламалар арасындағы айырманы түсіндіруге және келесі қадамды анықтауға көмектесемін.',
     unsupported: 'Бұл браузер дауыстық енгізуді қолдамайды.',
     mute: 'Озвучканы өшіру',
     unmute: 'Озвучканы қосу',
@@ -86,7 +85,7 @@ const COPY = {
     botSpeaking: 'Ұсынысты оқып тұрмын...',
     apiError: 'Серверден жауап алу мүмкін болмады. Кейінірек қайталаңыз.',
     back: 'Артқа',
-    statusTitle: 'Көмекші не істей алады',
+    statusTitle: 'Кеңесші не жасауға көмектеседі',
     tips: [
       'ЖОО мен колледж айырмасын қарапайым тілде түсіндіреді.',
       'Қызығушылық пен шектеулерге қарай келесі қадамды нақтылауға көмектеседі.',
@@ -101,14 +100,14 @@ const COPY = {
     voiceErrorTitle: 'Дауыстық режим қолжетімсіз',
   },
   en: {
-    badge: 'AI assistant',
+    badge: 'Digital advisor',
     title: 'A calmer conversation about your choice',
     subtitle: 'Ask about universities, programs, scholarships, dormitories, or your next step. Answers stay practical and easy to read.',
     online: 'Ready for a chat',
     listening: 'Listening...',
     speaking: 'Reading the answer...',
     thinking: 'Thinking through your question...',
-    welcome: 'Hi! I am the EduHub Ecosystem AI assistant. I can help compare options, explain program differences, and make the next step feel clearer.',
+    welcome: 'Hi! I am the EduHub Ecosystem digital advisor. I can help compare options, explain program differences, and make the next step feel clearer.',
     unsupported: 'This browser does not support speech input.',
     mute: 'Mute voice',
     unmute: 'Enable voice',
@@ -127,7 +126,7 @@ const COPY = {
     botSpeaking: 'Reading recommendations...',
     apiError: 'Could not get a response from the server. Please try again later.',
     back: 'Back',
-    statusTitle: 'What the assistant can do',
+    statusTitle: 'What the advisor helps with',
     tips: [
       'Explains university and college differences in plain language.',
       'Helps you narrow the next step based on interests and constraints.',
@@ -202,7 +201,7 @@ const MessageBubble = ({ message }) => (
           : 'student-icon-badge text-sky-700'
       )}
     >
-      {message.role === 'user' ? <User className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
+      {message.role === 'user' ? <User className="h-5 w-5" /> : <GraduationCap className="h-5 w-5" />}
     </div>
     <div
       className={cn(
@@ -457,7 +456,7 @@ const AiChatPage = () => {
         <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-3xl">
             <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
-              <Sparkles className="h-4 w-4 text-sky-600" />
+              <GraduationCap className="h-4 w-4 text-sky-600" />
               {copy.badge}
             </div>
             <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">{copy.title}</h1>
@@ -516,14 +515,33 @@ const AiChatPage = () => {
         <Card className="student-cta-card min-h-[520px] p-6">
           <div className="flex h-full flex-col justify-between gap-6">
             <div>
-              <div className="mb-6 flex justify-center">
-                <div className="scale-[0.92] sm:scale-100">
-                  <EveBot state={isListening ? 'listening' : isLoading ? 'processing' : isSpeaking ? 'speaking' : 'idle'} />
+              <div className="rounded-[1.8rem] border app-border bg-(--surface-solid) p-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-[0.2em] app-text-muted">{copy.badge}</div>
+                    <h2 className="mt-3 text-2xl font-bold text-(--text)">{botState}</h2>
+                  </div>
+                  <div className="student-icon-badge rounded-2xl p-3">
+                    <GraduationCap className="h-5 w-5" />
+                  </div>
+                </div>
+                <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-2xl student-subtle-panel px-4 py-4">
+                    <div className="text-[11px] uppercase tracking-[0.18em] app-text-muted">{copy.online}</div>
+                    <div className="mt-2 text-sm font-semibold text-(--text)">{statusText}</div>
+                  </div>
+                  <div className="rounded-2xl student-subtle-panel px-4 py-4">
+                    <div className="text-[11px] uppercase tracking-[0.18em] app-text-muted">{copy.voiceLabel}</div>
+                    <div className="mt-2 text-sm font-semibold text-(--text)">{voiceEnabled ? copy.voiceOn : copy.voiceOff}</div>
+                  </div>
+                  <div className="rounded-2xl student-subtle-panel px-4 py-4">
+                    <div className="text-[11px] uppercase tracking-[0.18em] app-text-muted">{copy.promptTitle}</div>
+                    <div className="mt-2 text-sm font-semibold text-(--text)">{messages.length - 1 > 0 ? `${messages.length - 1}` : '0'}</div>
+                  </div>
                 </div>
               </div>
-              <div className="text-center">
-                <h2 className="text-2xl font-bold text-(--text)">{botState}</h2>
-                <p className="mt-3 text-sm leading-7 app-text-muted">{copy.subtitle}</p>
+              <div className="mt-6 text-center">
+                <p className="text-sm leading-7 app-text-muted">{copy.subtitle}</p>
               </div>
             </div>
 
@@ -607,7 +625,7 @@ const AiChatPage = () => {
               {isLoading && (
                 <div className="flex gap-4">
                   <div className="student-icon-badge flex h-11 w-11 items-center justify-center rounded-2xl text-sky-700">
-                    <Sparkles className="h-5 w-5" />
+                    <GraduationCap className="h-5 w-5" />
                   </div>
                   <div className="flex items-center gap-2 rounded-3xl rounded-tl-md border app-border bg-(--surface-solid) px-4 py-4 shadow-sm">
                     <div className="h-2 w-2 animate-bounce rounded-full bg-sky-400" />

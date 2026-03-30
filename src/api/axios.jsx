@@ -97,6 +97,12 @@ export const analyticsAPI = {
   getForecast: (params) => apiClient.get('/analytics/forecast', { params }),
 };
 
+export const graduateAnalyticsAPI = {
+  getFilters: () => apiClient.get('/graduate-analytics/filters'),
+  getSpecialties: (params = {}) => apiClient.get('/graduate-analytics/specialties', { params }),
+  getSpecialtyDetail: (slug) => apiClient.get(`/graduate-analytics/specialties/${slug}`),
+};
+
 export const careerValidatorAPI = {
   start: (data) => apiClient.post('/resume-validator/start', data),
   answer: (data) => apiClient.post('/resume-validator/answer', data),
@@ -115,6 +121,7 @@ export const adminAPI = {
   syncOfficialData: (params = {}) => apiClient.post('/admin/sync-official-data', null, { params, timeout: 0 }),
   enrichOfficialData: (params = {}) => apiClient.post('/admin/enrich-official-data', null, { params, timeout: 0 }),
   syncMarketAnalytics: (params = {}) => apiClient.post('/admin/sync-market-analytics', null, { params, timeout: 0 }),
+  syncGraduateAnalytics: (params = {}) => apiClient.post('/admin/sync-graduate-analytics', null, { params, timeout: 0 }),
   getSourceHealth: (params = {}) => apiClient.get('/admin/source-health', { params }),
   syncAIKnowledge: () => apiClient.post('/ai/sync', null, { timeout: 180000 }),
   getTalentTreeReviewQueue: (params = {}) => apiClient.get('/skills/talent-tree/review-queue', { params }),
