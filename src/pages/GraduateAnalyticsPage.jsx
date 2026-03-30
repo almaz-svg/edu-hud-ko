@@ -4,6 +4,10 @@ import { useQuery } from '@tanstack/react-query';
 import { BarChart3, Filter, GraduationCap, MapPin, Search, TrendingUp } from 'lucide-react';
 import { graduateAnalyticsAPI } from '../api/axios';
 import { Card } from '../components/ui/Card';
+import {
+  getGraduateAnalyticsMockFilters,
+  getGraduateAnalyticsMockSpecialties,
+} from '../data/graduateAnalyticsMock';
 import { cn } from '../utils/cn';
 import { useLanguage } from '../context/useLanguage';
 import { usePageTranslations } from '../utils/usePageTranslations';
@@ -108,6 +112,18 @@ const formatPercent = (value, language) => {
   return `${new Intl.NumberFormat(language === 'kz' ? 'kk-KZ' : language, { maximumFractionDigits: 1 }).format(value)}%`;
 };
 
+const FALLBACK_NOTICE = {
+  ru: 'Показаны демонстрационные данные, пока реальный сбор выпускников еще не завершен.',
+  kz: 'Нақты жинақ аяқталғанша демонстрациялық деректер көрсетіліп тұр.',
+  en: 'Showing demo graduate data until the real sync finishes.',
+};
+
+const EMPTY_FILTERED_NOTICE = {
+  ru: 'По текущим фильтрам ничего не найдено.',
+  kz: 'Ағымдағы сүзгілер бойынша ештеңе табылмады.',
+  en: 'No specialties match the current filters.',
+};
+
 const MetricCard = ({ icon: Icon, label, value }) => (
   <Card className="student-cta-card p-5">
     <div className="flex items-start justify-between gap-4">
@@ -169,6 +185,8 @@ const GraduateAnalyticsPage = () => {
   const { language } = useLanguage();
   const { t } = usePageTranslations('graduateAnalytics', messages);
   const copy = messages[language] || messages.ru;
+  const fallbackNotice = FALLBACK_NOTICE[language] || FALLBACK_NOTICE.ru;
+  const emptyFilteredNotice = EMPTY_FILTERED_NOTICE[language] || EMPTY_FILTERED_NOTICE.ru;
   const [query, setQuery] = useState('');
   const [educationLevel, setEducationLevel] = useState('');
   const [directionKey, setDirectionKey] = useState('');
@@ -191,8 +209,30 @@ const GraduateAnalyticsPage = () => {
       }).then((response) => response.data),
   });
 
-  const specialties = listQuery.data?.items || [];
-  const directionCount = filtersQuery.data?.directions?.length || 0;
+  const fallbackFilters = useMemo(() => getGraduateAnalyticsMockFilters(), []);
+  const fallbackList = useMemo(
+    () =>
+      getGraduateAnalyticsMockSpecialties({
+        query,
+        educationLevel,
+        directionKey,
+        page,
+        perPage: 12,
+      }),
+    [directionKey, educationLevel, page, query]
+  );
+
+  const queriesSettled = !filtersQuery.isLoading && !listQuery.isLoading;
+  const backendTotalSpecialties = filtersQuery.data?.total_specialties || 0;
+  const shouldUseFallback =
+    queriesSettled &&
+    (Boolean(filtersQuery.error) ||
+      Boolean(listQuery.error) ||
+      (!backendTotalSpecialties && !(listQuery.data?.items?.length || 0)));
+
+  const filtersData = shouldUseFallback ? fallbackFilters : filtersQuery.data;
+  const listData = shouldUseFallback ? fallbackList : listQuery.data;
+  const specialties = listData?.items || [];
   const institutionCoverage = useMemo(
     () => specialties.reduce((total, item) => total + (item.institutions_count || 0), 0),
     [specialties]
@@ -203,7 +243,11 @@ const GraduateAnalyticsPage = () => {
     return values.reduce((sum, value) => sum + value, 0) / values.length;
   }, [specialties]);
 
-  const totalPages = listQuery.data?.total_pages || 0;
+  const totalPages = listData?.total_pages || 0;
+  const currentPage = listData?.page || page;
+  const directionCount = filtersData?.directions?.length || 0;
+  const hasActiveFilters = Boolean(query.trim() || educationLevel || directionKey);
+  const emptyMessage = hasActiveFilters || shouldUseFallback || backendTotalSpecialties > 0 ? emptyFilteredNotice : t('empty');
 
   return (
     <div className="space-y-8 pb-8">
@@ -267,7 +311,7 @@ const GraduateAnalyticsPage = () => {
                 className="mt-3 w-full cursor-pointer bg-transparent text-sm text-(--text) outline-none"
               >
                 <option value="">{t('allDirections')}</option>
-                {(filtersQuery.data?.directions || []).map((direction) => (
+                {(filtersData?.directions || []).map((direction) => (
                   <option key={direction.slug} value={direction.slug}>
                     {direction.label} ({direction.count})
                   </option>
@@ -279,22 +323,28 @@ const GraduateAnalyticsPage = () => {
       </section>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <MetricCard icon={GraduationCap} label={t('totalSpecialties')} value={formatNumber(filtersQuery.data?.total_specialties || 0, language)} />
+        <MetricCard icon={GraduationCap} label={t('totalSpecialties')} value={formatNumber(filtersData?.total_specialties || 0, language)} />
         <MetricCard icon={BarChart3} label={t('directionCount')} value={formatNumber(directionCount, language)} />
         <MetricCard icon={MapPin} label={t('institutionsCoverage')} value={formatNumber(institutionCoverage, language)} />
         <MetricCard icon={TrendingUp} label={t('avgEmployment')} value={formatPercent(averageEmployment, language)} />
       </div>
 
-      {filtersQuery.isLoading || listQuery.isLoading ? (
+      {shouldUseFallback ? (
+        <Card className="student-cta-card border border-sky-100 bg-sky-50/80 p-5 text-sm text-sky-800">
+          {fallbackNotice}
+        </Card>
+      ) : null}
+
+      {!shouldUseFallback && (filtersQuery.isLoading || listQuery.isLoading) ? (
         <Card className="student-cta-card p-6 text-sm app-text-muted">{t('loading')}</Card>
       ) : null}
 
-      {listQuery.error ? (
+      {!shouldUseFallback && listQuery.error ? (
         <Card className="student-cta-card p-6 text-sm text-rose-600">{t('error')}</Card>
       ) : null}
 
-      {!listQuery.isLoading && !listQuery.error && !specialties.length ? (
-        <Card className="student-cta-card p-6 text-sm app-text-muted">{t('empty')}</Card>
+      {!filtersQuery.isLoading && !listQuery.isLoading && !specialties.length ? (
+        <Card className="student-cta-card p-6 text-sm app-text-muted">{emptyMessage}</Card>
       ) : null}
 
       {!!specialties.length && (
@@ -313,16 +363,16 @@ const GraduateAnalyticsPage = () => {
 
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="text-sm app-text-muted">
-              {t('page')} {formatNumber(page, language)} {t('of')} {formatNumber(totalPages || 1, language)}
+              {t('page')} {formatNumber(currentPage, language)} {t('of')} {formatNumber(totalPages || 1, language)}
             </div>
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
-                disabled={page <= 1}
+                disabled={currentPage <= 1}
                 className={cn(
                   'rounded-2xl px-4 py-3 text-sm font-semibold transition',
-                  page > 1 ? 'student-button-secondary' : 'cursor-not-allowed border app-border bg-(--surface-muted) text-(--muted)'
+                  currentPage > 1 ? 'student-button-secondary' : 'cursor-not-allowed border app-border bg-(--surface-muted) text-(--muted)'
                 )}
               >
                 {t('prev')}
@@ -330,10 +380,10 @@ const GraduateAnalyticsPage = () => {
               <button
                 type="button"
                 onClick={() => setPage((current) => Math.min(totalPages || current, current + 1))}
-                disabled={!totalPages || page >= totalPages}
+                disabled={!totalPages || currentPage >= totalPages}
                 className={cn(
                   'rounded-2xl px-4 py-3 text-sm font-semibold transition',
-                  totalPages && page < totalPages ? 'student-button-primary' : 'cursor-not-allowed border app-border bg-(--surface-muted) text-(--muted)'
+                  totalPages && currentPage < totalPages ? 'student-button-primary' : 'cursor-not-allowed border app-border bg-(--surface-muted) text-(--muted)'
                 )}
               >
                 {t('next')}

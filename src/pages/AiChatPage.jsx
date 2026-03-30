@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { aiAPI } from '../api/axios';
 import { Card } from '../components/ui/Card';
+import EveBot from '../components/ui/EveBot';
 import { cn } from '../utils/cn';
 import { useLanguage } from '../context/useLanguage';
 
@@ -275,6 +276,13 @@ const AiChatPage = () => {
     return copy.botIdle;
   }, [copy, isListening, isLoading, isSpeaking]);
 
+  const visualBotState = useMemo(() => {
+    if (isListening) return 'listening';
+    if (isLoading) return 'thinking';
+    if (isSpeaking) return 'speaking';
+    return 'idle';
+  }, [isListening, isLoading, isSpeaking]);
+
   const addMessage = (role, content) => {
     setMessages((prev) => [...prev, { id: Date.now() + Math.random(), role, content }]);
   };
@@ -516,13 +524,31 @@ const AiChatPage = () => {
           <div className="flex h-full flex-col justify-between gap-6">
             <div>
               <div className="rounded-[1.8rem] border app-border bg-(--surface-solid) p-5">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <div className="text-xs font-semibold uppercase tracking-[0.2em] app-text-muted">{copy.badge}</div>
-                    <h2 className="mt-3 text-2xl font-bold text-(--text)">{botState}</h2>
+                <div className="grid gap-6 lg:grid-cols-[0.94fr_1.06fr] lg:items-center">
+                  <div className="rounded-[1.7rem] border app-border bg-linear-to-br from-slate-50 via-white to-sky-50/80 px-4 py-5 shadow-inner shadow-sky-100/60">
+                    <EveBot state={visualBotState} label={botState} />
+                    <div className="mt-2 flex items-center justify-center gap-2 rounded-full bg-slate-950 px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-white shadow-lg shadow-slate-950/15">
+                      <span
+                        className={cn(
+                          'h-2.5 w-2.5 rounded-full',
+                          isSpeaking || isListening || isLoading ? 'animate-pulse bg-emerald-400' : 'bg-sky-400'
+                        )}
+                      />
+                      {statusText}
+                    </div>
                   </div>
-                  <div className="student-icon-badge rounded-2xl p-3">
-                    <GraduationCap className="h-5 w-5" />
+
+                  <div>
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <div className="text-xs font-semibold uppercase tracking-[0.2em] app-text-muted">{copy.badge}</div>
+                        <h2 className="mt-3 text-2xl font-bold text-(--text)">{botState}</h2>
+                      </div>
+                      <div className="student-icon-badge rounded-2xl p-3">
+                        <GraduationCap className="h-5 w-5" />
+                      </div>
+                    </div>
+                    <p className="mt-4 text-sm leading-7 app-text-muted">{copy.subtitle}</p>
                   </div>
                 </div>
                 <div className="mt-5 grid gap-3 sm:grid-cols-3">
@@ -539,9 +565,6 @@ const AiChatPage = () => {
                     <div className="mt-2 text-sm font-semibold text-(--text)">{messages.length - 1 > 0 ? `${messages.length - 1}` : '0'}</div>
                   </div>
                 </div>
-              </div>
-              <div className="mt-6 text-center">
-                <p className="text-sm leading-7 app-text-muted">{copy.subtitle}</p>
               </div>
             </div>
 

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -22,6 +23,7 @@ import {
 } from 'recharts';
 import { graduateAnalyticsAPI } from '../api/axios';
 import { Card } from '../components/ui/Card';
+import { getGraduateAnalyticsMockSpecialtyDetail } from '../data/graduateAnalyticsMock';
 import { cn } from '../utils/cn';
 import { useLanguage } from '../context/useLanguage';
 import { usePageTranslations } from '../utils/usePageTranslations';
@@ -126,6 +128,12 @@ const formatPercent = (value, language) => {
   return `${new Intl.NumberFormat(language === 'kz' ? 'kk-KZ' : language, { maximumFractionDigits: 1 }).format(value)}%`;
 };
 
+const FALLBACK_NOTICE = {
+  ru: 'Показаны демонстрационные данные по специальности, пока реальный sync еще не закончен.',
+  kz: 'Нақты sync аяқталғанша мамандық бойынша демонстрациялық деректер көрсетілді.',
+  en: 'Showing demo specialty data until the real sync is complete.',
+};
+
 const MetricCard = ({ icon: Icon, label, value, accent }) => (
   <Card className="student-cta-card overflow-hidden p-0">
     <div className={cn('h-1.5 w-full', accent)} />
@@ -163,6 +171,7 @@ const GraduateSpecialtyPage = () => {
   const { slug } = useParams();
   const { language } = useLanguage();
   const { t } = usePageTranslations('graduateSpecialty', messages);
+  const fallbackNotice = FALLBACK_NOTICE[language] || FALLBACK_NOTICE.ru;
 
   const detailQuery = useQuery({
     queryKey: ['graduate-specialty-detail', slug],
@@ -170,7 +179,9 @@ const GraduateSpecialtyPage = () => {
     enabled: Boolean(slug),
   });
 
-  const data = detailQuery.data;
+  const fallbackDetail = useMemo(() => getGraduateAnalyticsMockSpecialtyDetail(slug), [slug]);
+  const usingFallback = !detailQuery.isLoading && !detailQuery.data && Boolean(fallbackDetail);
+  const data = detailQuery.data || fallbackDetail;
 
   return (
     <div className="space-y-8 pb-8">
@@ -222,11 +233,17 @@ const GraduateSpecialtyPage = () => {
         <Card className="student-cta-card p-6 text-sm app-text-muted">{t('loading')}</Card>
       ) : null}
 
-      {detailQuery.error ? (
+      {usingFallback ? (
+        <Card className="student-cta-card border border-sky-100 bg-sky-50/80 p-5 text-sm text-sky-800">
+          {fallbackNotice}
+        </Card>
+      ) : null}
+
+      {detailQuery.error && !fallbackDetail ? (
         <Card className="student-cta-card p-6 text-sm text-rose-600">{t('error')}</Card>
       ) : null}
 
-      {data && !detailQuery.error ? (
+      {data ? (
         <>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <MetricCard icon={Building2} label={t('institutions')} value={formatNumber(data.metrics.institutions_count, language)} accent="bg-linear-to-r from-sky-500 to-cyan-500" />

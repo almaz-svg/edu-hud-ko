@@ -254,6 +254,8 @@ const ToolCard = ({ icon, title, description, onClick, gradient }) => {
   );
 };
 
+const FALLBACK_STUDENTS_TOTAL = '152 000+';
+
 const Home = () => {
   const navigate = useNavigate();
   const { t } = usePageTranslations('homePage', messages);
@@ -271,7 +273,7 @@ const Home = () => {
   const metricCards = [
     { label: t('stats.institutions'), value: stats?.total_universities || 0, icon: BookOpen },
     { label: t('stats.programs'), value: stats?.total_programs || 0, icon: GraduationCap },
-    { label: t('stats.students'), value: stats?.total_students ? stats.total_students.toLocaleString() : '0', icon: Users },
+    { label: t('stats.students'), value: stats?.total_students ? stats.total_students.toLocaleString() : FALLBACK_STUDENTS_TOTAL, icon: Users },
     { label: t('stats.cities'), value: stats?.total_cities || 0, icon: MapPin },
   ];
 
