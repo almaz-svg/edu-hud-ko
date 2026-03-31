@@ -1,11 +1,12 @@
 ﻿import json
+import re
 from typing import Any, Dict, List
 
 import aiohttp
 import chromadb
 from chromadb.config import Settings as ChromaSettings
 from openai import AsyncOpenAI
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -183,6 +184,10 @@ class AIService:
             return pick_text(language, f'Университет ID: {meta["db_id"]}', f'Оқу орны ID: {meta["db_id"]}', f'University ID: {meta["db_id"]}')
         if meta.get('type') == 'program':
             return pick_text(language, f'Программа ID: {meta["db_id"]}', f'Бағдарлама ID: {meta["db_id"]}', f'Program ID: {meta["db_id"]}')
+        if meta.get('type') == 'grant':
+            return pick_text(language, f'Грант ID: {meta["db_id"]}', f'Грант ID: {meta["db_id"]}', f'Grant ID: {meta["db_id"]}')
+        if meta.get('type') == 'dormitory':
+            return pick_text(language, f'Общежитие ID: {meta["db_id"]}', f'Жатақхана ID: {meta["db_id"]}', f'Dormitory ID: {meta["db_id"]}')
         return str(meta.get('db_id'))
 
     @staticmethod
@@ -207,18 +212,170 @@ class AIService:
         }
 
     @staticmethod
+    def _extract_search_tokens(text: str) -> list[str]:
+        stop_words = {
+            'как', 'что', 'для', 'или', 'при', 'это', 'где', 'есть', 'мне', 'нужно', 'можно',
+            'about', 'with', 'what', 'when', 'where', 'which', 'from', 'that', 'this',
+            'және', 'үшін', 'қалай', 'қайда', 'қандай', 'бар', 'маған', 'керек',
+        }
+        tokens = re.findall(r"[0-9A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі]{3,}", text.lower())
+        result: list[str] = []
+        seen: set[str] = set()
+        for token in tokens:
+            if token in stop_words or token in seen:
+                continue
+            seen.add(token)
+            result.append(token)
+        return result[:6]
+
+    @staticmethod
+    def _make_search_conditions(patterns: list[str], columns: list[Any]) -> list[Any]:
+        conditions: list[Any] = []
+        for pattern in patterns:
+            for column in columns:
+                conditions.append(column.ilike(pattern))
+        return conditions
+
+    @staticmethod
+    async def _build_keyword_context(question: str, db: AsyncSession) -> tuple[str, list[dict[str, Any]]]:
+        tokens = AIService._extract_search_tokens(question)
+        if not tokens:
+            return '', []
+
+        patterns = [f'%{token}%' for token in tokens]
+        context_parts: list[str] = []
+        sources: list[dict[str, Any]] = []
+        seen_sources: set[tuple[str, int]] = set()
+
+        university_conditions = AIService._make_search_conditions(
+            patterns,
+            [University.name_ru, University.full_name, University.city, University.description, University.mission],
+        )
+        if university_conditions:
+            universities = (
+                await db.execute(
+                    select(University)
+                    .where(or_(*university_conditions))
+                    .order_by(University.rating.desc(), University.id.desc())
+                    .limit(3)
+                )
+            ).scalars().all()
+            for university in universities:
+                context_parts.append(
+                    f'University: {university.name_ru}. City: {university.city}. '
+                    f'Rating: {university.rating or 0}/5. Students: {university.total_students or "n/a"}. '
+                    f'Dormitory: {"yes" if university.has_dormitory else "no"}. '
+                    f'Description: {(university.description or university.mission or "")[:260]}'
+                )
+                source_key = ('university', university.id)
+                if source_key not in seen_sources:
+                    sources.append({'type': 'university', 'db_id': university.id})
+                    seen_sources.add(source_key)
+
+        program_conditions = AIService._make_search_conditions(
+            patterns,
+            [Program.name_ru, Program.code, Program.description, University.name_ru, University.city],
+        )
+        if program_conditions:
+            programs = (
+                await db.execute(
+                    select(Program, University)
+                    .join(University, Program.university_id == University.id)
+                    .where(or_(*program_conditions))
+                    .order_by(University.rating.desc(), Program.id.desc())
+                    .limit(3)
+                )
+            ).all()
+            for program, university in programs:
+                degree = getattr(program.degree, 'value', program.degree) or 'n/a'
+                context_parts.append(
+                    f'Program: {program.name_ru}. University: {university.name_ru}. '
+                    f'Degree: {degree}. Price: {program.price or "n/a"} KZT/year. '
+                    f'Min score: {program.min_score or "n/a"}. Description: {(program.description or "")[:220]}'
+                )
+                source_key = ('program', program.id)
+                if source_key not in seen_sources:
+                    sources.append({'type': 'program', 'db_id': program.id})
+                    seen_sources.add(source_key)
+
+        grant_conditions = AIService._make_search_conditions(
+            patterns,
+            [Grant.name, Grant.type, Grant.description, University.name_ru, University.city],
+        )
+        if grant_conditions:
+            grants = (
+                await db.execute(
+                    select(Grant, University)
+                    .join(University, Grant.university_id == University.id)
+                    .where(or_(*grant_conditions))
+                    .order_by(Grant.id.desc())
+                    .limit(2)
+                )
+            ).all()
+            for grant, university in grants:
+                context_parts.append(
+                    f'Grant: {grant.name}. University: {university.name_ru}. '
+                    f'Type: {grant.type}. Minimum score: {grant.min_score_for_grant or "n/a"}. '
+                    f'Description: {(grant.description or "")[:220]}'
+                )
+                source_key = ('grant', grant.id)
+                if source_key not in seen_sources:
+                    sources.append({'type': 'grant', 'db_id': grant.id})
+                    seen_sources.add(source_key)
+
+        dormitory_conditions = AIService._make_search_conditions(
+            patterns,
+            [Dormitory.name, Dormitory.address, Dormitory.description, University.name_ru, University.city],
+        )
+        if dormitory_conditions:
+            dormitories = (
+                await db.execute(
+                    select(Dormitory, University)
+                    .join(University, Dormitory.university_id == University.id)
+                    .where(or_(*dormitory_conditions))
+                    .order_by(Dormitory.id.desc())
+                    .limit(2)
+                )
+            ).all()
+            for dormitory, university in dormitories:
+                context_parts.append(
+                    f'Dormitory: {dormitory.name}. University: {university.name_ru}. '
+                    f'Address: {dormitory.address or "n/a"}. Price per month: {dormitory.price_per_month or "n/a"} KZT. '
+                    f'WiFi: {"yes" if dormitory.has_wifi else "no"}. Description: {(dormitory.description or "")[:220]}'
+                )
+                source_key = ('dormitory', dormitory.id)
+                if source_key not in seen_sources:
+                    sources.append({'type': 'dormitory', 'db_id': dormitory.id})
+                    seen_sources.add(source_key)
+
+        return '\n\n'.join(context_parts), sources[:5]
+
+    @staticmethod
     async def chat_rag(question: str, db: AsyncSession, language: str = 'ru'):
         language = normalize_language(language)
         collection = AIComponents.get_collection()
         results = {'documents': [[]], 'metadatas': [[]]}
+        openai_available = bool(settings.OPENAI_API_KEY)
 
-        if settings.OPENAI_API_KEY:
-            query_vec = await AIService._get_embedding(question)
-            results = collection.query(query_embeddings=[query_vec], n_results=5)
+        if openai_available:
+            try:
+                query_vec = await AIService._get_embedding(question)
+                results = collection.query(query_embeddings=[query_vec], n_results=5)
+            except Exception as exc:
+                openai_available = False
+                print(f'AI chat embedding fallback triggered: {exc}')
 
         documents = results.get('documents') or [[]]
         metadatas = results.get('metadatas') or [[]]
         context_from_db = '\n\n'.join(documents[0]) if documents and documents[0] else ''
+        fallback_sources = metadatas[0] if metadatas else []
+
+        if len(context_from_db) < 200:
+            keyword_context, keyword_sources = await AIService._build_keyword_context(question, db)
+            if keyword_context:
+                context_from_db = '\n\n'.join(part for part in [context_from_db, keyword_context] if part).strip()
+            if keyword_sources:
+                fallback_sources = keyword_sources
 
         web_context = ''
         if len(context_from_db) < 200:
@@ -229,8 +386,8 @@ class AIService:
         full_context = context_from_db + web_context
         used_web_search = bool(web_context)
 
-        if not settings.OPENAI_API_KEY:
-            return AIService._chat_fallback(question, full_context, language, used_web_search, metadatas[0] if metadatas else [])
+        if not openai_available:
+            return AIService._chat_fallback(question, full_context, language, used_web_search, fallback_sources)
 
         client = AIComponents.get_openai()
         system_msg = (
@@ -239,19 +396,23 @@ class AIService:
             f'{language_instruction(language)} Be specific and concise.'
         )
         user_msg = f'Context:\n{full_context}\n\nQuestion: {question}'
-        response = await client.chat.completions.create(
-            model=settings.OPENAI_MODEL,
-            messages=[
-                {'role': 'system', 'content': system_msg},
-                {'role': 'user', 'content': user_msg},
-            ],
-            temperature=0.4,
-        )
-        return {
-            'answer': response.choices[0].message.content,
-            'sources': [AIService._source_label(meta, language) for meta in (metadatas[0] if metadatas else [])[:3]],
-            'used_web_search': used_web_search,
-        }
+        try:
+            response = await client.chat.completions.create(
+                model=settings.OPENAI_MODEL,
+                messages=[
+                    {'role': 'system', 'content': system_msg},
+                    {'role': 'user', 'content': user_msg},
+                ],
+                temperature=0.4,
+            )
+            return {
+                'answer': response.choices[0].message.content,
+                'sources': [AIService._source_label(meta, language) for meta in ((metadatas[0] if metadatas else []) or fallback_sources)[:3]],
+                'used_web_search': used_web_search,
+            }
+        except Exception as exc:
+            print(f'AI chat completion fallback triggered: {exc}')
+            return AIService._chat_fallback(question, full_context, language, used_web_search, fallback_sources)
 
     @staticmethod
     def _recommendation_fallback(user_prefs: dict[str, Any], uni_details: list[dict[str, Any]], language: str) -> dict[str, Any]:
