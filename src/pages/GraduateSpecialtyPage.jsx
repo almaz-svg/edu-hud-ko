@@ -246,10 +246,10 @@ const GraduateSpecialtyPage = () => {
       {data ? (
         <>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <MetricCard icon={Building2} label={t('institutions')} value={formatNumber(data.metrics.institutions_count, language)} accent="bg-linear-to-r from-sky-500 to-cyan-500" />
-            <MetricCard icon={MapPin} label={t('cities')} value={formatNumber(data.metrics.cities_count, language)} accent="bg-linear-to-r from-emerald-500 to-teal-500" />
-            <MetricCard icon={BriefcaseBusiness} label={t('employment')} value={formatPercent(data.metrics.average_employment_rate, language)} accent="bg-linear-to-r from-violet-500 to-fuchsia-500" />
-            <MetricCard icon={Users} label={t('students')} value={formatNumber(data.metrics.average_students_count, language)} accent="bg-linear-to-r from-amber-500 to-orange-500" />
+            <MetricCard icon={Building2} label={t('institutions')} value={formatNumber(data.metrics.institutions_count, language)} accent="bg-white" />
+            <MetricCard icon={MapPin} label={t('cities')} value={formatNumber(data.metrics.cities_count, language)} accent="bg-white" />
+            <MetricCard icon={BriefcaseBusiness} label={t('employment')} value={formatPercent(data.metrics.average_employment_rate, language)} accent="bg-white" />
+            <MetricCard icon={Users} label={t('students')} value={formatNumber(data.metrics.average_students_count, language)} accent="bg-white" />
           </div>
 
           <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
