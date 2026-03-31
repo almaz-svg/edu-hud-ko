@@ -385,21 +385,21 @@ const CareerAnalytics = () => {
               title={t('averageSalary')}
               value={formatMoney(forecastData.current.average_salary, language)}
               meta={`${t('currentSnapshot')}: ${formatMonthLabel(forecastData.current.snapshot_date, language)}`}
-              tone="bg-linear-to-r from-sky-500 to-cyan-500"
+              tone="bg-white"
             />
             <KpiCard
               icon={BriefcaseBusiness}
               title={t('vacancies')}
               value={formatNumber(forecastData.current.vacancies_count, language)}
               meta={`${t('demandIndex')}: ${forecastData.current.demand_index}`}
-              tone="bg-linear-to-r from-emerald-500 to-teal-500"
+              tone="bg-white"
             />
             <KpiCard
               icon={BarChart3}
               title={t('competition')}
               value={`${forecastData.current.competition_index} / 10`}
               meta={`${competitionLabel}. ${t('competitionHint')}`}
-              tone="bg-linear-to-r from-violet-500 to-fuchsia-500"
+              tone="bg-white"
             />
           </div>
 
