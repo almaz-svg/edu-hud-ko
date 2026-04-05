@@ -18,7 +18,13 @@ oauth2_scheme_optional = OAuth2PasswordBearer(tokenUrl='/auth/login', auto_error
 async def _decode_user_by_token(token: str, db: AsyncSession) -> User | None:
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        user_id = payload.get('uid')
         email: str | None = payload.get('sub')
+        if user_id is not None:
+            try:
+                return await db.get(User, int(user_id))
+            except (TypeError, ValueError):
+                pass
         if not email:
             return None
     except PyJWTError:

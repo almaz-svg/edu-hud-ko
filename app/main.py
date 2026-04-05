@@ -14,6 +14,7 @@ from app.db.database import AsyncSessionLocal
 from app.routers import admin, ai, analytics, auth, career, catalog, files, gamification, graduate_analytics, resume_validator, skill_tree, universities
 from app.routers.favorites import router as favorites_router
 from app.services.admin_bootstrap_service import bootstrap_super_admin
+from app.services.analytics_service import AnalyticsService
 from scripts.enrich_official_institutions import enrich_institutions_from_websites
 from scripts.sync_official_institutions import sync_official_sources
 
@@ -92,6 +93,13 @@ async def startup_tasks() -> None:
             print(f'SUPER ADMIN BOOTSTRAP: {bootstrap_report}')
     except Exception as exc:
         print(f'SUPER ADMIN BOOTSTRAP ERROR: {exc}')
+
+    try:
+        async with AsyncSessionLocal() as db:
+            analytics_bootstrap_report = await AnalyticsService.bootstrap_dataset_if_needed(db)
+            print(f'ANALYTICS DATA BOOTSTRAP: {analytics_bootstrap_report}')
+    except Exception as exc:
+        print(f'ANALYTICS DATA BOOTSTRAP ERROR: {exc}')
 
     auto_sync_enabled = os.getenv('AUTO_SYNC_ENABLED', 'false').lower() == 'true'
     auto_enrich_enabled = os.getenv('AUTO_ENRICH_ENABLED', 'false').lower() == 'true'
