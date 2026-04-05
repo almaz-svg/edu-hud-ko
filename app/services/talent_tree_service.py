@@ -155,7 +155,6 @@ class TalentTreeService:
         db: AsyncSession,
     ) -> TalentTreeResponse:
         language = normalize_language(language)
-        await AnalyticsService.ensure_dataset(db)
 
         sessions = await cls._load_completed_sessions(user_id, db)
         guide_context = await cls._build_guide_context(sessions, language, db)

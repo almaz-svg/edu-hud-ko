@@ -1,7 +1,8 @@
 # scripts/test_skill_tree.py
 import asyncio
 from app.db.database import AsyncSessionLocal
-from app.db.models import User, Skill, UserSkillProgress
+from app.db.models import User
+from app.db.models_skill import Skill, UserSkillProgress
 from app.services.gamification_service import GamificationService
 
 async def test_gamification():
@@ -32,4 +33,5 @@ async def test_gamification():
         for ach in new_achievements:
             print(f"  - {ach['icon']} {ach['name']}")
 
-asyncio.run(test_gamification())
+if __name__ == '__main__':
+    asyncio.run(test_gamification())
