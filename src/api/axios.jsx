@@ -1,6 +1,6 @@
 ﻿import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 export const AUTH_UNAUTHORIZED_EVENT = 'auth:unauthorized';
 
 const apiClient = axios.create({
@@ -25,7 +25,7 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    // 💡 НОВЫЙ БЛОК: Обработка таймаута или полного отсутствия сети
+    // Обработка таймаута или полного отсутствия сети
     if (error.code === 'ECONNABORTED' || error.message === 'Network Error') {
       console.error('Сервер не отвечает или спит (Cold Start). Попробуйте позже.');
       // Подменяем ошибку на понятную для пользователя, которую мы выведем в UI
@@ -58,9 +58,7 @@ export const authAPI = {
     }),
   register: (userData) => apiClient.post('/auth/register', userData),
   getMe: () => apiClient.get('/auth/me'),
-  updateProfile: async (data) => {
-    return await api.put('/auth/me', data); // Убедись, что путь совпадает с твоим бэкендом
-  },
+  updateProfile: (data) => apiClient.put('/auth/me', data),
 };
 
 export const universitiesAPI = {
@@ -129,7 +127,7 @@ export const adminAPI = {
   getUsers: () => apiClient.get('/admin/users'),
   createUser: (data) => apiClient.post('/admin/users', data),
   updateUser: (userId, data) => apiClient.patch(`/admin/users/${userId}`, data),
-  calculateAiRatings: (limit = 10) => apiClient.post('/admin/calculate-ai-ratings', null, { 
+  calculateAiRatings: () => apiClient.post('/admin/calculate-ai-ratings', null, {
     timeout: 0 
   }),
 };
