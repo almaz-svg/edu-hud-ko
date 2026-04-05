@@ -48,7 +48,7 @@ const Profile = () => {
       await authAPI.updateProfile(dataToSubmit);
       await refreshUser(); 
       setMessage({ type: 'success', text: 'Профиль успешно обновлен!' });
-    } catch (error) {
+    } catch {
       setMessage({ type: 'error', text: 'Ошибка при сохранении профиля.' });
     } finally {
       setIsSaving(false);

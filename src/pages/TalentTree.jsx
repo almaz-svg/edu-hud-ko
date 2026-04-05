@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -358,6 +358,28 @@ const normalizeEditableStatus = (status) => {
   return 'in_progress';
 };
 
+const DEFAULT_FORM_STATE = {
+  status: 'in_progress',
+  progress_percentage: 60,
+  proof_method: 'test_result',
+  proof_artifact: '',
+  notes: '',
+};
+
+const buildFormValues = (node) => {
+  if (!node) {
+    return { ...DEFAULT_FORM_STATE };
+  }
+
+  return {
+    status: normalizeEditableStatus(node.status),
+    progress_percentage: node.progress_percentage || 60,
+    proof_method: node.proof_type || 'test_result',
+    proof_artifact: node.proof_artifact || '',
+    notes: node.notes || '',
+  };
+};
+
 const MetricCard = ({ icon: Icon, label, value, accent }) => (
   <Card className="student-cta-card rounded-4xl p-5">
     <div className={cn('inline-flex rounded-2xl p-3', accent)}>
@@ -519,13 +541,7 @@ const TalentTree = () => {
 
   const [viewMode, setViewMode] = useState('standard');
   const [selectedNodeId, setSelectedNodeId] = useState(null);
-  const [form, setForm] = useState({
-    status: 'in_progress',
-    progress_percentage: 60,
-    proof_method: 'test_result',
-    proof_artifact: '',
-    notes: '',
-  });
+  const [formState, setFormState] = useState({ nodeId: null, values: { ...DEFAULT_FORM_STATE } });
   const [feedback, setFeedback] = useState(null);
 
   const { data, isLoading, isError } = useQuery({
@@ -692,7 +708,11 @@ const TalentTree = () => {
     [orderedNodes]
   );
 
-  const selectedNode = nodesById[selectedNodeId] || defaultNode;
+  const activeNodeId =
+    (selectedNodeId && nodesById[selectedNodeId] ? selectedNodeId : defaultNode?.id) ||
+    null;
+  const selectedNode = (activeNodeId && nodesById[activeNodeId]) || defaultNode;
+  const form = formState.nodeId === activeNodeId ? formState.values : buildFormValues(selectedNode);
   const selectedProofMethod = selectedNode ? proofMethodByCode[form.proof_method] : null;
   const canSubmitForReview = Boolean(selectedProofMethod?.requires_review);
   const isReadOnlyNode =
@@ -702,27 +722,21 @@ const TalentTree = () => {
     selectedNode.status === 'locked' ||
     selectedNode.status === 'pending_review' ||
     selectedNode.status === 'verified';
-
-  useEffect(() => {
-    if (!selectedNodeId && defaultNode?.id) {
-      setSelectedNodeId(defaultNode.id);
-    }
-  }, [defaultNode, selectedNodeId]);
-
-  useEffect(() => {
-    if (!selectedNode) {
+  const visibleFeedback = feedback?.nodeId === activeNodeId ? feedback : null;
+  const handleSelectNode = (nodeId) => {
+    setSelectedNodeId(nodeId);
+  };
+  const updateForm = (updater) => {
+    if (!selectedNode || !activeNodeId) {
       return;
     }
 
-    setForm({
-      status: normalizeEditableStatus(selectedNode.status),
-      progress_percentage: selectedNode.progress_percentage || 60,
-      proof_method: selectedNode.proof_type || 'test_result',
-      proof_artifact: selectedNode.proof_artifact || '',
-      notes: selectedNode.notes || '',
+    setFormState((current) => {
+      const base = current.nodeId === activeNodeId ? current.values : buildFormValues(selectedNode);
+      const nextValues = typeof updater === 'function' ? updater(base) : updater;
+      return { nodeId: activeNodeId, values: nextValues };
     });
-    setFeedback(null);
-  }, [selectedNode]);
+  };
 
   const progressMutation = useMutation({
     mutationFn: async ({ submitForReview }) => {
@@ -745,6 +759,7 @@ const TalentTree = () => {
     },
     onSuccess: async (_, variables) => {
       setFeedback({
+        nodeId: activeNodeId,
         type: 'success',
         text: variables.submitForReview ? copy.submitted : copy.saved,
       });
@@ -752,6 +767,7 @@ const TalentTree = () => {
     },
     onError: (error) => {
       setFeedback({
+        nodeId: activeNodeId,
         type: 'error',
         text: error?.response?.data?.detail || error?.message || copy.saveError,
       });
@@ -786,7 +802,7 @@ const TalentTree = () => {
     });
   };
 
-  const focusDescription = useMemo(() => {
+  const focusDescription = (() => {
     if (!selectedNode) {
       return copy.selectPlaceholder;
     }
@@ -806,7 +822,7 @@ const TalentTree = () => {
       return copy.pendingNode;
     }
     return selectedNode.description || copy.focusLead;
-  }, [copy, selectedNode]);
+  })();
 
   if (isLoading) {
     return (
@@ -1056,8 +1072,8 @@ const TalentTree = () => {
                                 node={node}
                                 statusLabel={copy.statuses[node.status] || node.status}
                                 proofLabel={proofMethodByCode[node.proof_type]?.label || node.proof_type}
-                                isSelected={selectedNode?.id === node.id}
-                                onSelect={setSelectedNodeId}
+                                isSelected={activeNodeId === node.id}
+                                onSelect={handleSelectNode}
                               />
                             ))}
                           </div>
@@ -1128,7 +1144,7 @@ const TalentTree = () => {
                         value={form.proof_method}
                         disabled={isReadOnlyNode}
                         onChange={(event) =>
-                          setForm((current) => ({
+                          updateForm((current) => ({
                             ...current,
                             proof_method: event.target.value,
                           }))
@@ -1151,7 +1167,7 @@ const TalentTree = () => {
                         value={form.status}
                         disabled={isReadOnlyNode}
                         onChange={(event) =>
-                          setForm((current) => ({
+                          updateForm((current) => ({
                             ...current,
                             status: event.target.value,
                           }))
@@ -1175,7 +1191,7 @@ const TalentTree = () => {
                       value={form.proof_artifact}
                       disabled={isReadOnlyNode}
                       onChange={(event) =>
-                        setForm((current) => ({
+                        updateForm((current) => ({
                           ...current,
                           proof_artifact: event.target.value,
                         }))
@@ -1202,7 +1218,7 @@ const TalentTree = () => {
                       value={form.progress_percentage}
                       disabled={isReadOnlyNode}
                       onChange={(event) =>
-                        setForm((current) => ({
+                        updateForm((current) => ({
                           ...current,
                           progress_percentage: Number(event.target.value),
                         }))
@@ -1220,7 +1236,7 @@ const TalentTree = () => {
                       value={form.notes}
                       disabled={isReadOnlyNode}
                       onChange={(event) =>
-                        setForm((current) => ({
+                        updateForm((current) => ({
                           ...current,
                           notes: event.target.value,
                         }))
@@ -1229,16 +1245,16 @@ const TalentTree = () => {
                     />
                   </label>
 
-                  {feedback ? (
+                  {visibleFeedback ? (
                     <div
                       className={cn(
                         'rounded-[1.4rem] px-4 py-3 text-sm',
-                        feedback.type === 'success'
+                        visibleFeedback.type === 'success'
                           ? 'bg-emerald-50 text-emerald-700'
                           : 'bg-rose-50 text-rose-700'
                       )}
                     >
-                      {feedback.text}
+                      {visibleFeedback.text}
                     </div>
                   ) : null}
 

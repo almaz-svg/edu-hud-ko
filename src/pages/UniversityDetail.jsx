@@ -292,7 +292,6 @@ const UniversityDetail = () => {
   const queryClient = useQueryClient();
   const { t, localizeEntityField, language } = usePageTranslations('universityDetail', messages);
 
-  const [imageError, setImageError] = useState(false);
   const [isEditingLogo, setIsEditingLogo] = useState(false);
   const [logoInput, setLogoInput] = useState('');
 
@@ -335,7 +334,6 @@ const UniversityDetail = () => {
       queryClient.invalidateQueries({ queryKey: ['university', id] });
       queryClient.invalidateQueries({ queryKey: ['catalog'] });
       setIsEditingLogo(false);
-      setImageError(false); 
     },
   });
 

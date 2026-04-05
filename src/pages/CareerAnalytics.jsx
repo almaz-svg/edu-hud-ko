@@ -276,20 +276,27 @@ const CareerAnalytics = () => {
   const { language, localizeEntityField } = useLanguage();
   const { t } = usePageTranslations('careerAnalytics', messages);
   const copy = messages[language] || messages.ru;
-  const [selectedProfession, setSelectedProfession] = useState(null);
-  const [selectedCity, setSelectedCity] = useState(null);
+  const [selectedProfessionId, setSelectedProfessionId] = useState(null);
+  const [selectedCitySlug, setSelectedCitySlug] = useState(null);
 
   const { data: filtersData, isLoading: filtersLoading } = useQuery({
     queryKey: ['analytics-filters'],
     queryFn: () => analyticsAPI.getFilters().then((response) => response.data),
   });
 
-  useEffect(() => {
-    if (!filtersData || selectedProfession) return;
-    const defaultProfession = filtersData.professions.find((item) => item.id === filtersData.default_profession_id) || filtersData.professions[0];
-    setSelectedProfession(defaultProfession || null);
-    setSelectedCity(filtersData.cities?.[0] || null);
-  }, [filtersData, selectedProfession]);
+  const professionOptions = filtersData?.professions || [];
+  const cityOptions = filtersData?.cities || [];
+  const defaultProfession =
+    professionOptions.find((item) => item.id === filtersData?.default_profession_id) ||
+    professionOptions[0] ||
+    null;
+  const selectedProfession =
+    professionOptions.find((item) => item.id === selectedProfessionId) ||
+    defaultProfession;
+  const selectedCity =
+    cityOptions.find((item) => item.slug === selectedCitySlug) ||
+    cityOptions[0] ||
+    null;
 
   const { data: forecastData, isLoading, isFetching, error: forecastError } = useQuery({
     queryKey: ['analytics-forecast', selectedProfession?.id, selectedCity?.id ?? null],
@@ -304,25 +311,18 @@ const CareerAnalytics = () => {
   const professionLabel = (option) => localizeEntityField(option);
   const cityLabel = (option) => localizeEntityField(option);
 
-  const salaryChartData = useMemo(() => {
-    if (!forecastData?.current) return [];
-    return [
-      { label: copy.chart.min, value: forecastData.current.min_salary, color: '#0f766e' },
-      { label: copy.chart.median, value: forecastData.current.median_salary, color: '#0284c7' },
-      { label: copy.chart.max, value: forecastData.current.max_salary, color: '#7c3aed' },
-    ];
-  }, [copy.chart.max, copy.chart.median, copy.chart.min, forecastData?.current]);
+  const salaryChartData = forecastData?.current ? [
+    { label: copy.chart.min, value: forecastData.current.min_salary, color: '#0f766e' },
+    { label: copy.chart.median, value: forecastData.current.median_salary, color: '#0284c7' },
+    { label: copy.chart.max, value: forecastData.current.max_salary, color: '#7c3aed' },
+  ] : [];
 
-  const trendData = useMemo(() => (
-    (forecastData?.history || []).map((item) => ({
-      ...item,
-      monthLabel: formatMonthLabel(item.snapshot_date, language),
-    }))
-  ), [forecastData?.history, language]);
+  const trendData = (forecastData?.history || []).map((item) => ({
+    ...item,
+    monthLabel: formatMonthLabel(item.snapshot_date, language),
+  }));
 
-  const skillsChartData = useMemo(() => (
-    [...(forecastData?.top_skills || [])].reverse()
-  ), [forecastData?.top_skills]);
+  const skillsChartData = [...(forecastData?.top_skills || [])].reverse();
 
   const competitionLabel = resolveCompetitionLabel(forecastData?.current?.competition_index ?? 0, copy);
 
@@ -353,9 +353,9 @@ const CareerAnalytics = () => {
               label={t('profession')}
               searchLabel={t('searchProfession')}
               searchPlaceholder={t('searchPlaceholderProfession')}
-              options={filtersData?.professions || []}
+              options={professionOptions}
               value={selectedProfession}
-              onChange={setSelectedProfession}
+              onChange={(option) => setSelectedProfessionId(option.id)}
               displayValue={professionLabel}
               emptyLabel={t('selectValue')}
             />
@@ -363,9 +363,9 @@ const CareerAnalytics = () => {
               label={t('city')}
               searchLabel={t('searchCity')}
               searchPlaceholder={t('searchPlaceholderCity')}
-              options={filtersData?.cities || []}
+              options={cityOptions}
               value={selectedCity}
-              onChange={setSelectedCity}
+              onChange={(option) => setSelectedCitySlug(option.slug ?? null)}
               displayValue={cityLabel}
               emptyLabel={t('selectValue')}
             />

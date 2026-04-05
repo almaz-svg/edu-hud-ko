@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -282,8 +282,7 @@ const TalentTreeReviewPage = () => {
   const { t, language } = usePageTranslations('talentTreeReview', messages);
   const [activeFilter, setActiveFilter] = useState('pending_review');
   const [selectedId, setSelectedId] = useState(null);
-  const [reviewComment, setReviewComment] = useState('');
-  const [score, setScore] = useState('');
+  const [draft, setDraft] = useState({ itemId: null, reviewComment: '', score: '' });
 
   const queueQuery = useQuery({
     queryKey: ['admin-talent-tree-review'],
@@ -301,32 +300,24 @@ const TalentTreeReviewPage = () => {
     [activeFilter, items]
   );
 
-  useEffect(() => {
-    if (!filteredItems.length) {
-      setSelectedId(null);
-      return;
-    }
-
-    if (!filteredItems.some((item) => item.id === selectedId)) {
-      setSelectedId(filteredItems[0].id);
-    }
-  }, [filteredItems, selectedId]);
+  const effectiveSelectedId =
+    filteredItems.some((item) => item.id === selectedId)
+      ? selectedId
+      : (filteredItems[0]?.id ?? null);
 
   const selectedItem = useMemo(
-    () => filteredItems.find((item) => item.id === selectedId) || null,
-    [filteredItems, selectedId]
+    () => filteredItems.find((item) => item.id === effectiveSelectedId) || null,
+    [effectiveSelectedId, filteredItems]
   );
 
-  useEffect(() => {
-    if (!selectedItem) {
-      setReviewComment('');
-      setScore('');
-      return;
-    }
-
-    setReviewComment(selectedItem.verification_comment || '');
-    setScore(selectedItem.score ?? '');
-  }, [selectedItem]);
+  const reviewComment =
+    draft.itemId === effectiveSelectedId
+      ? draft.reviewComment
+      : (selectedItem?.verification_comment || '');
+  const score =
+    draft.itemId === effectiveSelectedId
+      ? draft.score
+      : (selectedItem?.score ?? '');
 
   const metrics = useMemo(() => ({
     pending: items.filter((item) => item.status === 'pending_review').length,
@@ -340,6 +331,11 @@ const TalentTreeReviewPage = () => {
     onSuccess: async (updated) => {
       await queryClient.invalidateQueries({ queryKey: ['admin-talent-tree-review'] });
       setSelectedId(updated.id);
+      setDraft({
+        itemId: updated.id,
+        reviewComment: updated.verification_comment || '',
+        score: updated.score ?? '',
+      });
     },
   });
 
@@ -348,6 +344,14 @@ const TalentTreeReviewPage = () => {
   }
 
   const filterOptions = ['pending_review', 'verified', 'rejected', 'in_progress', 'available', 'all'];
+  const updateDraft = (patch) => {
+    setDraft({
+      itemId: effectiveSelectedId,
+      reviewComment,
+      score,
+      ...patch,
+    });
+  };
 
   const submitReview = (approved) => {
     if (!selectedItem) {
@@ -450,36 +454,36 @@ const TalentTreeReviewPage = () => {
                     onClick={() => setSelectedId(item.id)}
                     className={cn(
                       'w-full rounded-3xl border px-4 py-4 text-left transition',
-                      selectedId === item.id
+                        effectiveSelectedId === item.id
                         ? 'border-slate-900 bg-slate-900 text-white shadow-lg shadow-slate-900/10'
                         : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
                     )}
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
-                        <div className={cn('text-sm font-semibold', selectedId === item.id ? 'text-white' : 'text-slate-900')}>
+                        <div className={cn('text-sm font-semibold', effectiveSelectedId === item.id ? 'text-white' : 'text-slate-900')}>
                           {item.node_title || item.node_id}
                         </div>
-                        <div className={cn('mt-1 text-xs', selectedId === item.id ? 'text-slate-200' : 'text-slate-500')}>
+                        <div className={cn('mt-1 text-xs', effectiveSelectedId === item.id ? 'text-slate-200' : 'text-slate-500')}>
                           {item.user_name || item.user_email || `#${item.user_id}`}
                         </div>
                       </div>
                       <span
                         className={cn(
                           'inline-flex rounded-full px-3 py-1 text-xs font-semibold',
-                          selectedId === item.id ? 'bg-white/15 text-white' : statusClassName(item.status)
+                          effectiveSelectedId === item.id ? 'bg-white/15 text-white' : statusClassName(item.status)
                         )}
                       >
                         {t(`status.${item.status}`, item.status)}
                       </span>
                     </div>
 
-                    <div className={cn('mt-3 flex flex-wrap gap-2 text-xs', selectedId === item.id ? 'text-slate-200' : 'text-slate-500')}>
+                    <div className={cn('mt-3 flex flex-wrap gap-2 text-xs', effectiveSelectedId === item.id ? 'text-slate-200' : 'text-slate-500')}>
                       <span className="rounded-full bg-black/5 px-2.5 py-1">{t(`proof.${item.proof_method}`, item.proof_method)}</span>
                       <span className="rounded-full bg-black/5 px-2.5 py-1">{item.stage_id}</span>
                     </div>
 
-                    <div className={cn('mt-3 text-xs', selectedId === item.id ? 'text-slate-300' : 'text-slate-400')}>
+                    <div className={cn('mt-3 text-xs', effectiveSelectedId === item.id ? 'text-slate-300' : 'text-slate-400')}>
                       {formatDateTime(item.submitted_at || item.updated_at, language)}
                     </div>
                   </button>
@@ -570,7 +574,7 @@ const TalentTreeReviewPage = () => {
                   <label className="text-sm font-semibold text-slate-900">{t('fields.reviewComment')}</label>
                   <textarea
                     value={reviewComment}
-                    onChange={(event) => setReviewComment(event.target.value)}
+                    onChange={(event) => updateDraft({ reviewComment: event.target.value })}
                     rows={5}
                     placeholder={t('placeholders.reviewComment')}
                     className="w-full rounded-3xl border border-slate-200 px-4 py-4 text-sm text-slate-900 outline-none transition focus:border-slate-900"
@@ -584,7 +588,7 @@ const TalentTreeReviewPage = () => {
                     min="0"
                     max="100"
                     value={score}
-                    onChange={(event) => setScore(event.target.value)}
+                    onChange={(event) => updateDraft({ score: event.target.value })}
                     className="w-full rounded-3xl border border-slate-200 px-4 py-3.5 text-sm text-slate-900 outline-none transition focus:border-slate-900"
                   />
                 </div>

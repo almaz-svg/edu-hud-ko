@@ -232,16 +232,13 @@ const GraduateAnalyticsPage = () => {
 
   const filtersData = shouldUseFallback ? fallbackFilters : filtersQuery.data;
   const listData = shouldUseFallback ? fallbackList : listQuery.data;
-  const specialties = listData?.items || [];
-  const institutionCoverage = useMemo(
-    () => specialties.reduce((total, item) => total + (item.institutions_count || 0), 0),
-    [specialties]
-  );
-  const averageEmployment = useMemo(() => {
+  const specialties = listData?.items ?? [];
+  const institutionCoverage = specialties.reduce((total, item) => total + (item.institutions_count || 0), 0);
+  const averageEmployment = (() => {
     const values = specialties.map((item) => item.average_employment_rate).filter((value) => value != null);
     if (!values.length) return null;
     return values.reduce((sum, value) => sum + value, 0) / values.length;
-  }, [specialties]);
+  })();
 
   const totalPages = listData?.total_pages || 0;
   const currentPage = listData?.page || page;
