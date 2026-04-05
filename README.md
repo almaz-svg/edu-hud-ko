@@ -1,243 +1,101 @@
-# EduHub Ecosystem Backend
+# University DataHub Backend
 
-Backend API for `EduHub Ecosystem`.
+Backend-сервис платформы `Full_Project_DataHub`.
 
-## Requirements
+Источник истины по архитектуре и интеграции находится в корневом каталоге `docs/`. Этот `README` нужен как краткая инструкция по запуску именно backend-сервиса.
+
+## Что делает сервис
+
+Backend отвечает за:
+
+- аутентификацию и роли;
+- каталог вузов и колледжей;
+- избранное и сравнение;
+- AI-функции;
+- карьерный тест и валидатор карьеры;
+- дерево талантов и skill-модуль;
+- аналитику рынка труда и аналитику выпускников;
+- админские ETL-процессы;
+- загрузку файлов.
+
+## Требования
 
 - Python 3.11+
 - PostgreSQL
-- Optional: OpenAI API key for AI features
+- заполненный `.env`
 
-## Environment
+## Быстрый запуск
 
-Create `University_DataHub_Backend/.env` from `.env.example`.
-
-```env
-DATABASE_URL=postgresql://postgres:password@localhost:5432/university_db
-SECRET_KEY=change-me-to-a-long-random-secret
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
-OPENAI_API_KEY=
-OPENAI_MODEL=gpt-4o
-SUPER_ADMIN_EMAIL=admin@example.com
-SUPER_ADMIN_PASSWORD=change-me
-SUPER_ADMIN_FULL_NAME=Platform Super Admin
-```
-
-Important:
-
-- `SECRET_KEY` is mandatory.
-- Database configuration is mandatory.
-- The app now fails fast if secure auth or DB settings are missing.
-
-## Run
-
-```bash
+```powershell
 pip install -r requirements.txt
 alembic upgrade head
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8080
 ```
 
 Swagger:
 
-- `http://localhost:8000/docs`
+- `http://localhost:8080/docs`
 
-## Render Docker deploy
+Health:
 
-Backend deployment is now configured for Render Docker runtime instead of the native Python runtime.
+- `http://localhost:8080/health`
 
-Repository files involved:
+## Docker
 
-- `render.yaml`
-- `University_DataHub_Backend/Dockerfile`
-- `University_DataHub_Backend/start.sh`
+Локальный compose-файл:
 
-Important Render notes:
+- `University_DataHub_Backend/docker-compose.yml`
 
-- The container listens on `0.0.0.0:$PORT`.
-- If `PORT` is not set locally, startup falls back to `8080`.
-- `start.sh` applies `alembic upgrade head` before starting `uvicorn`.
-- Health check path is `/health`.
+Запуск:
 
-If you create the service manually in Render:
+```powershell
+docker compose -f University_DataHub_Backend/docker-compose.yml up --build
+```
 
-- Runtime: `Docker`
-- Root Directory: `University_DataHub_Backend`
-- Dockerfile Path: `./Dockerfile`
-- Health Check Path: `/health`
+Примечание:
 
-Required environment variables on Render:
+- текущий `docker-compose.yml` использует пути относительно корня репозитория, поэтому запускать его нужно из корня проекта.
 
-- `DATABASE_URL`
+## Обязательные переменные окружения
+
+- `DATABASE_URL` или полный набор `DB_USER/DB_PASSWORD/DB_HOST/DB_PORT/DB_NAME`
 - `SECRET_KEY`
-- `OPENAI_API_KEY` for AI features
+
+## Важные дополнительные переменные
+
+- `OPENAI_API_KEY`
+- `OPENAI_MODEL`
 - `SUPER_ADMIN_EMAIL`
 - `SUPER_ADMIN_PASSWORD`
-
-Optional environment variables:
-
 - `SUPER_ADMIN_FULL_NAME`
-- `OPENAI_MODEL`
 - `AUTO_SYNC_ENABLED`
 - `AUTO_ENRICH_ENABLED`
 
-Note: the local `uploads/` directory inside a Render web service is ephemeral unless you attach persistent storage or move file storage to an external service.
+Подробности:
 
-## Product rules after P0
+- `../docs/env-and-integrations.md`
 
-- Rating scale is unified to `0..5` across API and UI.
-- Canonical comparison API is `POST /favorites/compare`.
-- Canonical favorites API is under `/favorites/*`.
-- Legacy compare/favorites routes inside `/universities/*` are considered deprecated and should not be used by new clients.
-- AI chat/recommend/compare endpoints require authentication.
-- All `resume-validator/*` endpoints require authentication.
-- Resume validator verdict/export access is limited to the owner of the session.
+## Канонические API-модули
 
-## Main endpoints
+- каталог: `/catalog/*`
+- избранное и сравнение: `/favorites/*`
+- AI: `/ai/*`
+- карьера: `/career/*`
+- валидатор карьеры: `/resume-validator/*`
+- навыки и talent tree: `/skills/*`
+- аналитика: `/analytics/*`, `/graduate-analytics/*`
+- admin: `/admin/*`
 
-### Auth
+## Документация
 
-```http
-POST /auth/register
-POST /auth/login
-GET  /auth/me
-```
+- `../docs/architecture.md`
+- `../docs/backend-api.md`
+- `../docs/database.md`
+- `../docs/data-pipelines.md`
+- `../docs/deployment.md`
 
-### Catalog
+## Тесты
 
-```http
-GET /catalog/universities
-GET /catalog/cities
-GET /catalog/map
-GET /catalog/stats
-```
-
-Supported catalog filters:
-
-- `query`
-- `city`
-- `type`
-- `institution_kind`
-- `min_rating` and `max_rating` in range `0..5`
-- `min_price`
-- `max_price`
-- `has_dormitory`
-- `has_grants`
-- `min_students`
-- `degree`
-- `sort_by`
-- `sort_order`
-- `page`
-- `per_page`
-
-### Universities
-
-```http
-GET    /universities/{id}
-POST   /universities/
-PATCH  /universities/{id}
-DELETE /universities/{id}
-```
-
-### Favorites and comparison
-
-```http
-POST   /favorites/add/{id}
-DELETE /favorites/remove/{id}
-GET    /favorites/my
-GET    /favorites/check/{id}
-POST   /favorites/compare
-POST   /favorites/compare-favorites
-```
-
-`POST /favorites/compare` is the canonical API for client integrations.
-`POST /favorites/compare-favorites` remains a convenience endpoint for comparing the current favorites list.
-
-`POST /favorites/compare` request body:
-
-```json
-{
-  "university_ids": [1, 2, 3],
-  "include_ai_analysis": false
-}
-```
-
-These endpoints require `Authorization: Bearer <token>`.
-
-### AI
-
-```http
-POST /ai/chat
-POST /ai/recommend
-POST /ai/compare
-POST /ai/sync
-POST /ai/admin/parse-text
-```
-
-Auth rules:
-
-- `/ai/chat`, `/ai/recommend`, `/ai/compare` require a logged-in user.
-- `/ai/sync` and `/ai/admin/parse-text` are admin-only.
-
-### Resume validator
-
-```http
-POST /resume-validator/start
-POST /resume-validator/answer
-GET  /resume-validator/verdict/{session_id}
-GET  /resume-validator/history
-GET  /resume-validator/export/{session_id}
-```
-
-Auth rules:
-
-- All resume validator endpoints require a logged-in user.
-- `verdict` and `export` are available only to the owner of the session.
-- Anonymous legacy sessions are no longer supported.
-
-## Examples
-
-### Catalog search
-
-```bash
-curl "http://localhost:8000/catalog/universities?city=Алматы&has_dormitory=true&min_rating=4.0"
-curl "http://localhost:8000/catalog/universities?query=Satbayev"
-curl "http://localhost:8000/catalog/universities?max_price=1500000"
-```
-
-### Login
-
-```bash
-curl -X POST "http://localhost:8000/auth/login" \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -d "username=admin@university.kz&password=admin123"
-```
-
-### Compare institutions
-
-```bash
-curl -X POST "http://localhost:8000/favorites/compare" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
-  -d "{\"university_ids\": [1, 2, 3], \"include_ai_analysis\": false}"
-```
-
-### Resume validator verdict
-
-```bash
-curl "http://localhost:8000/resume-validator/verdict/12" \
-  -H "Authorization: Bearer YOUR_TOKEN_HERE"
-```
-
-## Tests
-
-Backend smoke tests added in:
-
-- `tests/test_config.py`
-- `tests/test_resume_validator_access.py`
-
-Run:
-
-```bash
+```powershell
 pytest
 ```
