@@ -168,8 +168,6 @@ CITY_FACTORS = {
 class AnalyticsService:
     @classmethod
     async def get_filters(cls, db: AsyncSession) -> AnalyticsFiltersResponse:
-        await cls.ensure_dataset(db)
-
         professions_result = await db.execute(
             select(ProfessionCategory).where(ProfessionCategory.is_active.is_(True)).order_by(ProfessionCategory.name_ru.asc())
         )
@@ -194,8 +192,6 @@ class AnalyticsService:
         profession_id: int,
         city_id: int | None,
     ) -> AnalyticsForecastResponse:
-        await cls.ensure_dataset(db)
-
         profession = await db.get(ProfessionCategory, profession_id)
         if not profession:
             raise ValueError('Profession not found')
@@ -219,6 +215,9 @@ class AnalyticsService:
                 .order_by(MarketForecast.snapshot_date.asc())
             )
             history_rows = history_result.scalars().all()
+
+        if not history_rows:
+            raise ValueError('Analytics snapshot not available')
 
         current = history_rows[-1]
         skills_result = await db.execute(
@@ -272,15 +271,24 @@ class AnalyticsService:
         )
 
     @classmethod
-    async def ensure_dataset(cls, db: AsyncSession) -> None:
+    async def ensure_reference_data(cls, db: AsyncSession) -> None:
         await cls._ensure_reference_data(db)
+
+    @classmethod
+    async def bootstrap_dataset_if_needed(cls, db: AsyncSession) -> dict[str, int | str]:
+        await cls.ensure_reference_data(db)
         forecast_count = await db.scalar(select(func.count(MarketForecast.id))) or 0
-        if not forecast_count:
-            await cls.seed_demo_dataset(db)
+        skill_count = await db.scalar(select(func.count(ProfessionSkill.id))) or 0
+        if forecast_count and skill_count:
+            return {'mode': 'existing', 'forecasts': int(forecast_count), 'skills': int(skill_count)}
+        if not forecast_count and not skill_count:
+            seeded = await cls.seed_demo_dataset(db)
+            return {'mode': 'seeded_demo', **seeded}
+        return {'mode': 'partial', 'forecasts': int(forecast_count), 'skills': int(skill_count)}
 
     @classmethod
     async def seed_demo_dataset(cls, db: AsyncSession) -> dict[str, int]:
-        await cls._ensure_reference_data(db)
+        await cls.ensure_reference_data(db)
 
         professions_result = await db.execute(select(ProfessionCategory).where(ProfessionCategory.is_active.is_(True)))
         cities_result = await db.execute(select(City).where(City.is_active.is_(True)))
@@ -337,7 +345,7 @@ class AnalyticsService:
         city_slugs: list[str] | None = None,
         live: bool = True,
     ) -> dict[str, int | str]:
-        await cls.ensure_dataset(db)
+        await cls.ensure_reference_data(db)
         if not live:
             return {'mode': 'demo', 'updated': 0, 'skipped': 0}
 

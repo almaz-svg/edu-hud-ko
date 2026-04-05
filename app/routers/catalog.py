@@ -135,6 +135,26 @@ def parse_degree_filter(value: Optional[str]) -> Optional[DegreeType]:
     return None
 
 
+async def load_program_stats_map(db: AsyncSession, university_ids: list[int]) -> dict[int, tuple[Optional[int], Optional[int], int]]:
+    if not university_ids:
+        return {}
+
+    result = await db.execute(
+        select(
+            Program.university_id,
+            func.min(Program.price),
+            func.max(Program.price),
+            func.count(Program.id),
+        )
+        .where(Program.university_id.in_(university_ids))
+        .group_by(Program.university_id)
+    )
+    return {
+        row[0]: (row[1], row[2], row[3])
+        for row in result.all()
+    }
+
+
 @router.get('/universities', response_model=CatalogResponse)
 async def get_catalog(
     query: Optional[str] = None,
@@ -174,6 +194,14 @@ async def get_catalog(
 
     if type:
         conditions.append(University.type == type)
+
+    if institution_kind:
+        conditions.append(
+            func.coalesce(
+                func.json_extract_path_text(University.history_json, 'sync_meta', 'institution_kind'),
+                'university',
+            ) == institution_kind
+        )
 
     if min_rating is not None:
         conditions.append(University.rating >= min_rating)
@@ -221,32 +249,25 @@ async def get_catalog(
 
     offset = (page - 1) * per_page
 
-    if institution_kind:
-        result = await db.execute(stmt)
-        universities = [uni for uni in result.scalars().all() if resolve_institution_kind(uni) == institution_kind]
-        total = len(universities)
-        universities = universities[offset:offset + per_page]
-    else:
-        total = await db.scalar(count_stmt) or 0
-        paginated_stmt = stmt.limit(per_page).offset(offset)
-        result = await db.execute(paginated_stmt)
-        universities = result.scalars().all()
+    total = await db.scalar(count_stmt) or 0
+    paginated_stmt = stmt.limit(per_page).offset(offset)
+    result = await db.execute(paginated_stmt)
+    universities = result.scalars().all()
+    university_ids = [uni.id for uni in universities]
+    program_stats_map = await load_program_stats_map(db, university_ids)
 
     favorite_ids = set()
-    if current_user:
-        fav_query = select(Favorite.university_id).where(Favorite.user_id == current_user.id)
+    if current_user and university_ids:
+        fav_query = select(Favorite.university_id).where(
+            Favorite.user_id == current_user.id,
+            Favorite.university_id.in_(university_ids),
+        )
         fav_result = await db.execute(fav_query)
         favorite_ids = set(fav_result.scalars().all())
 
     cards = []
     for uni in universities:
-        price_query = select(
-            func.min(Program.price),
-            func.max(Program.price),
-            func.count(Program.id),
-        ).where(Program.university_id == uni.id)
-        price_result = await db.execute(price_query)
-        min_p, max_p, prog_count = price_result.one()
+        min_p, max_p, prog_count = program_stats_map.get(uni.id, (None, None, 0))
 
         etl_min, etl_max = resolve_tuition_range(uni)
         effective_min = min_p if min_p is not None else etl_min

@@ -60,6 +60,25 @@ class CompareRequest(BaseModel):
     university_ids: List[int] = Field(..., min_items=2, max_items=5)
     include_ai_analysis: bool = False
 
+
+async def load_program_stats_map(db: AsyncSession, university_ids: list[int]) -> dict[int, tuple[Optional[int], int]]:
+    if not university_ids:
+        return {}
+
+    result = await db.execute(
+        select(
+            Program.university_id,
+            func.min(Program.price),
+            func.count(Program.id),
+        )
+        .where(Program.university_id.in_(university_ids))
+        .group_by(Program.university_id)
+    )
+    return {
+        row[0]: (row[1], row[2])
+        for row in result.all()
+    }
+
 # --- Избранное ---
 
 @router.post("/add/{university_id}")
@@ -148,17 +167,13 @@ async def get_my_favorites(
 
     result = await db.execute(stmt)
     favorites = result.all()
+    university_ids = [uni.id for uni, _ in favorites]
+    program_stats_map = await load_program_stats_map(db, university_ids)
 
     output = []
     for uni, added_at in favorites:
         # Получаем информацию о программах
-        price_query = select(
-            func.min(Program.price),
-            func.count(Program.id)
-        ).where(Program.university_id == uni.id)
-
-        price_result = await db.execute(price_query)
-        min_price, prog_count = price_result.one()
+        min_price, prog_count = program_stats_map.get(uni.id, (None, 0))
 
         output.append(FavoriteUniversity(
             id=uni.id,
