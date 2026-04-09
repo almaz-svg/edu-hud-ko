@@ -427,3 +427,33 @@ class CareerTestAnswer(Base):
     answer_text = Column(Text, nullable=False)
 
     session = relationship("CareerTestSession", back_populates="answers")
+
+
+class DocumentAIAnalysis(Base):
+    """Сохраненный результат анализа документа для CV/NLP pipeline."""
+
+    __tablename__ = "document_ai_analyses"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+
+    source_url = Column(String, nullable=True)
+    original_filename = Column(String, nullable=True)
+    mime_type = Column(String, nullable=True)
+    document_type = Column(String, nullable=False, default="unknown")
+    status = Column(String, nullable=False, default="parsed")
+
+    extracted_text = Column(Text, nullable=True)
+    normalized_text = Column(Text, nullable=True)
+    pages_count = Column(Integer, nullable=False, default=1)
+
+    ocr_engine = Column(String, nullable=True)
+    ocr_confidence = Column(Float, nullable=True)
+
+    fields_json = Column(JSON, nullable=True)
+    verification_result_json = Column(JSON, nullable=True)
+
+    created_at = Column(String, default=lambda: datetime.utcnow().isoformat())
+    updated_at = Column(String, default=lambda: datetime.utcnow().isoformat(), onupdate=lambda: datetime.utcnow().isoformat())
+
+    user = relationship("User")
