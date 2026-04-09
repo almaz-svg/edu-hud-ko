@@ -20,6 +20,24 @@ class ResumeUploadResponse(BaseModel):
     total_questions: int
 
 
+class ResumeFilePage(BaseModel):
+    page_number: int
+    char_count: int
+
+
+class ResumeFileParseResponse(BaseModel):
+    analysis_id: int
+    document_type: str
+    extracted_text: str
+    normalized_text: str
+    ocr_used: bool
+    ocr_confidence: float | None = None
+    pages: List[ResumeFilePage]
+    detected_fields: dict
+    warnings: List[str]
+    status: str
+
+
 class InterviewAnswerRequest(BaseModel):
     session_id: int
     question_id: int
@@ -59,6 +77,7 @@ class StartInterviewRequest(BaseModel):
     target_profession: str = Field(..., description='Target role or profession')
     difficulty: str = Field('middle', pattern='^(junior|middle|senior)$')
     resume_text: Optional[str] = Field(None, description='Resume plain text')
+    analysis_id: Optional[int] = Field(None, description='Saved parsed document analysis id')
     candidate_context: Optional[str] = Field(None, description='Extra context from the candidate')
     priority_skills: List[str] = Field(default_factory=list, description='Skills to verify with priority')
     language: str = Field('ru', pattern='^(ru|kz|en)$')
