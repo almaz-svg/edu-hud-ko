@@ -329,7 +329,7 @@ const CareerAnalytics = () => {
   return (
     <div className="space-y-8 pb-8">
       {/* Принудительно отключаем скрытие контента, чтобы дропдаун мог выпадать за пределы */}
-      <section className="student-hero relative !overflow-visible rounded-4xl px-6 py-8 sm:px-8 lg:px-10" style={{ overflow: 'visible' }}>
+      <section className="student-hero relative overflow-visible! rounded-4xl px-6 py-8 sm:px-8 lg:px-10" style={{ overflow: 'visible' }}>
         {/* Изолируем фоновую сетку, чтобы она по-прежнему обрезалась скругленными углами */}
         <div className="absolute inset-0 overflow-hidden rounded-4xl pointer-events-none">
           <div className="student-soft-grid absolute inset-0 opacity-65" />
@@ -346,7 +346,7 @@ const CareerAnalytics = () => {
           </div>
 
           <Card 
-            className="student-cta-card relative z-20 space-y-5 !overflow-visible p-6"
+            className="student-cta-card relative z-20 space-y-5 overflow-visible! p-6"
             style={{ overflow: 'visible' }}
           >
             <SearchableSelect
