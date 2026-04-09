@@ -61,6 +61,13 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str | None = None
     OPENAI_MODEL: str = 'gpt-4o'
 
+    AI_NLP_BASELINE_ENABLED: bool = False
+    AI_RESUME_FILE_PARSE_ENABLED: bool = False
+    AI_OCR_ENABLED: bool = False
+    AI_DOCUMENT_VERIFY_ENABLED: bool = False
+    AI_OCR_MAX_FILE_MB: int = 4
+    AI_OCR_MAX_PAGES: int = 5
+
     SUPER_ADMIN_EMAIL: str | None = None
     SUPER_ADMIN_PASSWORD: str | None = None
     SUPER_ADMIN_FULL_NAME: str = 'Platform Super Admin'
