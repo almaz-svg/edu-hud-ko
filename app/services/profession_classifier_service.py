@@ -1,0 +1,122 @@
+from __future__ import annotations
+
+import json
+import re
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from app.services.text_normalization_service import TextNormalizationService
+
+
+DATA_PATH = Path(__file__).resolve().parents[1] / 'data' / 'nlp' / 'profession_labels.json'
+
+
+class ProfessionClassifierService:
+    @staticmethod
+    @lru_cache(maxsize=1)
+    def _load_profiles() -> list[dict[str, Any]]:
+        payload = json.loads(DATA_PATH.read_text(encoding='utf-8'))
+        return payload.get('labels', [])
+
+    @staticmethod
+    def _contains_keyword(normalized_text: str, keyword: str) -> bool:
+        normalized_keyword = TextNormalizationService.compact_for_matching(keyword)
+        if not normalized_keyword:
+            return False
+
+        if re.search(r'[^a-zа-я0-9 ]', normalized_keyword):
+            return normalized_keyword in normalized_text
+
+        pattern = re.compile(rf'(?<![a-zа-я0-9]){re.escape(normalized_keyword)}(?![a-zа-я0-9])')
+        return bool(pattern.search(normalized_text))
+
+    @staticmethod
+    def classify_text(
+        text: str,
+        extracted_skill_names: list[str] | None = None,
+        target_profession: str | None = None,
+    ) -> dict[str, Any]:
+        normalized_text = TextNormalizationService.compact_for_matching(text)
+        normalized_target = TextNormalizationService.compact_for_matching(target_profession or '')
+        extracted_skill_names = extracted_skill_names or []
+        extracted_lookup = {skill.lower() for skill in extracted_skill_names}
+
+        scored_profiles: list[dict[str, Any]] = []
+        for profile in ProfessionClassifierService._load_profiles():
+            score = 0.0
+            matched_keywords: list[str] = []
+            matched_skills: list[str] = []
+
+            for keyword in profile.get('keywords') or []:
+                if ProfessionClassifierService._contains_keyword(normalized_text, keyword):
+                    score += 2.5 if len(keyword.split()) > 1 else 1.6
+                    matched_keywords.append(keyword)
+
+            for skill_name in profile.get('skills') or []:
+                if skill_name.lower() in extracted_lookup:
+                    score += 3.0
+                    matched_skills.append(skill_name)
+
+            if normalized_target:
+                display_name = TextNormalizationService.compact_for_matching(profile.get('display_name', ''))
+                if display_name == normalized_target:
+                    score += 4.0
+                elif any(token and token in display_name for token in normalized_target.split()):
+                    score += 1.5
+
+            scored_profiles.append({
+                'slug': profile['slug'],
+                'display_name': profile['display_name'],
+                'score': round(score, 2),
+                'matched_keywords': matched_keywords[:5],
+                'matched_skills': matched_skills[:5],
+                'adjacent_roles': profile.get('adjacent_roles') or [],
+            })
+
+        scored_profiles.sort(key=lambda item: item['score'], reverse=True)
+        top_profiles = scored_profiles[:3]
+        positive_total = sum(max(item['score'], 0.0) for item in top_profiles)
+
+        if positive_total <= 0:
+            fallback = top_profiles[0] if top_profiles else {
+                'slug': 'unknown',
+                'display_name': target_profession or 'Software Engineer',
+                'score': 0.0,
+                'matched_keywords': [],
+                'matched_skills': [],
+                'adjacent_roles': [],
+            }
+            return {
+                'predicted_role_family': fallback['display_name'],
+                'top_predictions': [{
+                    'slug': fallback['slug'],
+                    'name': fallback['display_name'],
+                    'confidence': 0.34,
+                    'score': fallback['score'],
+                }],
+                'matched_keywords': [],
+                'matched_skills': [],
+                'adjacent_roles': fallback.get('adjacent_roles') or [],
+                'classifier_mode': 'rules',
+            }
+
+        predictions = []
+        for profile in top_profiles:
+            confidence = round(profile['score'] / positive_total, 3) if positive_total else 0.0
+            predictions.append({
+                'slug': profile['slug'],
+                'name': profile['display_name'],
+                'confidence': confidence,
+                'score': profile['score'],
+            })
+
+        best = top_profiles[0]
+        return {
+            'predicted_role_family': best['display_name'],
+            'top_predictions': predictions,
+            'matched_keywords': best['matched_keywords'],
+            'matched_skills': best['matched_skills'],
+            'adjacent_roles': best.get('adjacent_roles') or [],
+            'classifier_mode': 'rules',
+        }
