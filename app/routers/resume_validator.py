@@ -1,17 +1,26 @@
 ﻿import io
 import textwrap
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from fastapi.responses import Response
 from reportlab.lib.pagesizes import A4  # type: ignore
 from reportlab.pdfgen import canvas  # type: ignore
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.language import normalize_language, pick_text
 from app.db.database import get_db
-from app.db.models import CareerTestAnswer, CareerTestSession, User
+from app.db.models import CareerTestAnswer, CareerTestSession, DocumentAIAnalysis, User
 from app.dependencies import get_current_user
-from app.schemas.resume_validator import FinalVerdict, InterviewAnswerRequest, InterviewAnswerResponse, ResumeUploadResponse, StartInterviewRequest
+from app.schemas.resume_validator import (
+    FinalVerdict,
+    InterviewAnswerRequest,
+    InterviewAnswerResponse,
+    ResumeFileParseResponse,
+    ResumeUploadResponse,
+    StartInterviewRequest,
+)
+from app.services.document_ingestion_service import DocumentIngestionService
 from app.services.resume_validator_service import ResumeValidatorService
 
 router = APIRouter(prefix='/resume-validator', tags=['Resume Validator'])
@@ -25,18 +34,86 @@ def require_session_owner(session: CareerTestSession | None, current_user: User)
     return session
 
 
+def require_analysis_owner(analysis: DocumentAIAnalysis | None, current_user: User) -> DocumentAIAnalysis:
+    if not analysis:
+        raise HTTPException(404, 'Результат анализа не найден')
+    if analysis.user_id != current_user.id:
+        raise HTTPException(403, 'Доступ к этому анализу запрещен')
+    return analysis
+
+
+@router.post('/parse-file', response_model=ResumeFileParseResponse)
+async def parse_resume_file(
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if not settings.AI_RESUME_FILE_PARSE_ENABLED:
+        raise HTTPException(404, 'Endpoint is not enabled')
+
+    file_data = await file.read()
+    try:
+        parsed = DocumentIngestionService.parse_resume_file(
+            file_data=file_data,
+            filename=file.filename or '',
+            content_type=file.content_type,
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+    analysis = DocumentAIAnalysis(
+        user_id=current_user.id,
+        original_filename=file.filename,
+        mime_type=parsed['mime_type'],
+        document_type=parsed['document_type'],
+        status=parsed['status'],
+        extracted_text=parsed['extracted_text'],
+        normalized_text=parsed['normalized_text'],
+        pages_count=parsed['pages_count'],
+        ocr_engine='none',
+        ocr_confidence=parsed['ocr_confidence'],
+        fields_json=parsed['detected_fields'],
+        verification_result_json={
+            'warnings': parsed['warnings'],
+            'pages': parsed['pages'],
+            'ocr_used': parsed['ocr_used'],
+        },
+    )
+    db.add(analysis)
+    await db.commit()
+    await db.refresh(analysis)
+
+    return {
+        'analysis_id': analysis.id,
+        'document_type': parsed['document_type'],
+        'extracted_text': parsed['extracted_text'],
+        'normalized_text': parsed['normalized_text'],
+        'ocr_used': parsed['ocr_used'],
+        'ocr_confidence': parsed['ocr_confidence'],
+        'pages': parsed['pages'],
+        'detected_fields': parsed['detected_fields'],
+        'warnings': parsed['warnings'],
+        'status': parsed['status'],
+    }
+
+
 @router.post('/start', response_model=ResumeUploadResponse)
 async def start_validation_interview(
     request: StartInterviewRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    if not request.resume_text:
+    resume_text = (request.resume_text or '').strip()
+    if request.analysis_id is not None:
+        analysis = require_analysis_owner(await db.get(DocumentAIAnalysis, request.analysis_id), current_user)
+        resume_text = (analysis.normalized_text or analysis.extracted_text or '').strip()
+
+    if not resume_text:
         raise HTTPException(400, 'Текст резюме обязателен')
 
     language = normalize_language(request.language)
     result = await ResumeValidatorService.start_interview(
-        resume_text=request.resume_text,
+        resume_text=resume_text,
         target_profession=request.target_profession,
         difficulty=request.difficulty,
         user_id=current_user.id,
