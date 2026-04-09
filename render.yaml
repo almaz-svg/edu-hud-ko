@@ -18,6 +18,18 @@ services:
         sync: false
       - key: OPENAI_MODEL
         value: gpt-4o
+      - key: AI_NLP_BASELINE_ENABLED
+        value: "false"
+      - key: AI_RESUME_FILE_PARSE_ENABLED
+        value: "false"
+      - key: AI_OCR_ENABLED
+        value: "false"
+      - key: AI_DOCUMENT_VERIFY_ENABLED
+        value: "false"
+      - key: AI_OCR_MAX_FILE_MB
+        value: "4"
+      - key: AI_OCR_MAX_PAGES
+        value: "5"
       - key: SUPER_ADMIN_EMAIL
         sync: false
       - key: SUPER_ADMIN_PASSWORD
