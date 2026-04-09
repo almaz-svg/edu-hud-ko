@@ -29,6 +29,7 @@ const COPY = {
     upload: 'Загрузите или вставьте резюме',
     uploadText: 'Поддерживаются PDF и TXT. Можно вставить текст вручную, если файл пока не готов.',
     chooseFile: 'Выбрать файл',
+    preparingFile: 'Подготавливаем резюме...',
     paste: 'Или вставьте текст резюме',
     continue: 'Продолжить',
     history: 'История',
@@ -82,6 +83,7 @@ const COPY = {
     upload: 'Резюмені жүктеңіз немесе қойыңыз',
     uploadText: 'PDF және TXT қолдауы бар. Файл дайын болмаса, мәтінді қолмен енгізуге болады.',
     chooseFile: 'Файл таңдау',
+    preparingFile: 'Резюме дайындалуда...',
     paste: 'Немесе резюме мәтінін қойыңыз',
     continue: 'Жалғастыру',
     history: 'Тарих',
@@ -135,6 +137,7 @@ const COPY = {
     upload: 'Upload or paste your resume',
     uploadText: 'PDF and TXT are supported. You can also paste the text manually if the file is not ready yet.',
     chooseFile: 'Choose file',
+    preparingFile: 'Preparing resume...',
     paste: 'Or paste resume text',
     continue: 'Continue',
     history: 'History',
@@ -247,6 +250,7 @@ const CareerValidator = () => {
   const copy = COPY[language] || COPY.ru;
   const [screen, setScreen] = useState('upload');
   const [resumeText, setResumeText] = useState('');
+  const [analysisId, setAnalysisId] = useState(null);
   const [selectedRole, setSelectedRole] = useState('Software Engineer');
   const [customRole, setCustomRole] = useState('');
   const [difficulty, setDifficulty] = useState('middle');
@@ -261,6 +265,7 @@ const CareerValidator = () => {
   const [verdict, setVerdict] = useState(null);
   const [uploadError, setUploadError] = useState('');
   const [openHistoryError, setOpenHistoryError] = useState('');
+  const [isPreparingResume, setIsPreparingResume] = useState(false);
 
   const {
     data: historyData,
@@ -323,7 +328,26 @@ const CareerValidator = () => {
 
   const currentRole = customRole.trim() || selectedRole;
 
-  const parsePdf = async (file) => {
+  const normalizeResumeText = useCallback((text) => {
+    const normalizedText = text.trim();
+    if (normalizedText.length < 100) {
+      throw new Error(copy.tooShort);
+    }
+
+    return normalizedText;
+  }, [copy.tooShort]);
+
+  const resolveUploadErrorMessage = useCallback((error) => {
+    return error?.response?.data?.detail || error?.message || copy.uploadError;
+  }, [copy.uploadError]);
+
+  const handleResumeTextChange = (value) => {
+    setResumeText(value);
+    setAnalysisId(null);
+    setUploadError('');
+  };
+
+  const parsePdf = useCallback(async (file) => {
     const arrayBuffer = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
     let fullText = '';
@@ -335,26 +359,63 @@ const CareerValidator = () => {
     }
 
     return fullText;
-  };
+  }, []);
+
+  const parseFileLocally = useCallback(async (file) => {
+    const rawText = file.type === 'application/pdf' ? await parsePdf(file) : await file.text();
+
+    return {
+      analysisId: null,
+      text: normalizeResumeText(rawText),
+    };
+  }, [normalizeResumeText, parsePdf]);
+
+  const parseFileWithBackend = useCallback(async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await careerValidatorAPI.parseFile(formData);
+    const preparedText = response.data?.normalized_text || response.data?.extracted_text || '';
+
+    return {
+      analysisId: response.data?.analysis_id ?? null,
+      text: normalizeResumeText(preparedText),
+    };
+  }, [normalizeResumeText]);
 
   const handleFileUpload = async (event) => {
     const file = event.target.files?.[0];
+    const input = event.target;
     if (!file) {
       return;
     }
 
     setUploadError('');
+    setIsPreparingResume(true);
 
     try {
-      const text = file.type === 'application/pdf' ? await parsePdf(file) : await file.text();
-      if (text.trim().length < 100) {
-        throw new Error(copy.tooShort);
+      let preparedResume;
+
+      try {
+        preparedResume = await parseFileWithBackend(file);
+      } catch (backendError) {
+        try {
+          preparedResume = await parseFileLocally(file);
+        } catch (localError) {
+          throw localError?.message ? localError : backendError;
+        }
       }
 
-      setResumeText(text);
+      setResumeText(preparedResume.text);
+      setAnalysisId(preparedResume.analysisId);
       setScreen('configure');
     } catch (error) {
-      setUploadError(error.message || copy.readFileError || copy.uploadError);
+      setUploadError(resolveUploadErrorMessage(error));
+    } finally {
+      setIsPreparingResume(false);
+      if (input) {
+        input.value = '';
+      }
     }
   };
 
@@ -367,6 +428,7 @@ const CareerValidator = () => {
       target_profession: currentRole,
       difficulty,
       language,
+      analysis_id: analysisId,
       resume_text: resumeText,
       candidate_context: candidateContext || null,
       priority_skills: splitTags(prioritySkills),
@@ -454,17 +516,18 @@ const CareerValidator = () => {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
+              disabled={isPreparingResume}
               className="flex min-h-[148px] w-full flex-col items-center justify-center gap-3 rounded-[1.8rem] border-2 border-dashed app-border bg-(--surface-muted) px-6 py-8 text-sm font-semibold text-(--text-soft) transition hover:border-sky-400 hover:bg-(--surface-strong)"
             >
-              <Upload className="h-6 w-6 text-sky-600" />
-              {copy.chooseFile}
+              {isPreparingResume ? <Loader2 className="h-6 w-6 animate-spin text-sky-600" /> : <Upload className="h-6 w-6 text-sky-600" />}
+              {isPreparingResume ? copy.preparingFile : copy.chooseFile}
             </button>
 
             <div className="space-y-2">
               <label className="text-sm font-semibold text-(--text)">{copy.paste}</label>
               <textarea
                 value={resumeText}
-                onChange={(event) => setResumeText(event.target.value)}
+                onChange={(event) => handleResumeTextChange(event.target.value)}
                 rows={12}
                 placeholder={copy.placeholders.paste}
                 className="student-textarea rounded-[1.8rem] px-4 py-4 text-sm"
@@ -480,7 +543,7 @@ const CareerValidator = () => {
             <button
               type="button"
               onClick={() => setScreen('configure')}
-              disabled={resumeText.trim().length < 100}
+              disabled={resumeText.trim().length < 100 || isPreparingResume}
               className="student-button-primary inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
             >
               {copy.continue}
