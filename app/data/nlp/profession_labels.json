@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "labels": [
+    {
+      "slug": "software_engineer",
+      "display_name": "Software Engineer",
+      "adjacent_roles": ["Frontend Engineer", "DevOps Engineer", "QA Engineer"],
+      "keywords": ["software engineer", "backend developer", "backend", "api", "microservice", "developer", "разработчик", "бэкенд", "алгоритм", "fastapi", "django"],
+      "skills": ["Python", "SQL", "Git", "Docker", "Linux", "FastAPI", "Django", "JavaScript", "TypeScript"]
+    },
+    {
+      "slug": "frontend_engineer",
+      "display_name": "Frontend Engineer",
+      "adjacent_roles": ["Software Engineer", "UX/UI Designer", "Product Manager"],
+      "keywords": ["frontend", "frontend engineer", "ui", "spa", "react", "web interface", "интерфейс", "фронтенд", "верстка"],
+      "skills": ["JavaScript", "TypeScript", "React", "Git", "UI Design"]
+    },
+    {
+      "slug": "data_analyst",
+      "display_name": "Data Analyst",
+      "adjacent_roles": ["Business Analyst", "Product Manager", "Marketing Specialist"],
+      "keywords": ["data analyst", "analytics", "dashboard", "reporting", "bi", "аналитик данных", "аналитика", "отчетность", "дашборд"],
+      "skills": ["SQL", "Excel", "Power BI", "Tableau", "Pandas", "Python"]
+    },
+    {
+      "slug": "product_manager",
+      "display_name": "Product Manager",
+      "adjacent_roles": ["Business Analyst", "Marketing Specialist", "UX/UI Designer"],
+      "keywords": ["product manager", "roadmap", "product", "discovery", "prioritization", "go-to-market", "продуктовый менеджер", "продукт", "роадмап"],
+      "skills": ["Product Management", "Stakeholder Management", "A/B Testing", "SQL", "Marketing Analytics"]
+    },
+    {
+      "slug": "ux_ui_designer",
+      "display_name": "UX/UI Designer",
+      "adjacent_roles": ["Frontend Engineer", "Product Manager", "Marketing Specialist"],
+      "keywords": ["ux/ui", "ux ui", "designer", "design system", "interface", "figma", "дизайнер", "дизайн интерфейсов", "прототип"],
+      "skills": ["Figma", "UI Design", "UX Research", "Product Management"]
+    },
+    {
+      "slug": "business_analyst",
+      "display_name": "Business Analyst",
+      "adjacent_roles": ["Product Manager", "Data Analyst", "Marketing Specialist"],
+      "keywords": ["business analyst", "requirements", "bpmn", "process", "stakeholder", "бизнес-аналитик", "бизнес анализ", "требования", "процессы"],
+      "skills": ["Business Analysis", "BPMN", "SQL", "Stakeholder Management", "Excel"]
+    },
+    {
+      "slug": "marketing_specialist",
+      "display_name": "Marketing Specialist",
+      "adjacent_roles": ["Product Manager", "Business Analyst", "UX/UI Designer"],
+      "keywords": ["marketing specialist", "marketing", "campaign", "performance", "seo", "smm", "маркетолог", "маркетинг", "трафик", "лиды"],
+      "skills": ["Marketing Analytics", "SEO", "SMM", "Excel", "Power BI"]
+    },
+    {
+      "slug": "devops_engineer",
+      "display_name": "DevOps Engineer",
+      "adjacent_roles": ["Software Engineer", "QA Engineer", "Frontend Engineer"],
+      "keywords": ["devops engineer", "devops", "infrastructure", "cloud", "deployment", "kubernetes", "docker", "ci/cd", "инфраструктура", "деплой"],
+      "skills": ["Docker", "Kubernetes", "AWS", "Linux", "CI/CD", "Git", "Python"]
+    },
+    {
+      "slug": "qa_engineer",
+      "display_name": "QA Engineer",
+      "adjacent_roles": ["Software Engineer", "Frontend Engineer", "Business Analyst"],
+      "keywords": ["qa engineer", "qa", "testing", "test case", "postman", "quality assurance", "тестировщик", "qa инженер", "тестирование"],
+      "skills": ["Testing", "API Testing", "Automation Testing", "SQL", "Git"]
+    }
+  ]
+}

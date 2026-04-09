@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "skills": [
+    {
+      "name": "Python",
+      "category": "programming",
+      "aliases": ["python", "python 3", "питон", "пайтон"]
+    },
+    {
+      "name": "SQL",
+      "category": "data",
+      "aliases": ["sql", "sql queries", "sql query", "sql запросы", "postgresql", "mysql"]
+    },
+    {
+      "name": "Pandas",
+      "category": "data",
+      "aliases": ["pandas"]
+    },
+    {
+      "name": "Excel",
+      "category": "analytics",
+      "aliases": ["excel", "microsoft excel", "ms excel"]
+    },
+    {
+      "name": "Power BI",
+      "category": "analytics",
+      "aliases": ["power bi", "powerbi"]
+    },
+    {
+      "name": "Tableau",
+      "category": "analytics",
+      "aliases": ["tableau"]
+    },
+    {
+      "name": "JavaScript",
+      "category": "programming",
+      "aliases": ["javascript", "js"]
+    },
+    {
+      "name": "TypeScript",
+      "category": "programming",
+      "aliases": ["typescript", "ts"]
+    },
+    {
+      "name": "React",
+      "category": "frontend",
+      "aliases": ["react", "react.js", "reactjs"]
+    },
+    {
+      "name": "FastAPI",
+      "category": "backend",
+      "aliases": ["fastapi"]
+    },
+    {
+      "name": "Django",
+      "category": "backend",
+      "aliases": ["django"]
+    },
+    {
+      "name": "Docker",
+      "category": "devops",
+      "aliases": ["docker", "docker compose"]
+    },
+    {
+      "name": "Kubernetes",
+      "category": "devops",
+      "aliases": ["kubernetes", "k8s"]
+    },
+    {
+      "name": "AWS",
+      "category": "cloud",
+      "aliases": ["aws", "amazon web services"]
+    },
+    {
+      "name": "Linux",
+      "category": "devops",
+      "aliases": ["linux", "ubuntu", "debian"]
+    },
+    {
+      "name": "Git",
+      "category": "engineering",
+      "aliases": ["git", "github", "gitlab"]
+    },
+    {
+      "name": "Figma",
+      "category": "design",
+      "aliases": ["figma"]
+    },
+    {
+      "name": "UI Design",
+      "category": "design",
+      "aliases": ["ui design", "ui", "user interface", "дизайн интерфейсов"]
+    },
+    {
+      "name": "UX Research",
+      "category": "design",
+      "aliases": ["ux research", "ux", "user research", "ux исследования"]
+    },
+    {
+      "name": "Product Management",
+      "category": "product",
+      "aliases": ["product management", "product manager", "управление продуктом", "product discovery"]
+    },
+    {
+      "name": "Stakeholder Management",
+      "category": "product",
+      "aliases": ["stakeholder management", "stakeholders", "работа со стейкхолдерами", "stakeholder communication"]
+    },
+    {
+      "name": "A/B Testing",
+      "category": "product",
+      "aliases": ["a/b testing", "ab testing", "a b testing", "эксперименты"]
+    },
+    {
+      "name": "Business Analysis",
+      "category": "business",
+      "aliases": ["business analysis", "business analyst", "бизнес-анализ", "сбор требований", "requirements gathering"]
+    },
+    {
+      "name": "BPMN",
+      "category": "business",
+      "aliases": ["bpmn"]
+    },
+    {
+      "name": "Marketing Analytics",
+      "category": "marketing",
+      "aliases": ["marketing analytics", "digital analytics", "маркетинговая аналитика"]
+    },
+    {
+      "name": "SEO",
+      "category": "marketing",
+      "aliases": ["seo", "search engine optimization"]
+    },
+    {
+      "name": "SMM",
+      "category": "marketing",
+      "aliases": ["smm", "social media marketing"]
+    },
+    {
+      "name": "CI/CD",
+      "category": "devops",
+      "aliases": ["ci/cd", "ci cd", "continuous integration", "continuous delivery"]
+    },
+    {
+      "name": "Testing",
+      "category": "qa",
+      "aliases": ["testing", "manual testing", "qa testing", "тестирование"]
+    },
+    {
+      "name": "API Testing",
+      "category": "qa",
+      "aliases": ["api testing", "postman", "swagger testing"]
+    },
+    {
+      "name": "Automation Testing",
+      "category": "qa",
+      "aliases": ["automation testing", "test automation", "selenium", "playwright"]
+    }
+  ]
+}
