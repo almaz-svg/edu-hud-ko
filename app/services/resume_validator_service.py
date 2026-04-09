@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.language import language_instruction, normalize_language, pick_text
 from app.db.models import CareerTestSession
-from app.services.ai_service import AIComponents
+from app.services.resume_analysis_service import ResumeAnalysisService
 
 DEFAULT_ROLE_FAMILIES = [
     'Software Engineer',
@@ -33,11 +33,21 @@ class ResumeValidatorService:
     ) -> Dict[str, Any]:
         language = normalize_language(language)
         priority_skills = priority_skills or []
+        baseline_result = ResumeValidatorService._build_local_baseline(
+            resume_text=resume_text,
+            target_profession=target_profession,
+            candidate_context=candidate_context,
+            priority_skills=priority_skills,
+            language=language,
+        )
 
         if not settings.OPENAI_API_KEY:
-            return ResumeValidatorService._fallback_resume_parse(resume_text, priority_skills, language)
+            return baseline_result or ResumeValidatorService._fallback_resume_parse(resume_text, priority_skills, language)
+
+        from app.services.ai_service import AIComponents
 
         client = AIComponents.get_openai()
+        baseline_summary = ResumeValidatorService._format_baseline_summary(baseline_result)
         system_prompt = f"""
 You are a senior recruiter and technical interviewer.
 Analyze the resume for the role \"{target_profession}\".
@@ -45,6 +55,8 @@ Analyze the resume for the role \"{target_profession}\".
 
 Additional candidate context: {candidate_context or 'not specified'}
 Priority skills to verify: {', '.join(priority_skills) if priority_skills else 'not specified'}
+Local baseline signals:
+{baseline_summary}
 
 Focus on the candidate's unique profile instead of generic averaging.
 Return JSON:
@@ -68,9 +80,10 @@ Return JSON:
                 response_format={'type': 'json_object'},
                 temperature=0.3,
             )
-            return json.loads(response.choices[0].message.content)
+            parsed = json.loads(response.choices[0].message.content)
+            return ResumeValidatorService._merge_resume_parses(parsed, baseline_result)
         except Exception:
-            return ResumeValidatorService._fallback_resume_parse(resume_text, priority_skills, language)
+            return baseline_result or ResumeValidatorService._fallback_resume_parse(resume_text, priority_skills, language)
 
     @staticmethod
     async def generate_interview_questions(
@@ -88,6 +101,8 @@ Return JSON:
 
         if not settings.OPENAI_API_KEY:
             return ResumeValidatorService._fallback_questions(target_profession, difficulty, priority_skills or skills_to_check, suspicious, candidate_context, language)
+
+        from app.services.ai_service import AIComponents
 
         client = AIComponents.get_openai()
         prompt = f"""
@@ -149,6 +164,8 @@ Return JSON:
         if not settings.OPENAI_API_KEY:
             return ResumeValidatorService._fallback_answer_evaluation(answer, expected_keywords, time_taken, time_limit, language)
 
+        from app.services.ai_service import AIComponents
+
         client = AIComponents.get_openai()
         is_timeout = time_taken > time_limit
         prompt = f"""
@@ -199,6 +216,8 @@ Return JSON:
         language = normalize_language(language)
         if not settings.OPENAI_API_KEY:
             return ResumeValidatorService._fallback_final_verdict(target_profession, parsed_resume, interview_results, language)
+
+        from app.services.ai_service import AIComponents
 
         client = AIComponents.get_openai()
         avg_score = sum(result['score'] for result in interview_results) / len(interview_results) if interview_results else 0
@@ -291,6 +310,66 @@ Return JSON:
         }
 
     @staticmethod
+    def _build_local_baseline(
+        resume_text: str,
+        target_profession: str,
+        candidate_context: Optional[str],
+        priority_skills: list[str],
+        language: str,
+    ) -> Dict[str, Any] | None:
+        if not settings.AI_NLP_BASELINE_ENABLED:
+            return None
+        try:
+            return ResumeAnalysisService.analyze_resume_text(
+                resume_text=resume_text,
+                target_profession=target_profession,
+                candidate_context=candidate_context,
+                priority_skills=priority_skills,
+                language=language,
+            )
+        except Exception:
+            return None
+
+    @staticmethod
+    def _format_baseline_summary(baseline_result: Dict[str, Any] | None) -> str:
+        if not baseline_result:
+            return 'not available'
+        skills = ', '.join(skill['name'] for skill in baseline_result.get('skills', [])[:8]) or 'not identified'
+        role_family = baseline_result.get('role_family') or 'not identified'
+        suspicious = ', '.join(baseline_result.get('suspicious_areas', [])[:3]) or 'none'
+        return (
+            f"- role_family: {role_family}\n"
+            f"- skills: {skills}\n"
+            f"- experience_years: {baseline_result.get('experience_years', 0)}\n"
+            f"- suspicious_areas: {suspicious}"
+        )
+
+    @staticmethod
+    def _merge_resume_parses(primary: Dict[str, Any], fallback: Dict[str, Any] | None) -> Dict[str, Any]:
+        if not fallback:
+            return primary
+
+        merged = dict(primary or {})
+        for key, fallback_value in fallback.items():
+            current_value = merged.get(key)
+            if current_value in (None, '', [], {}):
+                merged[key] = fallback_value
+
+        if not merged.get('skills'):
+            merged['skills'] = fallback.get('skills', [])
+        if not merged.get('adjacent_roles'):
+            merged['adjacent_roles'] = fallback.get('adjacent_roles', [])
+        if not merged.get('strength_signals'):
+            merged['strength_signals'] = fallback.get('strength_signals', [])
+        if not merged.get('growth_gaps'):
+            merged['growth_gaps'] = fallback.get('growth_gaps', [])
+
+        baseline_source = fallback.get('baseline_source')
+        if baseline_source and 'baseline_source' not in merged:
+            merged['baseline_source'] = baseline_source
+        return merged
+
+    @staticmethod
     def _fallback_resume_parse(resume_text: str, priority_skills: Optional[List[str]] = None, language: str = 'ru') -> Dict[str, Any]:
         priority_skills = priority_skills or []
         extracted_skills = ResumeValidatorService._extract_skill_candidates(resume_text)
@@ -315,6 +394,7 @@ Return JSON:
             'adjacent_roles': DEFAULT_ROLE_FAMILIES[:3],
             'strength_signals': extracted_skills[:5],
             'growth_gaps': suspicious_areas,
+            'baseline_source': 'legacy_fallback',
         }
 
     @staticmethod
