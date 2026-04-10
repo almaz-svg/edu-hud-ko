@@ -34,6 +34,7 @@ class ResumeFileParseResponse(BaseModel):
     ocr_confidence: float | None = None
     pages: List[ResumeFilePage]
     detected_fields: dict
+    resume_preview: dict | None = None
     warnings: List[str]
     status: str
 

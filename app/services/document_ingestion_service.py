@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from app.core.config import settings
+from app.services.resume_analysis_service import ResumeAnalysisService
 from app.services.text_normalization_service import TextNormalizationService
 
 
@@ -50,6 +51,7 @@ class DocumentIngestionService:
         normalized_text = TextNormalizationService.normalize_text(extracted_text)
         document_type = cls._detect_document_type(normalized_text)
         detected_fields = cls._detect_fields(normalized_text)
+        resume_preview = cls._build_resume_preview(normalized_text, document_type)
         warnings: list[str] = []
         if len(normalized_text.split()) < 30:
             warnings.append('Extracted text is short and may be incomplete.')
@@ -62,6 +64,7 @@ class DocumentIngestionService:
             'ocr_confidence': None,
             'pages': pages,
             'detected_fields': detected_fields,
+            'resume_preview': resume_preview,
             'warnings': warnings,
             'status': 'parsed',
             'mime_type': resolved_content_type,
@@ -130,4 +133,28 @@ class DocumentIngestionService:
             'email': email_match.group(0) if email_match else None,
             'phone': phone_match.group(1) if phone_match else None,
             'urls': url_matches[:5],
+        }
+
+    @staticmethod
+    def _build_resume_preview(text: str, document_type: str) -> dict[str, Any] | None:
+        if document_type != 'resume':
+            return None
+
+        preview = ResumeAnalysisService.analyze_resume_text(
+            resume_text=text,
+            target_profession='',
+            candidate_context=None,
+            priority_skills=None,
+            language='ru',
+        )
+
+        return {
+            'role_family': preview.get('role_family'),
+            'estimated_level': preview.get('estimated_level'),
+            'experience_years': preview.get('experience_years'),
+            'skills': preview.get('skills', [])[:6],
+            'adjacent_roles': preview.get('adjacent_roles', [])[:3],
+            'suspicious_areas': preview.get('suspicious_areas', [])[:4],
+            'strength_signals': preview.get('strength_signals', [])[:4],
+            'baseline_source': preview.get('baseline_source'),
         }

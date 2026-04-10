@@ -77,6 +77,7 @@ async def parse_resume_file(
             'warnings': parsed['warnings'],
             'pages': parsed['pages'],
             'ocr_used': parsed['ocr_used'],
+            'resume_preview': parsed['resume_preview'],
         },
     )
     db.add(analysis)
@@ -92,6 +93,7 @@ async def parse_resume_file(
         'ocr_confidence': parsed['ocr_confidence'],
         'pages': parsed['pages'],
         'detected_fields': parsed['detected_fields'],
+        'resume_preview': parsed['resume_preview'],
         'warnings': parsed['warnings'],
         'status': parsed['status'],
     }
