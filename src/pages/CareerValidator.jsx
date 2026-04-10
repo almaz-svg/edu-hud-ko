@@ -30,6 +30,16 @@ const COPY = {
     uploadText: 'Поддерживаются PDF и TXT. Можно вставить текст вручную, если файл пока не готов.',
     chooseFile: 'Выбрать файл',
     preparingFile: 'Подготавливаем резюме...',
+    resumeInsights: 'Что найдено в резюме',
+    suggestedRole: 'Предполагаемая роль',
+    estimatedLevel: 'Предполагаемый уровень',
+    detectedSkills: 'Найденные навыки',
+    detectedSections: 'Найденные разделы',
+    contacts: 'Контакты',
+    warningsLabel: 'Что проверить',
+    adjacentRoles: 'Смежные роли',
+    useSuggestedRole: 'Использовать роль',
+    addDetectedSkills: 'Добавить навыки',
     paste: 'Или вставьте текст резюме',
     continue: 'Продолжить',
     history: 'История',
@@ -84,6 +94,16 @@ const COPY = {
     uploadText: 'PDF және TXT қолдауы бар. Файл дайын болмаса, мәтінді қолмен енгізуге болады.',
     chooseFile: 'Файл таңдау',
     preparingFile: 'Резюме дайындалуда...',
+    resumeInsights: 'Резюмеден табылғаны',
+    suggestedRole: 'Болжамды рөл',
+    estimatedLevel: 'Болжамды деңгей',
+    detectedSkills: 'Табылған дағдылар',
+    detectedSections: 'Табылған бөлімдер',
+    contacts: 'Байланыстар',
+    warningsLabel: 'Тексеру керек',
+    adjacentRoles: 'Ұқсас рөлдер',
+    useSuggestedRole: 'Рөлді қолдану',
+    addDetectedSkills: 'Дағдыларды қосу',
     paste: 'Немесе резюме мәтінін қойыңыз',
     continue: 'Жалғастыру',
     history: 'Тарих',
@@ -138,6 +158,16 @@ const COPY = {
     uploadText: 'PDF and TXT are supported. You can also paste the text manually if the file is not ready yet.',
     chooseFile: 'Choose file',
     preparingFile: 'Preparing resume...',
+    resumeInsights: 'What we found in the resume',
+    suggestedRole: 'Suggested role',
+    estimatedLevel: 'Estimated level',
+    detectedSkills: 'Detected skills',
+    detectedSections: 'Detected sections',
+    contacts: 'Contacts',
+    warningsLabel: 'Check these points',
+    adjacentRoles: 'Adjacent roles',
+    useSuggestedRole: 'Use suggested role',
+    addDetectedSkills: 'Add detected skills',
     paste: 'Or paste resume text',
     continue: 'Continue',
     history: 'History',
@@ -251,6 +281,7 @@ const CareerValidator = () => {
   const [screen, setScreen] = useState('upload');
   const [resumeText, setResumeText] = useState('');
   const [analysisId, setAnalysisId] = useState(null);
+  const [parsedDocument, setParsedDocument] = useState(null);
   const [selectedRole, setSelectedRole] = useState('Software Engineer');
   const [customRole, setCustomRole] = useState('');
   const [difficulty, setDifficulty] = useState('middle');
@@ -344,7 +375,35 @@ const CareerValidator = () => {
   const handleResumeTextChange = (value) => {
     setResumeText(value);
     setAnalysisId(null);
+    setParsedDocument(null);
     setUploadError('');
+  };
+
+  const applySuggestedRole = () => {
+    const suggestedRole = parsedDocument?.resume_preview?.role_family?.trim();
+    if (!suggestedRole) {
+      return;
+    }
+
+    const matchedRole = ROLE_OPTIONS.find((role) => role.toLowerCase() === suggestedRole.toLowerCase());
+    if (matchedRole) {
+      setSelectedRole(matchedRole);
+      setCustomRole('');
+      return;
+    }
+
+    setCustomRole(suggestedRole);
+  };
+
+  const addDetectedSkills = () => {
+    const detectedSkillNames = (parsedDocument?.resume_preview?.skills || []).map((skill) => skill.name).filter(Boolean);
+    if (!detectedSkillNames.length) {
+      return;
+    }
+
+    const merged = [...splitTags(prioritySkills), ...detectedSkillNames];
+    const deduped = [...new Set(merged.map((item) => item.trim()).filter(Boolean))];
+    setPrioritySkills(deduped.join(', '));
   };
 
   const parsePdf = useCallback(async (file) => {
@@ -380,6 +439,7 @@ const CareerValidator = () => {
     return {
       analysisId: response.data?.analysis_id ?? null,
       text: normalizeResumeText(preparedText),
+      meta: response.data || null,
     };
   }, [normalizeResumeText]);
 
@@ -391,6 +451,7 @@ const CareerValidator = () => {
     }
 
     setUploadError('');
+    setParsedDocument(null);
     setIsPreparingResume(true);
 
     try {
@@ -408,6 +469,7 @@ const CareerValidator = () => {
 
       setResumeText(preparedResume.text);
       setAnalysisId(preparedResume.analysisId);
+      setParsedDocument(preparedResume.meta || null);
       setScreen('configure');
     } catch (error) {
       setUploadError(resolveUploadErrorMessage(error));
@@ -562,6 +624,14 @@ const CareerValidator = () => {
   }
 
   if (screen === 'configure') {
+    const resumePreview = parsedDocument?.resume_preview;
+    const detectedSections = parsedDocument?.detected_fields?.sections || [];
+    const detectedUrls = parsedDocument?.detected_fields?.urls || [];
+    const previewWarnings = [
+      ...(parsedDocument?.warnings || []),
+      ...(resumePreview?.suspicious_areas || []),
+    ].filter(Boolean);
+
     return (
       <div className="space-y-6 pb-8">
         <div className="flex flex-wrap items-center gap-3">
@@ -578,6 +648,127 @@ const CareerValidator = () => {
             <p className="mt-1 text-sm app-text-muted">{copy.configureText}</p>
           </div>
         </div>
+
+        {parsedDocument ? (
+          <Card className="student-cta-card p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h3 className="text-xl font-semibold text-(--text)">{copy.resumeInsights}</h3>
+                <p className="mt-2 text-sm app-text-muted">{parsedDocument.document_type}</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {resumePreview?.role_family ? (
+                  <button
+                    type="button"
+                    onClick={applySuggestedRole}
+                    className="student-button-secondary rounded-2xl px-4 py-2 text-sm font-semibold"
+                  >
+                    {copy.useSuggestedRole}
+                  </button>
+                ) : null}
+                {resumePreview?.skills?.length ? (
+                  <button
+                    type="button"
+                    onClick={addDetectedSkills}
+                    className="student-button-secondary rounded-2xl px-4 py-2 text-sm font-semibold"
+                  >
+                    {copy.addDetectedSkills}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="mt-5 grid gap-4 lg:grid-cols-2">
+              {resumePreview?.role_family ? (
+                <div className="rounded-3xl student-subtle-panel px-4 py-4">
+                  <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{copy.suggestedRole}</div>
+                  <div className="mt-2 text-sm font-semibold text-(--text)">{resumePreview.role_family}</div>
+                </div>
+              ) : null}
+
+              {resumePreview?.estimated_level ? (
+                <div className="rounded-3xl student-subtle-panel px-4 py-4">
+                  <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{copy.estimatedLevel}</div>
+                  <div className="mt-2 text-sm font-semibold text-(--text)">
+                    {resumePreview.estimated_level}
+                    {typeof resumePreview.experience_years === 'number' ? ` • ${resumePreview.experience_years}y` : ''}
+                  </div>
+                </div>
+              ) : null}
+
+              {(parsedDocument?.detected_fields?.email || parsedDocument?.detected_fields?.phone || detectedUrls.length) ? (
+                <div className="rounded-3xl student-subtle-panel px-4 py-4">
+                  <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{copy.contacts}</div>
+                  <div className="mt-2 space-y-1 text-sm text-(--text)">
+                    {parsedDocument?.detected_fields?.email ? <div>{parsedDocument.detected_fields.email}</div> : null}
+                    {parsedDocument?.detected_fields?.phone ? <div>{parsedDocument.detected_fields.phone}</div> : null}
+                    {detectedUrls.slice(0, 2).map((url) => (
+                      <div key={url} className="truncate">{url}</div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {detectedSections.length ? (
+                <div className="rounded-3xl student-subtle-panel px-4 py-4">
+                  <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{copy.detectedSections}</div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {detectedSections.map((section) => (
+                      <span key={section} className="student-pill rounded-full px-3 py-1 text-xs font-medium">
+                        {section}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            {resumePreview?.skills?.length ? (
+              <div className="mt-5">
+                <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{copy.detectedSkills}</div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {resumePreview.skills.map((skill) => (
+                    <button
+                      key={skill.name}
+                      type="button"
+                      onClick={() => setPrioritySkills((prev) => {
+                        const merged = [...splitTags(prev), skill.name];
+                        return [...new Set(merged.map((item) => item.trim()).filter(Boolean))].join(', ');
+                      })}
+                      className="student-pill rounded-full px-3 py-1 text-xs font-medium transition hover:opacity-80"
+                    >
+                      {skill.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {resumePreview?.adjacent_roles?.length ? (
+              <div className="mt-5">
+                <div className="text-xs font-semibold uppercase tracking-[0.18em] app-text-muted">{copy.adjacentRoles}</div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {resumePreview.adjacent_roles.map((role) => (
+                    <span key={role} className="student-pill rounded-full px-3 py-1 text-xs font-medium">
+                      {role}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {previewWarnings.length ? (
+              <div className="mt-5 rounded-3xl border border-amber-200 bg-amber-50/80 px-4 py-4">
+                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-700">{copy.warningsLabel}</div>
+                <div className="mt-3 space-y-2 text-sm text-amber-900">
+                  {[...new Set(previewWarnings)].map((item) => (
+                    <div key={item}>{item}</div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </Card>
+        ) : null}
 
         <Card className="student-cta-card space-y-5 p-6">
           <div className="space-y-3">
