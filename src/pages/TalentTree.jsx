@@ -380,14 +380,16 @@ const buildFormValues = (node) => {
   };
 };
 
-const MetricCard = ({ icon: Icon, label, value, accent }) => (
-  <Card className="student-cta-card rounded-4xl p-5">
-    <div className={cn('inline-flex rounded-2xl p-3', accent)}>
-      <Icon className="h-5 w-5" />
+const SidebarMetricCard = ({ icon: Icon, label, value }) => (
+  <div className="rounded-[1.5rem] border app-border bg-white/75 px-4 py-4 shadow-[var(--card-shadow)]">
+    <div className="flex items-start justify-between gap-3">
+      <div className="text-[11px] uppercase tracking-[0.18em] app-text-muted">{label}</div>
+      <div className="student-icon-badge rounded-2xl p-2.5">
+        <Icon className="h-4 w-4" />
+      </div>
     </div>
-    <div className="mt-4 text-sm uppercase tracking-[0.22em] app-text-muted">{label}</div>
-    <div className="mt-3 text-3xl font-bold text-(--text)">{value}</div>
-  </Card>
+    <div className="mt-4 text-2xl font-bold text-(--text)">{value}</div>
+  </div>
 );
 
 const NodeCard = ({ node, statusLabel, proofLabel, isSelected, onSelect }) => {
@@ -824,6 +826,32 @@ const TalentTree = () => {
     return selectedNode.description || copy.focusLead;
   })();
 
+  const overviewItems = [
+    {
+      icon: GraduationCap,
+      label: copy.overview.catalog,
+      value: treeData.overview?.catalog_professions_count || 0,
+    },
+    {
+      icon: Target,
+      label: copy.overview.targets,
+      value: treeData.overview?.recommended_professions_count || 0,
+    },
+    {
+      icon: BadgeCheck,
+      label: copy.overview.tests,
+      value: treeData.overview?.completed_tests || 0,
+    },
+    {
+      icon: Trophy,
+      label: copy.overview.completion,
+      value: `${Math.round(treeData.overview?.completion_percentage || 0)}%`,
+    },
+  ];
+  const visibleNextActions = treeData.next_actions?.length ? treeData.next_actions : [copy.noData];
+  const visibleSourceNotes = treeData.source_notes?.length ? treeData.source_notes : [copy.noData];
+  const selectedStage = stageGroups.find((stage) => stage.id === selectedNode?.stage_id) || null;
+
   if (isLoading) {
     return (
       <div className="flex min-h-[55vh] items-center justify-center">
@@ -847,13 +875,13 @@ const TalentTree = () => {
   }
 
   return (
-    <motion.div className="space-y-8 pb-8" initial="hidden" animate="show" variants={motionList}>
+    <motion.div className="space-y-6 pb-8" initial="hidden" animate="show" variants={motionList}>
       <motion.section
         variants={motionItem}
-        className="student-hero rounded-4xl px-6 py-8 sm:px-8 lg:px-10"
+        className="student-hero rounded-4xl px-6 py-7 sm:px-8 lg:px-10"
       >
         <div className="student-soft-grid absolute inset-0 opacity-60" />
-        <div className="relative z-10 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+        <div className="relative z-10 flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
           <div className="max-w-4xl">
             <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
               <Network className="h-4 w-4 text-sky-600" />
@@ -894,604 +922,613 @@ const TalentTree = () => {
             </div>
           </div>
 
-          <div className="space-y-4">
-            <div className="student-hero-panel rounded-[2rem] px-5 py-5">
-              <div className="text-[11px] uppercase tracking-[0.26em] text-sky-700">{copy.ready}</div>
-              <div className="mt-3 text-sm leading-7 text-(--text-soft)">{copy.heroCard}</div>
-            </div>
-            <div className="student-hero-panel rounded-[2rem] px-5 py-5">
-              <div className="text-[11px] uppercase tracking-[0.26em] text-sky-700">{copy.sources}</div>
-              <div className="mt-3 space-y-3 text-sm leading-6 app-text-muted">
-                {(treeData.source_notes?.length ? treeData.source_notes : [copy.noData]).map((item) => (
-                  <div key={item} className="rounded-3xl bg-white/60 px-4 py-3">
-                    {item}
-                  </div>
-                ))}
-              </div>
-            </div>
+          <div className="student-hero-panel max-w-md rounded-[2rem] px-5 py-5">
+            <div className="text-[11px] uppercase tracking-[0.26em] text-sky-700">{copy.ready}</div>
+            <div className="mt-3 text-sm leading-7 text-(--text-soft)">{copy.heroCard}</div>
           </div>
         </div>
       </motion.section>
 
-      <motion.div variants={motionList} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          icon={GraduationCap}
-          label={copy.overview.catalog}
-          value={treeData.overview?.catalog_professions_count || 0}
-          accent="student-icon-badge"
-        />
-        <MetricCard
-          icon={Target}
-          label={copy.overview.targets}
-          value={treeData.overview?.recommended_professions_count || 0}
-          accent="student-icon-badge"
-        />
-        <MetricCard
-          icon={BadgeCheck}
-          label={copy.overview.tests}
-          value={treeData.overview?.completed_tests || 0}
-          accent="student-icon-badge"
-        />
-        <MetricCard
-          icon={Trophy}
-          label={copy.overview.completion}
-          value={`${Math.round(treeData.overview?.completion_percentage || 0)}%`}
-          accent="student-icon-badge"
-        />
-      </motion.div>
+      <div className="talent-workspace-grid grid gap-6 xl:grid-cols-[18rem_minmax(0,1fr)_24rem] xl:items-start">
+        <motion.aside
+          variants={motionItem}
+          data-testid="talent-tree-sidebar"
+          className="space-y-4 xl:sticky xl:top-6"
+        >
+          <Card className="student-cta-card rounded-4xl p-5">
+            <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
+              <Trophy className="h-4 w-4 text-sky-600" />
+              {copy.profile}
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+              {overviewItems.map((item) => (
+                <SidebarMetricCard
+                  key={item.label}
+                  icon={item.icon}
+                  label={item.label}
+                  value={item.value}
+                />
+              ))}
+            </div>
+          </Card>
 
-      <div className="grid gap-6 xl:grid-cols-[1.22fr_0.78fr]">
-        <div className="space-y-6">
-          <motion.div variants={motionItem} className="talent-tree-shell rounded-4xl p-5 sm:p-6">
-            <div className="flex flex-col gap-3">
-              <div>
-                <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
-                  <Network className="h-4 w-4 text-sky-600" />
-                  {copy.tree}
-                </div>
-                <h2 className="mt-4 text-2xl font-semibold text-(--text)">{copy.tree}</h2>
-                <p className="mt-2 max-w-3xl text-sm leading-6 app-text-muted">{copy.treeLead}</p>
-              </div>
-
-              <div className="talent-tree-toolbar rounded-[1.75rem] p-3 sm:p-4">
-                <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-                  <div className="flex flex-wrap gap-2">
-                    {stageGroups.map((stage) => (
-                      <button
-                        key={stage.id}
-                        type="button"
-                        onClick={() => jumpToStage(stage.id)}
-                        className={cn(
-                          'talent-stage-pill rounded-full px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.18em]',
-                          selectedNode?.stage_id === stage.id && 'talent-stage-pill-active'
-                        )}
-                      >
+          <Card className="student-cta-card rounded-4xl p-5">
+            <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
+              <Network className="h-4 w-4 text-sky-600" />
+              {copy.tree}
+            </div>
+            <div className="mt-4 space-y-3">
+              {stageGroups.map((stage) => (
+                <button
+                  key={stage.id}
+                  type="button"
+                  onClick={() => jumpToStage(stage.id)}
+                  className={cn(
+                    'w-full rounded-[1.4rem] border px-4 py-4 text-left transition',
+                    selectedNode?.stage_id === stage.id
+                      ? 'border-slate-900 bg-slate-950 text-white shadow-[0_18px_34px_-28px_rgba(15,23,42,0.62)]'
+                      : 'border-(--border) bg-white/75 text-(--text-soft) hover:bg-(--surface-muted)'
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-semibold uppercase tracking-[0.18em]">
                         {stage.title}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex items-center gap-2 rounded-full border app-border bg-white/60 px-2 py-2">
-                      <button
-                        type="button"
-                        onClick={() => setViewMode('compact')}
+                      </div>
+                      <div
                         className={cn(
-                          'rounded-full px-3 py-1.5 text-xs font-semibold',
-                          viewMode === 'compact' ? 'bg-slate-950 text-white' : 'text-(--text-soft)'
+                          'mt-2 text-sm leading-6',
+                          selectedNode?.stage_id === stage.id ? 'text-white/80' : 'app-text-muted'
                         )}
                       >
-                        {copy.viewCompact}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setViewMode('standard')}
-                        className={cn(
-                          'rounded-full px-3 py-1.5 text-xs font-semibold',
-                          viewMode === 'standard' ? 'bg-slate-950 text-white' : 'text-(--text-soft)'
-                        )}
-                      >
-                        {copy.viewStandard}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setViewMode('focus')}
-                        className={cn(
-                          'rounded-full px-3 py-1.5 text-xs font-semibold',
-                          viewMode === 'focus' ? 'bg-slate-950 text-white' : 'text-(--text-soft)'
-                        )}
-                      >
-                        {copy.viewFocus}
-                      </button>
+                        {stage.subtitle}
+                      </div>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => scrollCanvas(-1)}
-                      className="student-button-secondary inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                      {copy.scrollLeft}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => scrollCanvas(1)}
-                      className="student-button-secondary inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold"
-                    >
-                      {copy.scrollRight}
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
+                    <div className="text-sm font-semibold">{stage.progress_percentage}%</div>
                   </div>
-                </div>
-              </div>
+                  <div
+                    className={cn(
+                      'mt-3 h-1.5 overflow-hidden rounded-full',
+                      selectedNode?.stage_id === stage.id ? 'bg-white/15' : 'bg-slate-200/80'
+                    )}
+                  >
+                    <div
+                      className="h-full rounded-full bg-linear-to-r from-sky-500 via-cyan-500 to-emerald-500"
+                      style={{ width: `${stage.progress_percentage}%` }}
+                    />
+                  </div>
+                </button>
+              ))}
             </div>
 
-            <div ref={viewportRef} className="talent-tree-viewport mt-6 snap-x snap-mandatory">
-              <div className={cn('talent-tree-canvas min-w-max', viewModes[viewMode].gap)}>
-                {stageGroups.map((stage, index) => (
-                  <Fragment key={stage.id}>
-                    <motion.div
-                      ref={(element) => {
-                        stageRefs.current[stage.id] = element;
-                      }}
-                      variants={motionItem}
-                      className="talent-stage-card snap-start rounded-[2rem] p-4 sm:p-5"
-                      style={{
-                        width: `${viewModes[viewMode].width}px`,
-                        minWidth: `${viewModes[viewMode].width}px`,
-                      }}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <div className="text-lg font-semibold text-(--text)">{stage.title}</div>
-                          <p className="mt-2 text-sm leading-6 app-text-muted">{stage.subtitle}</p>
-                        </div>
-                        <div className="rounded-2xl bg-white/70 px-3 py-2 text-sm font-semibold text-(--text)">
-                          {stage.progress_percentage}%
-                        </div>
-                      </div>
-
-                      <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/60">
-                        <div
-                          className="h-full rounded-full bg-linear-to-r from-sky-500 via-cyan-500 to-emerald-500"
-                          style={{ width: `${stage.progress_percentage}%` }}
-                        />
-                      </div>
-
-                      <motion.div variants={motionList} className="mt-5 space-y-4">
-                        {stage.groups.map((group) => (
-                          <div key={`${stage.id}-${group.key}`} className="space-y-3">
-                            {group.label ? (
-                              <div className="rounded-2xl bg-slate-950 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white">
-                                {group.label}
-                              </div>
-                            ) : null}
-                            {group.nodes.map((node) => (
-                              <NodeCard
-                                key={node.id}
-                                node={node}
-                                statusLabel={copy.statuses[node.status] || node.status}
-                                proofLabel={proofMethodByCode[node.proof_type]?.label || node.proof_type}
-                                isSelected={activeNodeId === node.id}
-                                onSelect={handleSelectNode}
-                              />
-                            ))}
-                          </div>
-                        ))}
-                      </motion.div>
-                    </motion.div>
-
-                    {index < stageGroups.length - 1 ? <div className="talent-connector hidden xl:block" /> : null}
-                  </Fragment>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[1.6rem] student-subtle-panel px-4 py-3 text-xs leading-6 app-text-muted">
+            <div className="mt-4 rounded-[1.5rem] border app-border bg-white/75 p-3">
               <div className="flex items-center gap-2">
-                <ScrollText className="h-4 w-4 text-sky-600" />
-                <span>{copy.treeHint}</span>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('compact')}
+                  className={cn(
+                    'flex-1 rounded-full px-3 py-2 text-xs font-semibold',
+                    viewMode === 'compact' ? 'bg-slate-950 text-white' : 'text-(--text-soft)'
+                  )}
+                >
+                  {copy.viewCompact}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('standard')}
+                  className={cn(
+                    'flex-1 rounded-full px-3 py-2 text-xs font-semibold',
+                    viewMode === 'standard' ? 'bg-slate-950 text-white' : 'text-(--text-soft)'
+                  )}
+                >
+                  {copy.viewStandard}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('focus')}
+                  className={cn(
+                    'flex-1 rounded-full px-3 py-2 text-xs font-semibold',
+                    viewMode === 'focus' ? 'bg-slate-950 text-white' : 'text-(--text-soft)'
+                  )}
+                >
+                  {copy.viewFocus}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={jumpToEnd}
-                className="student-button-muted inline-flex items-center gap-2 rounded-full px-3 py-2 font-semibold"
-              >
-                <Focus className="h-4 w-4" />
-                {copy.jumpToEnd}
-              </button>
             </div>
-          </motion.div>
+          </Card>
 
-          <motion.div variants={motionItem}>
-            <Card className="student-cta-card rounded-4xl p-6">
+          <Card className="student-cta-card rounded-4xl p-5">
+            <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
+              <ArrowRight className="h-4 w-4 text-sky-600" />
+              {copy.actions}
+            </div>
+            <div className="mt-4 space-y-3">
+              {visibleNextActions.map((item) => (
+                <div
+                  key={item}
+                  className="rounded-[1.5rem] bg-slate-50/75 px-4 py-4 text-sm leading-6 text-(--text-soft)"
+                >
+                  {item}
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="student-cta-card rounded-4xl p-5">
+            <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
+              <ShieldCheck className="h-4 w-4 text-sky-600" />
+              {copy.sources}
+            </div>
+            <div className="mt-4 space-y-3 text-sm leading-6 app-text-muted">
+              {visibleSourceNotes.map((item) => (
+                <div key={item} className="rounded-[1.5rem] bg-slate-50/75 px-4 py-4">
+                  {item}
+                </div>
+              ))}
+            </div>
+          </Card>
+        </motion.aside>
+
+        <div className="space-y-6">
+          <motion.section
+            variants={motionItem}
+            data-testid="talent-tree-canvas-panel"
+            className="talent-tree-shell rounded-4xl p-5 sm:p-6"
+          >
+            <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                 <div>
                   <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
-                    <FileBadge2 className="h-4 w-4 text-sky-600" />
-                    {copy.focusNode}
+                    <Network className="h-4 w-4 text-sky-600" />
+                    {copy.tree}
                   </div>
-                  <div className="mt-4 text-2xl font-semibold text-(--text)">
-                    {selectedNode?.title || copy.selectPlaceholder}
-                  </div>
-                  <p className="mt-2 max-w-3xl text-sm leading-6 app-text-muted">{focusDescription}</p>
+                  <h2 className="mt-4 text-2xl font-semibold text-(--text)">{copy.tree}</h2>
+                  <p className="mt-2 max-w-3xl text-sm leading-6 app-text-muted">{copy.treeLead}</p>
                 </div>
 
-                {selectedNode ? (
-                  <div className="rounded-[1.5rem] border app-border bg-white/65 px-4 py-3 text-sm">
-                    <div className="text-[11px] uppercase tracking-[0.18em] app-text-muted">
-                      {copy.statuses[selectedNode.status] || selectedNode.status}
+                <div className="talent-tree-toolbar rounded-[1.75rem] p-3 sm:p-4">
+                  <div className="flex flex-col gap-3">
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.18em] app-text-muted">
+                      {selectedStage?.title || copy.tree}
                     </div>
-                    <div className="mt-2 font-semibold text-(--text)">
-                      {selectedNode.progress_percentage}% {copy.progressLabel.toLowerCase()}
-                    </div>
-                    {selectedNode.updated_at ? (
-                      <div className="mt-2 text-xs app-text-muted">{selectedNode.updated_at}</div>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-
-              <div className="mt-6 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-                <div className="space-y-4">
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <label className="block">
-                      <span className="mb-2 block text-sm font-semibold text-(--text)">
-                        {copy.proofMethod}
-                      </span>
-                      <select
-                        className="student-select rounded-2xl px-4 py-3 text-sm"
-                        value={form.proof_method}
-                        disabled={isReadOnlyNode}
-                        onChange={(event) =>
-                          updateForm((current) => ({
-                            ...current,
-                            proof_method: event.target.value,
-                          }))
-                        }
-                      >
-                        {(treeData.proof_methods || []).map((method) => (
-                          <option key={method.code} value={method.code}>
-                            {method.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label className="block">
-                      <span className="mb-2 block text-sm font-semibold text-(--text)">
-                        {copy.progressLabel}
-                      </span>
-                      <select
-                        className="student-select rounded-2xl px-4 py-3 text-sm"
-                        value={form.status}
-                        disabled={isReadOnlyNode}
-                        onChange={(event) =>
-                          updateForm((current) => ({
-                            ...current,
-                            status: event.target.value,
-                          }))
-                        }
-                      >
-                        {editableStatuses.map((status) => (
-                          <option key={status} value={status}>
-                            {copy.statuses[status]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-
-                  <label className="block">
-                    <span className="mb-2 block text-sm font-semibold text-(--text)">
-                      {copy.artifact}
-                    </span>
-                    <input
-                      className="student-input rounded-2xl px-4 py-3 text-sm"
-                      value={form.proof_artifact}
-                      disabled={isReadOnlyNode}
-                      onChange={(event) =>
-                        updateForm((current) => ({
-                          ...current,
-                          proof_artifact: event.target.value,
-                        }))
-                      }
-                      placeholder={copy.artifactPlaceholder}
-                    />
-                  </label>
-
-                  <label className="block">
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                      <span className="text-sm font-semibold text-(--text)">
-                        {copy.progressLabel}
-                      </span>
-                      <span className="text-sm font-semibold text-(--text)">
-                        {form.progress_percentage}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min="0"
-                      max="100"
-                      step="5"
-                      className="w-full accent-sky-600"
-                      value={form.progress_percentage}
-                      disabled={isReadOnlyNode}
-                      onChange={(event) =>
-                        updateForm((current) => ({
-                          ...current,
-                          progress_percentage: Number(event.target.value),
-                        }))
-                      }
-                    />
-                  </label>
-
-                  <label className="block">
-                    <span className="mb-2 block text-sm font-semibold text-(--text)">
-                      {copy.notes}
-                    </span>
-                    <textarea
-                      rows={5}
-                      className="student-textarea rounded-2xl px-4 py-3 text-sm"
-                      value={form.notes}
-                      disabled={isReadOnlyNode}
-                      onChange={(event) =>
-                        updateForm((current) => ({
-                          ...current,
-                          notes: event.target.value,
-                        }))
-                      }
-                      placeholder={copy.notesPlaceholder}
-                    />
-                  </label>
-
-                  {visibleFeedback ? (
-                    <div
-                      className={cn(
-                        'rounded-[1.4rem] px-4 py-3 text-sm',
-                        visibleFeedback.type === 'success'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-rose-50 text-rose-700'
-                      )}
-                    >
-                      {visibleFeedback.text}
-                    </div>
-                  ) : null}
-
-                  <div className="flex flex-wrap gap-3">
-                    <button
-                      type="button"
-                      disabled={isReadOnlyNode || progressMutation.isPending}
-                      onClick={() => progressMutation.mutate({ submitForReview: false })}
-                      className="student-button-primary inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      <Save className="h-4 w-4" />
-                      {copy.saveDraft}
-                    </button>
-                    {canSubmitForReview ? (
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        disabled={isReadOnlyNode || progressMutation.isPending}
-                        onClick={() => progressMutation.mutate({ submitForReview: true })}
-                        className="student-button-secondary inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+                        onClick={() => scrollCanvas(-1)}
+                        className="student-button-secondary inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold"
                       >
-                        <Send className="h-4 w-4" />
-                        {copy.sendReview}
+                        <ChevronLeft className="h-4 w-4" />
+                        {copy.scrollLeft}
                       </button>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="rounded-[1.6rem] bg-slate-50/75 px-4 py-4">
-                    <div className="text-sm font-semibold text-(--text)">{copy.proof}</div>
-                    <div className="mt-3 space-y-3">
-                      {(treeData.proof_methods?.length ? treeData.proof_methods : []).map((method) => (
-                        <div
-                          key={method.code}
-                          className="rounded-[1.3rem] border app-border bg-white/70 px-4 py-3"
-                        >
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="font-semibold text-(--text)">{method.label}</div>
-                            <div
-                              className={cn(
-                                'rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em]',
-                                method.enabled
-                                  ? 'bg-emerald-500/12 text-emerald-700'
-                                  : 'bg-slate-500/10 text-slate-500'
-                              )}
-                            >
-                              {method.enabled ? copy.activeNow : copy.planned}
-                            </div>
-                          </div>
-                          <div className="mt-2 text-sm leading-6 app-text-muted">{method.description}</div>
-                          {method.default_for_now ? (
-                            <div className="mt-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-700">
-                              {copy.currentProof}
-                            </div>
-                          ) : null}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="rounded-[1.6rem] bg-slate-50/75 px-4 py-4">
-                    <div className="text-sm font-semibold text-(--text)">{copy.focusNode}</div>
-                    <div className="mt-3 space-y-3 text-sm leading-6 app-text-soft">
-                      <div className="rounded-[1.2rem] bg-white/80 px-4 py-3">
-                        {focusDescription}
-                      </div>
-                      {selectedNode?.review_comment ? (
-                        <div className="rounded-[1.2rem] bg-amber-50 px-4 py-3 text-amber-800">
-                          {selectedNode.review_comment}
-                        </div>
-                      ) : null}
-                      {selectedNode?.category === 'test' ? (
-                        <div className="flex flex-wrap gap-3">
-                          <Link
-                            to="/career-guide"
-                            className="student-button-secondary inline-flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold"
-                          >
-                            <Compass className="h-4 w-4" />
-                            {copy.startGuide}
-                          </Link>
-                          <Link
-                            to="/career-validator"
-                            className="student-button-secondary inline-flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold"
-                          >
-                            <BadgeCheck className="h-4 w-4" />
-                            {copy.startValidator}
-                          </Link>
-                        </div>
-                      ) : null}
-                      {selectedNode?.status === 'locked' ? (
-                        <div className="inline-flex items-center gap-2 rounded-full bg-slate-200/70 px-3 py-2 text-xs font-semibold text-slate-700">
-                          <Lock className="h-4 w-4" />
-                          {copy.statuses.locked}
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          </motion.div>
-
-          <motion.div variants={motionItem} className="grid gap-6 lg:grid-cols-2">
-            <Card className="student-cta-card rounded-4xl p-6">
-              <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
-                <ShieldCheck className="h-4 w-4 text-sky-600" />
-                {copy.proof}
-              </div>
-              <div className="mt-5 space-y-3">
-                {(treeData.proof_methods?.length ? treeData.proof_methods : []).map((method) => (
-                  <div
-                    key={method.code}
-                    className="rounded-[1.6rem] border app-border bg-(--surface-solid) px-4 py-4"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="font-semibold text-(--text)">{method.label}</div>
-                      <div
-                        className={cn(
-                          'rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em]',
-                          method.enabled
-                            ? 'bg-emerald-500/12 text-emerald-700'
-                            : 'bg-slate-500/10 text-slate-500'
-                        )}
+                      <button
+                        type="button"
+                        onClick={() => scrollCanvas(1)}
+                        className="student-button-secondary inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold"
                       >
-                        {method.enabled ? copy.activeNow : copy.planned}
-                      </div>
+                        {copy.scrollRight}
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
                     </div>
-                    <div className="mt-2 text-sm leading-6 app-text-muted">{method.description}</div>
-                    {method.default_for_now ? (
-                      <div className="mt-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-700">
-                        {copy.currentProof}
-                      </div>
-                    ) : null}
                   </div>
-                ))}
+                </div>
               </div>
-            </Card>
 
-            <Card className="student-cta-card rounded-4xl p-6">
-              <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
-                <ArrowRight className="h-4 w-4 text-sky-600" />
-                {copy.actions}
-              </div>
-              <div className="mt-5 space-y-3">
-                {(treeData.next_actions?.length ? treeData.next_actions : [copy.noData]).map((item) => (
-                  <div
-                    key={item}
-                    className="rounded-[1.6rem] bg-slate-50/75 px-4 py-4 text-sm leading-6 text-(--text-soft)"
-                  >
-                    {item}
-                  </div>
-                ))}
-              </div>
-            </Card>
-          </motion.div>
-        </div>
+              <div ref={viewportRef} className="talent-tree-viewport snap-x snap-mandatory">
+                <div className={cn('talent-tree-canvas min-w-max', viewModes[viewMode].gap)}>
+                  {stageGroups.map((stage, index) => (
+                    <Fragment key={stage.id}>
+                      <motion.div
+                        ref={(element) => {
+                          stageRefs.current[stage.id] = element;
+                        }}
+                        variants={motionItem}
+                        className="talent-stage-card snap-start rounded-[2rem] p-4 sm:p-5"
+                        style={{
+                          width: `${viewModes[viewMode].width}px`,
+                          minWidth: `${viewModes[viewMode].width}px`,
+                        }}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="text-lg font-semibold text-(--text)">{stage.title}</div>
+                            <p className="mt-2 text-sm leading-6 app-text-muted">{stage.subtitle}</p>
+                          </div>
+                          <div className="rounded-2xl bg-white/70 px-3 py-2 text-sm font-semibold text-(--text)">
+                            {stage.progress_percentage}%
+                          </div>
+                        </div>
 
-        <div className="space-y-6">
-          <motion.div variants={motionItem} className="space-y-4">
-            <div>
-              <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
-                <Target className="h-4 w-4 text-sky-600" />
-                {copy.professions}
+                        <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/60">
+                          <div
+                            className="h-full rounded-full bg-linear-to-r from-sky-500 via-cyan-500 to-emerald-500"
+                            style={{ width: `${stage.progress_percentage}%` }}
+                          />
+                        </div>
+
+                        <motion.div variants={motionList} className="mt-5 space-y-4">
+                          {stage.groups.map((group) => (
+                            <div key={`${stage.id}-${group.key}`} className="space-y-3">
+                              {group.label ? (
+                                <div className="rounded-2xl bg-slate-950 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white">
+                                  {group.label}
+                                </div>
+                              ) : null}
+                              {group.nodes.map((node) => (
+                                <NodeCard
+                                  key={node.id}
+                                  node={node}
+                                  statusLabel={copy.statuses[node.status] || node.status}
+                                  proofLabel={proofMethodByCode[node.proof_type]?.label || node.proof_type}
+                                  isSelected={activeNodeId === node.id}
+                                  onSelect={handleSelectNode}
+                                />
+                              ))}
+                            </div>
+                          ))}
+                        </motion.div>
+                      </motion.div>
+
+                      {index < stageGroups.length - 1 ? <div className="talent-connector hidden xl:block" /> : null}
+                    </Fragment>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.6rem] student-subtle-panel px-4 py-3 text-xs leading-6 app-text-muted">
+                <div className="flex items-center gap-2">
+                  <ScrollText className="h-4 w-4 text-sky-600" />
+                  <span>{copy.treeHint}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={jumpToEnd}
+                  className="student-button-muted inline-flex items-center gap-2 rounded-full px-3 py-2 font-semibold"
+                >
+                  <Focus className="h-4 w-4" />
+                  {copy.jumpToEnd}
+                </button>
               </div>
             </div>
+          </motion.section>
 
-            <motion.div variants={motionList} className="space-y-4">
-              {(treeData.target_professions?.length ? treeData.target_professions : []).map((profession) => (
-                <ProfessionCard
-                  key={profession.slug || profession.profession_id}
-                  profession={profession}
-                  copy={copy}
-                  localizeEntityField={localizeEntityField}
-                  language={language}
-                />
-              ))}
-            </motion.div>
-          </motion.div>
-
-          <motion.div variants={motionItem}>
-            <Card className="student-cta-card rounded-4xl p-6">
-              <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
-                <Trophy className="h-4 w-4 text-sky-600" />
-                {copy.profile}
+          <section
+            data-testid="talent-tree-secondary-content"
+            className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]"
+          >
+            <motion.div variants={motionItem} className="space-y-4">
+              <div>
+                <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
+                  <Target className="h-4 w-4 text-sky-600" />
+                  {copy.professions}
+                </div>
               </div>
 
-              <div className="mt-5 grid gap-4">
-                <div className="rounded-[1.6rem] bg-slate-50/75 px-4 py-4">
-                  <div className="text-sm font-semibold text-(--text)">{copy.traits}</div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {(treeData.profile?.dominant_traits?.length
-                      ? treeData.profile.dominant_traits
-                      : [copy.noData]
-                    ).map((item) => (
-                      <span
-                        key={`trait-${item}`}
-                        className="student-pill rounded-full px-3 py-1 text-xs font-medium"
-                      >
-                        {item}
-                      </span>
-                    ))}
-                  </div>
+              <motion.div variants={motionList} className="space-y-4">
+                {(treeData.target_professions?.length ? treeData.target_professions : []).map((profession) => (
+                  <ProfessionCard
+                    key={profession.slug || profession.profession_id}
+                    profession={profession}
+                    copy={copy}
+                    localizeEntityField={localizeEntityField}
+                    language={language}
+                  />
+                ))}
+              </motion.div>
+            </motion.div>
+
+            <motion.div variants={motionItem}>
+              <Card className="student-cta-card rounded-4xl p-6">
+                <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
+                  <Trophy className="h-4 w-4 text-sky-600" />
+                  {copy.profile}
                 </div>
-                <div className="rounded-[1.6rem] bg-slate-50/75 px-4 py-4">
-                  <div className="text-sm font-semibold text-(--text)">{copy.motivators}</div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {(treeData.profile?.motivators?.length ? treeData.profile.motivators : [copy.noData]).map(
-                      (item) => (
+
+                <div className="mt-5 grid gap-4">
+                  <div className="rounded-[1.6rem] bg-slate-50/75 px-4 py-4">
+                    <div className="text-sm font-semibold text-(--text)">{copy.traits}</div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {(treeData.profile?.dominant_traits?.length
+                        ? treeData.profile.dominant_traits
+                        : [copy.noData]
+                      ).map((item) => (
                         <span
-                          key={`motivator-${item}`}
+                          key={`trait-${item}`}
                           className="student-pill rounded-full px-3 py-1 text-xs font-medium"
                         >
                           {item}
                         </span>
-                      )
-                    )}
+                      ))}
+                    </div>
+                  </div>
+                  <div className="rounded-[1.6rem] bg-slate-50/75 px-4 py-4">
+                    <div className="text-sm font-semibold text-(--text)">{copy.motivators}</div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {(treeData.profile?.motivators?.length ? treeData.profile.motivators : [copy.noData]).map(
+                        (item) => (
+                          <span
+                            key={`motivator-${item}`}
+                            className="student-pill rounded-full px-3 py-1 text-xs font-medium"
+                          >
+                            {item}
+                          </span>
+                        )
+                      )}
+                    </div>
+                  </div>
+                  <div className="rounded-[1.6rem] bg-slate-50/75 px-4 py-4">
+                    <div className="text-sm font-semibold text-(--text)">{copy.watchouts}</div>
+                    <div className="mt-3 space-y-2">
+                      {(treeData.profile?.watchouts?.length ? treeData.profile.watchouts : [copy.noData]).map(
+                        (item) => (
+                          <div
+                            key={`watchout-${item}`}
+                            className="rounded-2xl bg-white/80 px-3 py-3 text-sm leading-6 app-text-soft"
+                          >
+                            {item}
+                          </div>
+                        )
+                      )}
+                    </div>
                   </div>
                 </div>
-                <div className="rounded-[1.6rem] bg-slate-50/75 px-4 py-4">
-                  <div className="text-sm font-semibold text-(--text)">{copy.watchouts}</div>
-                  <div className="mt-3 space-y-2">
-                    {(treeData.profile?.watchouts?.length ? treeData.profile.watchouts : [copy.noData]).map(
-                      (item) => (
-                        <div
-                          key={`watchout-${item}`}
-                          className="rounded-2xl bg-white/80 px-3 py-3 text-sm leading-6 app-text-soft"
-                        >
-                          {item}
-                        </div>
-                      )
-                    )}
+              </Card>
+            </motion.div>
+          </section>
+        </div>
+
+        <motion.aside
+          variants={motionItem}
+          data-testid="talent-tree-focus-panel"
+          className="space-y-4 xl:sticky xl:top-6 xl:max-h-[calc(100vh-1.5rem)] xl:overflow-y-auto xl:pr-1"
+        >
+          <Card className="student-cta-card rounded-4xl p-6">
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-4">
+                <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
+                  <FileBadge2 className="h-4 w-4 text-sky-600" />
+                  {copy.focusNode}
+                </div>
+
+                <div className="rounded-[1.5rem] border app-border bg-white/65 px-4 py-4">
+                  <div className="text-[11px] uppercase tracking-[0.18em] app-text-muted">
+                    {copy.statuses[selectedNode?.status] || selectedNode?.status || copy.selectPlaceholder}
                   </div>
+                  <div className="mt-2 text-2xl font-semibold text-(--text)">
+                    {selectedNode?.title || copy.selectPlaceholder}
+                  </div>
+                  <p className="mt-3 text-sm leading-6 app-text-muted">{focusDescription}</p>
+                  {selectedNode ? (
+                    <div className="mt-4 flex flex-wrap items-center gap-3">
+                      <div className="rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">
+                        {selectedNode.progress_percentage}% {copy.progressLabel.toLowerCase()}
+                      </div>
+                      {selectedNode.updated_at ? (
+                        <div className="text-xs app-text-muted">{selectedNode.updated_at}</div>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
               </div>
-            </Card>
-          </motion.div>
-        </div>
+
+              {selectedNode?.review_comment ? (
+                <div className="rounded-[1.4rem] bg-amber-50 px-4 py-4 text-sm leading-6 text-amber-800">
+                  {selectedNode.review_comment}
+                </div>
+              ) : null}
+
+              {selectedNode?.category === 'test' ? (
+                <div className="flex flex-wrap gap-3">
+                  <Link
+                    to="/career-guide"
+                    className="student-button-secondary inline-flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold"
+                  >
+                    <Compass className="h-4 w-4" />
+                    {copy.startGuide}
+                  </Link>
+                  <Link
+                    to="/career-validator"
+                    className="student-button-secondary inline-flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold"
+                  >
+                    <BadgeCheck className="h-4 w-4" />
+                    {copy.startValidator}
+                  </Link>
+                </div>
+              ) : null}
+
+              {selectedNode?.status === 'locked' ? (
+                <div className="inline-flex items-center gap-2 rounded-full bg-slate-200/70 px-3 py-2 text-xs font-semibold text-slate-700">
+                  <Lock className="h-4 w-4" />
+                  {copy.statuses.locked}
+                </div>
+              ) : null}
+            </div>
+          </Card>
+
+          <Card className="student-cta-card rounded-4xl p-6">
+            <div className="text-sm font-semibold text-(--text)">{copy.progressLabel}</div>
+
+            <div className="mt-5 space-y-4">
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1">
+                <label className="block">
+                  <span className="mb-2 block text-sm font-semibold text-(--text)">
+                    {copy.proofMethod}
+                  </span>
+                  <select
+                    className="student-select rounded-2xl px-4 py-3 text-sm"
+                    value={form.proof_method}
+                    disabled={isReadOnlyNode}
+                    onChange={(event) =>
+                      updateForm((current) => ({
+                        ...current,
+                        proof_method: event.target.value,
+                      }))
+                    }
+                  >
+                    {(treeData.proof_methods || []).map((method) => (
+                      <option key={method.code} value={method.code}>
+                        {method.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block">
+                  <span className="mb-2 block text-sm font-semibold text-(--text)">
+                    {copy.progressLabel}
+                  </span>
+                  <select
+                    className="student-select rounded-2xl px-4 py-3 text-sm"
+                    value={form.status}
+                    disabled={isReadOnlyNode}
+                    onChange={(event) =>
+                      updateForm((current) => ({
+                        ...current,
+                        status: event.target.value,
+                      }))
+                    }
+                  >
+                    {editableStatuses.map((status) => (
+                      <option key={status} value={status}>
+                        {copy.statuses[status]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <label className="block">
+                <span className="mb-2 block text-sm font-semibold text-(--text)">
+                  {copy.artifact}
+                </span>
+                <input
+                  className="student-input rounded-2xl px-4 py-3 text-sm"
+                  value={form.proof_artifact}
+                  disabled={isReadOnlyNode}
+                  onChange={(event) =>
+                    updateForm((current) => ({
+                      ...current,
+                      proof_artifact: event.target.value,
+                    }))
+                  }
+                  placeholder={copy.artifactPlaceholder}
+                />
+              </label>
+
+              <label className="block">
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <span className="text-sm font-semibold text-(--text)">
+                    {copy.progressLabel}
+                  </span>
+                  <span className="text-sm font-semibold text-(--text)">
+                    {form.progress_percentage}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  className="w-full accent-sky-600"
+                  value={form.progress_percentage}
+                  disabled={isReadOnlyNode}
+                  onChange={(event) =>
+                    updateForm((current) => ({
+                      ...current,
+                      progress_percentage: Number(event.target.value),
+                    }))
+                  }
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-2 block text-sm font-semibold text-(--text)">
+                  {copy.notes}
+                </span>
+                <textarea
+                  rows={5}
+                  className="student-textarea rounded-2xl px-4 py-3 text-sm"
+                  value={form.notes}
+                  disabled={isReadOnlyNode}
+                  onChange={(event) =>
+                    updateForm((current) => ({
+                      ...current,
+                      notes: event.target.value,
+                    }))
+                  }
+                  placeholder={copy.notesPlaceholder}
+                />
+              </label>
+
+              {visibleFeedback ? (
+                <div
+                  className={cn(
+                    'rounded-[1.4rem] px-4 py-3 text-sm',
+                    visibleFeedback.type === 'success'
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-rose-50 text-rose-700'
+                  )}
+                >
+                  {visibleFeedback.text}
+                </div>
+              ) : null}
+
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  disabled={isReadOnlyNode || progressMutation.isPending}
+                  onClick={() => progressMutation.mutate({ submitForReview: false })}
+                  className="student-button-primary inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Save className="h-4 w-4" />
+                  {copy.saveDraft}
+                </button>
+                {canSubmitForReview ? (
+                  <button
+                    type="button"
+                    disabled={isReadOnlyNode || progressMutation.isPending}
+                    onClick={() => progressMutation.mutate({ submitForReview: true })}
+                    className="student-button-secondary inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <Send className="h-4 w-4" />
+                    {copy.sendReview}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </Card>
+
+          <Card className="student-cta-card rounded-4xl p-6">
+            <div className="text-sm font-semibold text-(--text)">{copy.proof}</div>
+            <div className="mt-4 space-y-3">
+              {(treeData.proof_methods?.length ? treeData.proof_methods : []).map((method) => (
+                <div
+                  key={method.code}
+                  className="rounded-[1.3rem] border app-border bg-white/70 px-4 py-3"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="font-semibold text-(--text)">{method.label}</div>
+                    <div
+                      className={cn(
+                        'rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em]',
+                        method.enabled
+                          ? 'bg-emerald-500/12 text-emerald-700'
+                          : 'bg-slate-500/10 text-slate-500'
+                      )}
+                    >
+                      {method.enabled ? copy.activeNow : copy.planned}
+                    </div>
+                  </div>
+                  <div className="mt-2 text-sm leading-6 app-text-muted">{method.description}</div>
+                  {method.default_for_now ? (
+                    <div className="mt-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-700">
+                      {copy.currentProof}
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </Card>
+        </motion.aside>
       </div>
     </motion.div>
   );
