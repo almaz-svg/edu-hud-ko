@@ -716,6 +716,16 @@ const TalentTree = () => {
   const selectedNode = (activeNodeId && nodesById[activeNodeId]) || defaultNode;
   const form = formState.nodeId === activeNodeId ? formState.values : buildFormValues(selectedNode);
   const selectedProofMethod = selectedNode ? proofMethodByCode[form.proof_method] : null;
+  const visibleProofMethods = useMemo(() => {
+    const allProofMethods = treeData.proof_methods || [];
+    const supportedProofTypes = selectedNode?.supported_proof_types || [];
+    if (!supportedProofTypes.length) {
+      return allProofMethods;
+    }
+
+    const supportedSet = new Set(supportedProofTypes);
+    return allProofMethods.filter((method) => supportedSet.has(method.code));
+  }, [selectedNode, treeData.proof_methods]);
   const canSubmitForReview = Boolean(selectedProofMethod?.requires_review);
   const isReadOnlyNode =
     !selectedNode ||
@@ -787,11 +797,25 @@ const TalentTree = () => {
   };
 
   const jumpToStage = (stageId) => {
-    stageRefs.current[stageId]?.scrollIntoView({
-      behavior: 'smooth',
-      inline: 'start',
-      block: 'nearest',
-    });
+    const stage = stageGroups.find((item) => item.id === stageId);
+    const stageNodes = stage ? stage.groups.flatMap((group) => group.nodes) : [];
+    const nextFocusedNode =
+      stageNodes.find((node) => node.status !== 'locked' && node.category !== 'goal') ||
+      stageNodes.find((node) => node.status !== 'locked') ||
+      stageNodes[0];
+
+    if (nextFocusedNode) {
+      setSelectedNodeId(nextFocusedNode.id);
+    }
+
+    const stageElement = stageRefs.current[stageId];
+    if (stageElement && typeof stageElement.scrollIntoView === 'function') {
+      stageElement.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'start',
+        block: 'nearest',
+      });
+    }
   };
 
   const jumpToEnd = () => {
@@ -1364,7 +1388,7 @@ const TalentTree = () => {
                       }))
                     }
                   >
-                    {(treeData.proof_methods || []).map((method) => (
+                    {visibleProofMethods.map((method) => (
                       <option key={method.code} value={method.code}>
                         {method.label}
                       </option>
@@ -1500,7 +1524,7 @@ const TalentTree = () => {
           <Card className="student-cta-card rounded-4xl p-6">
             <div className="text-sm font-semibold text-(--text)">{copy.proof}</div>
             <div className="mt-4 space-y-3">
-              {(treeData.proof_methods?.length ? treeData.proof_methods : []).map((method) => (
+              {(visibleProofMethods.length ? visibleProofMethods : []).map((method) => (
                 <div
                   key={method.code}
                   className="rounded-[1.3rem] border app-border bg-white/70 px-4 py-3"

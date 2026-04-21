@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LanguageProvider } from '../context/LanguageContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import TalentTree from './TalentTree';
@@ -145,6 +145,10 @@ describe('TalentTree', () => {
     skillsAPI.saveTalentTreeProgress.mockResolvedValue({ data: { id: 1 } });
   });
 
+  afterEach(() => {
+    cleanup();
+  });
+
   it('renders desktop workspace zones with sidebar, canvas, and focus panel', async () => {
     renderTalentTree();
 
@@ -158,5 +162,36 @@ describe('TalentTree', () => {
     expect(within(canvasPanel).getByRole('heading', { name: /branch map/i })).toBeInTheDocument();
     expect(within(focusPanel).getByText(/focus node/i)).toBeInTheDocument();
     expect(within(focusPanel).getByDisplayValue('Project link')).toBeInTheDocument();
+  });
+
+  it('switches the focus node when the user selects another stage in the sidebar', async () => {
+    renderTalentTree();
+
+    expect(await screen.findByRole('heading', { name: /growth from student to strong specialist/i })).toBeInTheDocument();
+
+    const sidebar = screen.getByTestId('talent-tree-sidebar');
+    const focusPanel = screen.getByTestId('talent-tree-focus-panel');
+
+    fireEvent.click(within(sidebar).getByRole('button', { name: /specialization/i }));
+
+    expect(within(focusPanel).getByText('Software Engineer')).toBeInTheDocument();
+    expect(within(focusPanel).getByText(/^Goal$/i)).toBeInTheDocument();
+  });
+
+  it('shows only proof methods supported by the selected node', async () => {
+    renderTalentTree();
+
+    expect(await screen.findByRole('heading', { name: /growth from student to strong specialist/i })).toBeInTheDocument();
+
+    const sidebar = screen.getByTestId('talent-tree-sidebar');
+    const focusPanel = screen.getByTestId('talent-tree-focus-panel');
+
+    fireEvent.click(within(sidebar).getByRole('button', { name: /specialization/i }));
+
+    const proofMethodSelect = within(focusPanel).getByLabelText(/proof method/i);
+    const proofOptions = within(proofMethodSelect).getAllByRole('option');
+
+    expect(proofOptions).toHaveLength(1);
+    expect(proofOptions[0]).toHaveTextContent('Test result');
   });
 });
