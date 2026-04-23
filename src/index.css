@@ -332,15 +332,38 @@
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0.9));
   }
 
+  .talent-tree-hero {
+    min-height: clamp(15rem, 24vw, 18.5rem);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background:
+      radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.18), transparent 18%),
+      radial-gradient(circle at 86% 20%, rgba(250, 204, 21, 0.12), transparent 18%),
+      linear-gradient(140deg, rgba(10, 18, 33, 0.94), rgba(16, 28, 48, 0.98));
+    box-shadow: 0 28px 72px -36px rgba(2, 8, 23, 0.76);
+  }
+
+  .talent-tree-hero .student-badge,
+  .talent-tree-shell .student-badge {
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(15, 23, 42, 0.36);
+    color: #e8f7ff;
+    backdrop-filter: blur(16px);
+  }
+
+  .talent-tree-hero .student-hero-panel {
+    box-shadow: 0 24px 54px -34px rgba(2, 8, 23, 0.74);
+  }
+
   .talent-tree-shell {
     position: relative;
     overflow: hidden;
-    border: 1px solid var(--border);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    color: #f8fbff;
     background:
-      radial-gradient(circle at top left, rgba(14, 165, 233, 0.1), transparent 24%),
-      radial-gradient(circle at right center, rgba(245, 158, 11, 0.08), transparent 22%),
-      linear-gradient(180deg, rgba(255, 255, 255, 0.76), rgba(255, 255, 255, 0.96));
-    box-shadow: var(--card-shadow);
+      radial-gradient(circle at 14% 18%, rgba(56, 189, 248, 0.2), transparent 18%),
+      radial-gradient(circle at 82% 22%, rgba(250, 204, 21, 0.12), transparent 20%),
+      linear-gradient(180deg, rgba(10, 18, 33, 0.94), rgba(16, 28, 48, 0.98));
+    box-shadow: 0 28px 72px -36px rgba(2, 8, 23, 0.76);
   }
 
   .talent-tree-shell::before {
@@ -348,55 +371,65 @@
     position: absolute;
     inset: 0;
     background-image:
+      radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.26) 1px, transparent 0),
       linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
       linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
-    background-size: 22px 22px;
-    opacity: 0.7;
+    background-size: 28px 28px, 28px 28px, 28px 28px;
+    opacity: 0.3;
     pointer-events: none;
   }
 
-  .talent-stage-card {
-    position: relative;
-    border: 1px solid var(--border);
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.94));
-    box-shadow: var(--card-shadow);
-    backdrop-filter: blur(18px);
+  .talent-tree-shell .app-text-muted {
+    color: rgba(226, 232, 240, 0.74);
   }
 
-  .talent-stage-card::after {
-    content: '';
-    position: absolute;
-    left: 1.25rem;
-    right: 1.25rem;
-    top: 0;
-    height: 3px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, rgba(14, 165, 233, 0.8), rgba(16, 185, 129, 0.55), rgba(217, 70, 239, 0.5));
+  .talent-tree-shell .app-text-soft {
+    color: rgba(226, 232, 240, 0.82);
   }
 
-  .talent-node {
-    position: relative;
-    backdrop-filter: blur(16px);
+  .talent-tree-shell .student-subtle-panel {
+    border-color: rgba(148, 163, 184, 0.16);
+    background: rgba(8, 15, 28, 0.46);
   }
 
   .talent-tree-toolbar {
     position: relative;
     z-index: 1;
-    border: 1px solid var(--border);
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(16px);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: rgba(8, 15, 28, 0.46);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(18px);
+  }
+
+  .talent-board-control,
+  .talent-board-muted {
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(15, 23, 42, 0.58);
+    color: #f8fbff;
+    transition:
+      transform 160ms ease,
+      background-color 160ms ease,
+      border-color 160ms ease;
+    backdrop-filter: blur(14px);
+  }
+
+  .talent-board-control:hover,
+  .talent-board-muted:hover {
+    transform: translateY(-1px);
+    border-color: rgba(125, 211, 252, 0.32);
+    background: rgba(15, 23, 42, 0.72);
   }
 
   .talent-stage-pill {
-    border: 1px solid var(--border);
+    border: 1px solid rgba(148, 163, 184, 0.18);
     background: rgba(255, 255, 255, 0.78);
     color: var(--text-soft);
     transition:
       transform 160ms ease,
       background-color 160ms ease,
       border-color 160ms ease,
-      color 160ms ease;
+      color 160ms ease,
+      box-shadow 160ms ease;
   }
 
   .talent-stage-pill:hover {
@@ -405,9 +438,10 @@
   }
 
   .talent-stage-pill-active {
-    border-color: rgba(14, 165, 233, 0.24);
+    border-color: rgba(56, 189, 248, 0.24);
     background: rgba(15, 23, 42, 0.94);
     color: #ffffff;
+    box-shadow: 0 18px 34px -28px rgba(15, 23, 42, 0.58);
   }
 
   .talent-tree-viewport {
@@ -429,7 +463,7 @@
     height: 100%;
     margin-left: auto;
     pointer-events: none;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(243, 248, 253, 0.96));
+    background: linear-gradient(90deg, rgba(7, 12, 24, 0), rgba(7, 12, 24, 0.98));
   }
 
   .talent-tree-canvas {
@@ -439,24 +473,204 @@
     align-items: flex-start;
   }
 
-  .talent-node-button {
+  .talent-stage-card {
+    position: relative;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    color: #f8fbff;
+    background: linear-gradient(180deg, rgba(12, 20, 36, 0.82), rgba(18, 31, 55, 0.94));
+    box-shadow: 0 24px 50px -34px rgba(2, 8, 23, 0.8);
+    backdrop-filter: blur(18px);
+  }
+
+  .talent-stage-card::after {
+    content: '';
+    position: absolute;
+    left: 1.25rem;
+    right: 1.25rem;
+    top: 0;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.8), rgba(16, 185, 129, 0.55), rgba(250, 204, 21, 0.45));
+  }
+
+  .talent-node-medallion {
+    --node-accent: 125 211 252;
+    display: grid;
+    justify-items: center;
+    gap: 0.95rem;
     width: 100%;
-    text-align: left;
+    padding: 1.1rem 1rem 1rem;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 1.75rem;
+    background:
+      radial-gradient(circle at top, rgba(var(--node-accent), 0.18), transparent 48%),
+      linear-gradient(180deg, rgba(15, 23, 42, 0.84), rgba(15, 23, 42, 0.96));
+    text-align: center;
+    backdrop-filter: blur(18px);
     transition:
       transform 180ms ease,
+      border-color 180ms ease,
       box-shadow 180ms ease,
-      border-color 180ms ease;
+      background 180ms ease;
   }
 
-  .talent-node-button:hover {
-    transform: translateY(-1px);
+  .talent-node-medallion:hover {
+    transform: translateY(-2px);
+    border-color: rgba(125, 211, 252, 0.38);
   }
 
-  .talent-node-button.is-selected {
-    border-color: rgba(14, 165, 233, 0.4);
+  .talent-node-medallion[data-node-status='verified'] {
+    --node-accent: 16 185 129;
+  }
+
+  .talent-node-medallion[data-node-status='in_progress'] {
+    --node-accent: 56 189 248;
+  }
+
+  .talent-node-medallion[data-node-status='pending_review'] {
+    --node-accent: 245 158 11;
+  }
+
+  .talent-node-medallion[data-node-status='available'] {
+    --node-accent: 125 211 252;
+  }
+
+  .talent-node-medallion[data-node-status='recommended'] {
+    --node-accent: 217 70 239;
+  }
+
+  .talent-node-medallion[data-node-status='goal'] {
+    --node-accent: 250 204 21;
+  }
+
+  .talent-node-medallion[data-node-status='rejected'] {
+    --node-accent: 244 63 94;
+  }
+
+  .talent-node-medallion[data-node-status='locked'] {
+    --node-accent: 148 163 184;
+    opacity: 0.86;
+  }
+
+  .talent-node-ring {
+    --node-progress: 0%;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 5.25rem;
+    height: 5.25rem;
+    border-radius: 999px;
+  }
+
+  .talent-node-ring::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: conic-gradient(
+      rgba(var(--node-accent), 0.95) 0 var(--node-progress),
+      rgba(148, 163, 184, 0.18) var(--node-progress) 100%
+    );
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 8px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 8px));
+  }
+
+  .talent-node-glyph {
+    display: grid;
+    place-items: center;
+    width: 3.65rem;
+    height: 3.65rem;
+    border-radius: 999px;
+    background: radial-gradient(circle at top, rgba(var(--node-accent), 0.28), rgba(15, 23, 42, 0.96));
+    color: #e6f7ff;
     box-shadow:
-      0 0 0 2px rgba(14, 165, 233, 0.12),
-      0 18px 34px -26px rgba(14, 165, 233, 0.38);
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 18px 34px -24px rgba(2, 8, 23, 0.72);
+  }
+
+  .talent-node-progress {
+    position: absolute;
+    bottom: -0.35rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.92);
+    color: #f8fbff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .talent-node-copy {
+    display: grid;
+    gap: 0.55rem;
+    width: 100%;
+  }
+
+  .talent-node-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.45;
+    color: #f8fbff;
+  }
+
+  .talent-node-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+  }
+
+  .talent-node-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 1.7rem;
+    border-radius: 999px;
+    padding: 0.28rem 0.7rem;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .talent-node-proof {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(226, 232, 240, 0.74);
+  }
+
+  .talent-node-tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+
+  .talent-node-tag {
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 999px;
+    padding: 0.18rem 0.55rem;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(226, 232, 240, 0.88);
+    background: rgba(15, 23, 42, 0.48);
+  }
+
+  .talent-node-medallion.is-selected {
+    transform: translateY(-2px);
+    border-color: rgba(var(--node-accent), 0.55);
+    box-shadow:
+      0 0 0 1px rgba(var(--node-accent), 0.24),
+      0 0 28px rgba(var(--node-accent), 0.22),
+      0 28px 46px -30px rgba(2, 8, 23, 0.64);
+  }
+
+  .talent-node-medallion[data-node-status='locked'] .talent-node-title,
+  .talent-node-medallion[data-node-status='locked'] .talent-node-proof {
+    color: rgba(226, 232, 240, 0.68);
   }
 
   .talent-connector {
@@ -472,8 +686,9 @@
     left: 0;
     right: 0;
     top: 50%;
-    height: 1px;
-    background: linear-gradient(90deg, rgba(14, 165, 233, 0.18), rgba(14, 165, 233, 0.45), rgba(16, 185, 129, 0.3));
+    height: 2px;
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.24), rgba(56, 189, 248, 0.82), rgba(16, 185, 129, 0.42));
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.16);
   }
 
   .talent-connector::after {
@@ -484,8 +699,22 @@
     width: 0.68rem;
     height: 0.68rem;
     border-radius: 999px;
-    background: linear-gradient(135deg, rgba(14, 165, 233, 0.9), rgba(16, 185, 129, 0.75));
-    box-shadow: 0 0 18px rgba(14, 165, 233, 0.28);
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.92), rgba(16, 185, 129, 0.76));
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.28);
+  }
+
+  .talent-control-rail .student-cta-card {
+    border-color: rgba(148, 163, 184, 0.16);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(244, 248, 252, 0.96));
+    box-shadow: 0 24px 54px -38px rgba(2, 8, 23, 0.28);
+    backdrop-filter: blur(18px);
+  }
+
+  .talent-focus-stack .student-cta-card {
+    border-color: rgba(148, 163, 184, 0.16);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(248, 250, 252, 0.98));
+    box-shadow: 0 28px 56px -40px rgba(2, 8, 23, 0.32);
+    backdrop-filter: blur(20px);
   }
 
   :root[data-theme='dark'] .bg-white,
@@ -587,21 +816,36 @@
     background: linear-gradient(180deg, rgba(16, 28, 48, 0.78), rgba(16, 28, 48, 0.96));
   }
 
-  :root[data-theme='dark'] .talent-tree-shell {
+  :root[data-theme='dark'] .talent-tree-hero {
+    border-color: rgba(148, 163, 184, 0.16);
     background:
-      radial-gradient(circle at top left, rgba(56, 189, 248, 0.12), transparent 24%),
-      radial-gradient(circle at right center, rgba(245, 158, 11, 0.08), transparent 22%),
-      linear-gradient(180deg, rgba(16, 28, 48, 0.88), rgba(16, 28, 48, 0.98));
+      radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.18), transparent 18%),
+      radial-gradient(circle at 86% 20%, rgba(250, 204, 21, 0.12), transparent 18%),
+      linear-gradient(140deg, rgba(7, 12, 24, 0.96), rgba(11, 20, 36, 0.99));
+  }
+
+  :root[data-theme='dark'] .talent-tree-shell {
+    border-color: rgba(148, 163, 184, 0.16);
+    background:
+      radial-gradient(circle at 14% 18%, rgba(56, 189, 248, 0.22), transparent 18%),
+      radial-gradient(circle at 82% 22%, rgba(250, 204, 21, 0.1), transparent 20%),
+      linear-gradient(180deg, rgba(7, 12, 24, 0.96), rgba(11, 20, 36, 0.99));
   }
 
   :root[data-theme='dark'] .talent-stage-card {
-    background:
-      linear-gradient(180deg, rgba(16, 28, 48, 0.88), rgba(16, 28, 48, 0.98));
+    background: linear-gradient(180deg, rgba(11, 20, 36, 0.92), rgba(15, 23, 42, 0.98));
   }
 
   :root[data-theme='dark'] .talent-tree-toolbar,
+  :root[data-theme='dark'] .talent-board-control,
+  :root[data-theme='dark'] .talent-board-muted,
   :root[data-theme='dark'] .talent-stage-pill {
     background: rgba(15, 23, 42, 0.54);
+  }
+
+  :root[data-theme='dark'] .talent-stage-pill {
+    color: #e2e8f0;
+    border-color: rgba(148, 163, 184, 0.18);
   }
 
   :root[data-theme='dark'] .talent-stage-pill-active {
@@ -609,7 +853,13 @@
     color: #e8f7ff;
   }
 
+  :root[data-theme='dark'] .talent-control-rail .student-cta-card,
+  :root[data-theme='dark'] .talent-focus-stack .student-cta-card {
+    border-color: rgba(148, 163, 184, 0.16);
+    background: linear-gradient(180deg, rgba(16, 28, 48, 0.88), rgba(16, 28, 48, 0.97));
+  }
+
   :root[data-theme='dark'] .talent-tree-viewport::after {
-    background: linear-gradient(90deg, rgba(16, 28, 48, 0), rgba(16, 28, 48, 0.98));
+    background: linear-gradient(90deg, rgba(7, 12, 24, 0), rgba(7, 12, 24, 0.98));
   }
 }
