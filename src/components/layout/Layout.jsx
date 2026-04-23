@@ -15,6 +15,7 @@ import {
   Network,
   Search,
   ShieldCheck,
+  Sparkles,
   TrendingUp,
   Users,
   Wrench,
@@ -50,6 +51,7 @@ const messages = {
       graduateAnalytics: 'Выпускники',
       careerGuide: 'Профгид',
       talentTree: 'Древо талантов',
+      talentRecommendations: 'Рекомендации',
       careerValidator: 'Валидатор карьеры',
       adminDashboard: 'Панель управления',
       aiSync: 'Data Sync',
@@ -80,6 +82,7 @@ const messages = {
       graduateAnalytics: 'Түлектер',
       careerGuide: 'Кәсіп гиді',
       talentTree: 'Таланттар ағашы',
+      talentRecommendations: 'Ұсыныстар',
       careerValidator: 'Мансап валидаторы',
       adminDashboard: 'Басқару панелі',
       aiSync: 'Data Sync',
@@ -110,6 +113,7 @@ const messages = {
       graduateAnalytics: 'Graduates',
       careerGuide: 'Career Guide',
       talentTree: 'Talent Tree',
+      talentRecommendations: 'Recommendations',
       careerValidator: 'Career Validator',
       adminDashboard: 'Admin dashboard',
       aiSync: 'Data Sync',
@@ -126,6 +130,7 @@ const Layout = () => {
   const [show3DTour, setShow3DTour] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const { t } = usePageTranslations('layout', messages);
+  const isImmersiveTalentTree = pathname === '/talent-tree';
 
   useEffect(() => {
     if (!isSidebarOpen) {
@@ -163,6 +168,7 @@ const Layout = () => {
   const toolItems = [
     { icon: Compass, label: t('menu.careerGuide'), path: '/career-guide', accent: 'violet' },
     { icon: Network, label: t('menu.talentTree'), path: '/talent-tree', accent: 'amber' },
+    { icon: Sparkles, label: t('menu.talentRecommendations'), path: '/talent-recommendations', accent: 'emerald' },
     { icon: ClipboardCheck, label: t('menu.careerValidator'), path: '/career-validator', accent: 'cyan' },
   ];
 
@@ -268,6 +274,10 @@ const Layout = () => {
                   ? active
                     ? 'from-cyan-600 to-blue-600 text-white'
                     : 'from-cyan-50 to-blue-50 text-cyan-700 hover:from-cyan-100 hover:to-blue-100'
+                  : item.accent === 'emerald'
+                    ? active
+                      ? 'from-emerald-500 to-teal-600 text-white'
+                      : 'from-emerald-50 to-teal-50 text-emerald-800 hover:from-emerald-100 hover:to-teal-100'
                   : item.accent === 'amber'
                     ? active
                       ? 'from-amber-500 to-orange-600 text-white'
@@ -404,8 +414,13 @@ const Layout = () => {
           </div>
         </header>
 
-        <main className="flex-1 overflow-x-hidden px-4 pb-8 pt-6 sm:px-6 lg:p-10">
-          <div className="mx-auto max-w-7xl animate-fade-in">
+        <main
+          className={cn(
+            'flex-1 overflow-x-hidden',
+            isImmersiveTalentTree ? 'px-0 pb-0 pt-0 sm:px-0 lg:p-0' : 'px-4 pb-8 pt-6 sm:px-6 lg:p-10'
+          )}
+        >
+          <div className={cn('animate-fade-in', isImmersiveTalentTree ? 'h-full' : 'mx-auto max-w-7xl')}>
             <Outlet />
           </div>
         </main>
