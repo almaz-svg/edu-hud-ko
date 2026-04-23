@@ -387,7 +387,7 @@ const buildFormValues = (node) => {
 };
 
 const SidebarMetricCard = ({ icon: Icon, label, value }) => (
-  <div className="rounded-[1.5rem] border app-border bg-white/75 px-4 py-4 shadow-[var(--card-shadow)]">
+  <div className="rounded-3xl border app-border bg-white/75 px-4 py-4 shadow-(--card-shadow)">
     <div className="flex items-start justify-between gap-3">
       <div className="text-[11px] uppercase tracking-[0.18em] app-text-muted">{label}</div>
       <div className="student-icon-badge rounded-2xl p-2.5">
@@ -450,7 +450,7 @@ const ProfessionCard = ({ profession, copy, localizeEntityField, language }) => 
   return (
     <motion.div
       variants={motionItem}
-      className="rounded-[1.9rem] border app-border bg-(--surface-solid) p-5 shadow-[var(--card-shadow)]"
+      className="rounded-[1.9rem] border app-border bg-(--surface-solid) p-5 shadow-(--card-shadow)"
     >
       <div className="flex items-start justify-between gap-4">
         <div>
@@ -950,7 +950,7 @@ const TalentTree = () => {
             </div>
           </div>
 
-          <div className="student-hero-panel max-w-md rounded-[2rem] border border-white/10 bg-slate-950/30 px-5 py-5 backdrop-blur-sm">
+          <div className="student-hero-panel max-w-md rounded-4xl border border-white/10 bg-slate-950/30 px-5 py-5 backdrop-blur-sm">
             <div className="text-[11px] uppercase tracking-[0.26em] text-cyan-200">{copy.ready}</div>
             <div className="mt-3 text-sm leading-7 text-slate-100/75">{copy.heroCard}</div>
           </div>
@@ -1027,7 +1027,7 @@ const TalentTree = () => {
               ))}
             </div>
 
-            <div className="mt-4 rounded-[1.5rem] border app-border bg-white/75 p-3">
+            <div className="mt-4 rounded-3xl border app-border bg-white/75 p-3">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -1072,7 +1072,7 @@ const TalentTree = () => {
               {visibleNextActions.map((item) => (
                 <div
                   key={item}
-                  className="rounded-[1.5rem] bg-slate-50/75 px-4 py-4 text-sm leading-6 text-(--text-soft)"
+                  className="rounded-3xl bg-slate-50/75 px-4 py-4 text-sm leading-6 text-(--text-soft)"
                 >
                   {item}
                 </div>
@@ -1087,7 +1087,7 @@ const TalentTree = () => {
             </div>
             <div className="mt-4 space-y-3 text-sm leading-6 app-text-muted">
               {visibleSourceNotes.map((item) => (
-                <div key={item} className="rounded-[1.5rem] bg-slate-50/75 px-4 py-4">
+                <div key={item} className="rounded-3xl bg-slate-50/75 px-4 py-4">
                   {item}
                 </div>
               ))}
@@ -1151,7 +1151,7 @@ const TalentTree = () => {
                           stageRefs.current[stage.id] = element;
                         }}
                         variants={motionItem}
-                        className="talent-stage-card snap-start rounded-[2rem] p-4 sm:p-5"
+                        className="talent-stage-card snap-start rounded-4xl p-4 sm:p-5"
                         style={{
                           width: `${viewModes[viewMode].width}px`,
                           minWidth: `${viewModes[viewMode].width}px`,
@@ -1322,7 +1322,7 @@ const TalentTree = () => {
                 <div
                   data-testid="talent-tree-focus-summary"
                   data-node-status={selectedNode?.status || 'none'}
-                  className="talent-focus-summary rounded-[1.5rem] px-4 py-4"
+                  className="talent-focus-summary rounded-3xl px-4 py-4"
                 >
                   <div className="flex items-start gap-4">
                     <div
