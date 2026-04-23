@@ -38,11 +38,11 @@ const messages = {
     profile: 'Профиль роста',
     professions: 'Финальные профессии',
     proof: 'Способы подтверждения',
-    tree: 'Карта веток',
+    tree: 'Маршрутная доска',
     treeLead:
-      'Сначала идут сигналы и база, затем общие ветки и только после этого специализация по нескольким целям.',
+      'Общие ветки питают несколько карьерных ролей сразу, а финальная специализация открывается только после базового слоя.',
     treeHint:
-      'Карта листается по горизонтали. Пользуйтесь кнопками этапов, стрелками и режимами масштаба, чтобы не уменьшать браузер до неудобного зума.',
+      'Используйте этапы, стрелки и режимы доски, чтобы исследовать маршрут без неудобного браузерного зума.',
     focusNode: 'Узел фокуса',
     focusLead:
       'Выберите узел на карте и сохраните по нему прогресс. Для тестовых узлов данные подтягиваются автоматически, а для практических веток уже можно отправлять доказательства.',
@@ -67,9 +67,9 @@ const messages = {
     currentProof: 'Текущее подтверждение',
     lane: 'Трек',
     jumpToEnd: 'К финальным веткам',
-    viewCompact: 'Компактно',
-    viewStandard: 'Стандарт',
-    viewFocus: 'Фокус',
+    viewCompact: 'Обзор',
+    viewStandard: 'Маршрут',
+    viewFocus: 'Детали',
     scrollLeft: 'Влево',
     scrollRight: 'Вправо',
     proofMethod: 'Способ подтверждения',
@@ -122,11 +122,11 @@ const messages = {
     profile: 'Өсу профилі',
     professions: 'Финал мамандықтар',
     proof: 'Растау тәсілдері',
-    tree: 'Тармақ картасы',
+    tree: 'Маршрут тақтасы',
     treeLead:
-      'Алдымен сигналдар мен база жүреді, содан кейін ортақ тармақтар, тек содан соң бірнеше мақсатқа арналған мамандану келеді.',
+      'Ортақ тармақтар бірнеше мансаптық бағытты қатар күшейтеді, ал финал мамандану базалық қабаттан кейін ғана ашылады.',
     treeHint:
-      'Карта көлденең бағытта жылжиды. Ыңғайсыз браузерлік зум қолданбай, этап батырмаларын, жебелерді және масштаб режимдерін пайдаланыңыз.',
+      'Маршрутты браузер зумын қолданбай қарау үшін кезеңдерді, жебелерді және тақта режимдерін пайдаланыңыз.',
     focusNode: 'Фокус түйіні',
     focusLead:
       'Картадан түйінді таңдаңыз да, сол бойынша прогресті сақтаңыз. Тест түйіндері автоматты түрде синхрондалады, ал практикалық тармақтарға дәлелдер жіберуге болады.',
@@ -151,9 +151,9 @@ const messages = {
     currentProof: 'Қазіргі растау',
     lane: 'Трек',
     jumpToEnd: 'Финал тармақтарға өту',
-    viewCompact: 'Ықшам',
-    viewStandard: 'Қалыпты',
-    viewFocus: 'Фокус',
+    viewCompact: 'Шолу',
+    viewStandard: 'Маршрут',
+    viewFocus: 'Деталь',
     scrollLeft: 'Солға',
     scrollRight: 'Оңға',
     proofMethod: 'Растау тәсілі',
@@ -206,11 +206,11 @@ const messages = {
     profile: 'Growth profile',
     professions: 'End professions',
     proof: 'Proof methods',
-    tree: 'Branch map',
+    tree: 'Route board',
     treeLead:
-      'Signals and foundation come first, then shared branches, and only after that the specialization for several goals.',
+      'Shared branches feed several career roles at once, and the final specialization opens only after the base layer is active.',
     treeHint:
-      'The map scrolls horizontally. Use stage chips, arrows, and zoom modes so you do not need awkward browser zoom levels.',
+      'Use stages, arrows, and board modes to inspect the route without awkward browser zoom.',
     focusNode: 'Focus node',
     focusLead:
       'Pick any node from the map and save progress for it. Test nodes sync automatically, while practical branches already accept evidence.',
@@ -235,9 +235,9 @@ const messages = {
     currentProof: 'Current proof',
     lane: 'Track',
     jumpToEnd: 'Jump to end branches',
-    viewCompact: 'Compact',
-    viewStandard: 'Standard',
-    viewFocus: 'Focus',
+    viewCompact: 'Overview',
+    viewStandard: 'Route',
+    viewFocus: 'Detail',
     scrollLeft: 'Left',
     scrollRight: 'Right',
     proofMethod: 'Proof method',
@@ -314,6 +314,12 @@ const statusStyles = {
     card: 'border-slate-200 bg-slate-50/88 text-slate-700',
     badge: 'bg-slate-500/10 text-slate-500',
   },
+};
+
+const nodeGlyphByCategory = {
+  foundation: GraduationCap,
+  goal: Target,
+  test: BadgeCheck,
 };
 
 const motionList = {
@@ -394,56 +400,46 @@ const SidebarMetricCard = ({ icon: Icon, label, value }) => (
 
 const NodeCard = ({ node, statusLabel, proofLabel, isSelected, onSelect }) => {
   const state = statusStyles[node.status] || statusStyles.locked;
+  const NodeGlyph = nodeGlyphByCategory[node.category] || Network;
+  const progress = Math.max(0, Math.min(100, Number(node.progress_percentage) || 0));
 
   return (
     <motion.button
       type="button"
       variants={motionItem}
+      data-testid="talent-tree-node-medallion"
+      data-node-status={node.status}
+      aria-pressed={isSelected}
       onClick={() => onSelect(node.id)}
-      className={cn(
-        'talent-node-button talent-node rounded-[1.75rem] border px-4 py-4',
-        state.card,
-        isSelected && 'is-selected'
-      )}
+      className={cn('talent-node-medallion', isSelected && 'is-selected')}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="text-sm font-semibold leading-6">{node.title}</div>
-          {node.description ? <p className="mt-2 text-xs leading-5 opacity-80">{node.description}</p> : null}
+      <div
+        data-testid="talent-tree-node-ring"
+        className="talent-node-ring"
+        style={{ '--node-progress': `${progress}%` }}
+      >
+        <div data-testid="talent-tree-node-glyph" className="talent-node-glyph">
+          <NodeGlyph className="h-5 w-5" />
         </div>
-        <div
-          className={cn(
-            'rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em]',
-            state.badge
-          )}
-        >
-          {statusLabel}
-        </div>
+        <div className="talent-node-progress">{progress}%</div>
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-3">
-        <div className="text-[11px] uppercase tracking-[0.18em] opacity-70">{proofLabel}</div>
-        <div className="text-xs font-semibold">{node.progress_percentage}%</div>
-      </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/50">
-        <div
-          className="h-full rounded-full bg-linear-to-r from-sky-500 via-cyan-500 to-emerald-500"
-          style={{ width: `${node.progress_percentage}%` }}
-        />
-      </div>
-
-      {node.tags?.length ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {node.tags.slice(0, 3).map((tag) => (
-            <span
-              key={`${node.id}-${tag}`}
-              className="rounded-full bg-white/55 px-2.5 py-1 text-[11px] font-medium"
-            >
-              {tag}
-            </span>
-          ))}
+      <div className="talent-node-copy">
+        <div className="talent-node-title">{node.title}</div>
+        <div className="talent-node-meta">
+          <span className={cn('talent-node-badge', state.badge)}>{statusLabel}</span>
+          <span className="talent-node-proof">{proofLabel}</span>
         </div>
-      ) : null}
+        {node.tags?.length ? (
+          <div className="talent-node-tags">
+            {node.tags.slice(0, 3).map((tag) => (
+              <span key={`${node.id}-${tag}`} className="talent-node-tag">
+                {tag}
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
     </motion.button>
   );
 };
@@ -902,24 +898,25 @@ const TalentTree = () => {
     <motion.div className="space-y-6 pb-8" initial="hidden" animate="show" variants={motionList}>
       <motion.section
         variants={motionItem}
-        className="student-hero rounded-4xl px-6 py-7 sm:px-8 lg:px-10"
+        data-testid="talent-tree-hero"
+        className="student-hero talent-tree-hero rounded-4xl px-6 py-6 sm:px-8 lg:px-10"
       >
         <div className="student-soft-grid absolute inset-0 opacity-60" />
-        <div className="relative z-10 flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+        <div className="relative z-10 flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
           <div className="max-w-4xl">
             <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
               <Network className="h-4 w-4 text-sky-600" />
               {copy.badge}
             </div>
-            <h1 className="mt-5 text-4xl font-bold tracking-tight text-(--text) sm:text-5xl">
+            <h1 className="mt-4 text-4xl font-bold tracking-tight text-white sm:text-5xl">
               {copy.title}
             </h1>
-            <p className="mt-4 max-w-3xl text-sm leading-7 app-text-muted sm:text-base">
+            <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-200/80 sm:text-base">
               {copy.subtitle}
             </p>
-            <p className="mt-5 max-w-3xl text-sm leading-7 text-(--text-soft)">
+            <div className="mt-5 max-w-3xl rounded-[1.35rem] border border-white/10 bg-white/10 px-4 py-3 text-sm leading-6 text-slate-100/80 backdrop-blur-sm">
               {treeData.profile?.summary || copy.noData}
-            </p>
+            </div>
 
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
@@ -946,9 +943,9 @@ const TalentTree = () => {
             </div>
           </div>
 
-          <div className="student-hero-panel max-w-md rounded-[2rem] px-5 py-5">
-            <div className="text-[11px] uppercase tracking-[0.26em] text-sky-700">{copy.ready}</div>
-            <div className="mt-3 text-sm leading-7 text-(--text-soft)">{copy.heroCard}</div>
+          <div className="student-hero-panel max-w-md rounded-[2rem] border border-white/10 bg-slate-950/30 px-5 py-5 backdrop-blur-sm">
+            <div className="text-[11px] uppercase tracking-[0.26em] text-cyan-200">{copy.ready}</div>
+            <div className="mt-3 text-sm leading-7 text-slate-100/75">{copy.heroCard}</div>
           </div>
         </div>
       </motion.section>
@@ -957,7 +954,7 @@ const TalentTree = () => {
         <motion.aside
           variants={motionItem}
           data-testid="talent-tree-sidebar"
-          className="space-y-4 xl:sticky xl:top-6"
+          className="space-y-4 talent-control-rail xl:sticky xl:top-6"
         >
           <Card className="student-cta-card rounded-4xl p-5">
             <div className="student-badge rounded-full px-4 py-2 text-sm font-medium">
@@ -988,10 +985,8 @@ const TalentTree = () => {
                   type="button"
                   onClick={() => jumpToStage(stage.id)}
                   className={cn(
-                    'w-full rounded-[1.4rem] border px-4 py-4 text-left transition',
-                    selectedNode?.stage_id === stage.id
-                      ? 'border-slate-900 bg-slate-950 text-white shadow-[0_18px_34px_-28px_rgba(15,23,42,0.62)]'
-                      : 'border-(--border) bg-white/75 text-(--text-soft) hover:bg-(--surface-muted)'
+                    'talent-stage-pill w-full rounded-[1.4rem] px-4 py-4 text-left',
+                    selectedNode?.stage_id === stage.id && 'talent-stage-pill-active'
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -1031,8 +1026,8 @@ const TalentTree = () => {
                   type="button"
                   onClick={() => setViewMode('compact')}
                   className={cn(
-                    'flex-1 rounded-full px-3 py-2 text-xs font-semibold',
-                    viewMode === 'compact' ? 'bg-slate-950 text-white' : 'text-(--text-soft)'
+                    'talent-stage-pill flex-1 rounded-full px-3 py-2 text-xs font-semibold',
+                    viewMode === 'compact' && 'talent-stage-pill-active'
                   )}
                 >
                   {copy.viewCompact}
@@ -1041,8 +1036,8 @@ const TalentTree = () => {
                   type="button"
                   onClick={() => setViewMode('standard')}
                   className={cn(
-                    'flex-1 rounded-full px-3 py-2 text-xs font-semibold',
-                    viewMode === 'standard' ? 'bg-slate-950 text-white' : 'text-(--text-soft)'
+                    'talent-stage-pill flex-1 rounded-full px-3 py-2 text-xs font-semibold',
+                    viewMode === 'standard' && 'talent-stage-pill-active'
                   )}
                 >
                   {copy.viewStandard}
@@ -1051,8 +1046,8 @@ const TalentTree = () => {
                   type="button"
                   onClick={() => setViewMode('focus')}
                   className={cn(
-                    'flex-1 rounded-full px-3 py-2 text-xs font-semibold',
-                    viewMode === 'focus' ? 'bg-slate-950 text-white' : 'text-(--text-soft)'
+                    'talent-stage-pill flex-1 rounded-full px-3 py-2 text-xs font-semibold',
+                    viewMode === 'focus' && 'talent-stage-pill-active'
                   )}
                 >
                   {copy.viewFocus}
@@ -1106,20 +1101,20 @@ const TalentTree = () => {
                     <Network className="h-4 w-4 text-sky-600" />
                     {copy.tree}
                   </div>
-                  <h2 className="mt-4 text-2xl font-semibold text-(--text)">{copy.tree}</h2>
-                  <p className="mt-2 max-w-3xl text-sm leading-6 app-text-muted">{copy.treeLead}</p>
+                  <h2 className="mt-4 text-2xl font-semibold text-white">{copy.tree}</h2>
+                  <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-200/75">{copy.treeLead}</p>
                 </div>
 
                 <div className="talent-tree-toolbar rounded-[1.75rem] p-3 sm:p-4">
                   <div className="flex flex-col gap-3">
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.18em] app-text-muted">
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-300/70">
                       {selectedStage?.title || copy.tree}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => scrollCanvas(-1)}
-                        className="student-button-secondary inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold"
+                        className="talent-board-control inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold"
                       >
                         <ChevronLeft className="h-4 w-4" />
                         {copy.scrollLeft}
@@ -1127,7 +1122,7 @@ const TalentTree = () => {
                       <button
                         type="button"
                         onClick={() => scrollCanvas(1)}
-                        className="student-button-secondary inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold"
+                        className="talent-board-control inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold"
                       >
                         {copy.scrollRight}
                         <ChevronRight className="h-4 w-4" />
@@ -1138,7 +1133,10 @@ const TalentTree = () => {
               </div>
 
               <div ref={viewportRef} className="talent-tree-viewport snap-x snap-mandatory">
-                <div className={cn('talent-tree-canvas min-w-max', viewModes[viewMode].gap)}>
+                <div
+                  data-testid="talent-tree-board"
+                  className={cn('talent-tree-canvas min-w-max', viewModes[viewMode].gap)}
+                >
                   {stageGroups.map((stage, index) => (
                     <Fragment key={stage.id}>
                       <motion.div
@@ -1154,15 +1152,15 @@ const TalentTree = () => {
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div>
-                            <div className="text-lg font-semibold text-(--text)">{stage.title}</div>
-                            <p className="mt-2 text-sm leading-6 app-text-muted">{stage.subtitle}</p>
+                            <div className="text-lg font-semibold text-white">{stage.title}</div>
+                            <p className="mt-2 text-sm leading-6 text-slate-200/70">{stage.subtitle}</p>
                           </div>
-                          <div className="rounded-2xl bg-white/70 px-3 py-2 text-sm font-semibold text-(--text)">
+                          <div className="rounded-2xl border border-white/10 bg-slate-950/50 px-3 py-2 text-sm font-semibold text-slate-100">
                             {stage.progress_percentage}%
                           </div>
                         </div>
 
-                        <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/60">
+                        <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-950/45">
                           <div
                             className="h-full rounded-full bg-linear-to-r from-sky-500 via-cyan-500 to-emerald-500"
                             style={{ width: `${stage.progress_percentage}%` }}
@@ -1198,7 +1196,7 @@ const TalentTree = () => {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.6rem] student-subtle-panel px-4 py-3 text-xs leading-6 app-text-muted">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.6rem] border border-white/10 bg-slate-950/40 px-4 py-3 text-xs leading-6 text-slate-200/75 backdrop-blur-sm">
                 <div className="flex items-center gap-2">
                   <ScrollText className="h-4 w-4 text-sky-600" />
                   <span>{copy.treeHint}</span>
@@ -1206,7 +1204,7 @@ const TalentTree = () => {
                 <button
                   type="button"
                   onClick={jumpToEnd}
-                  className="student-button-muted inline-flex items-center gap-2 rounded-full px-3 py-2 font-semibold"
+                  className="talent-board-muted inline-flex items-center gap-2 rounded-full px-3 py-2 font-semibold"
                 >
                   <Focus className="h-4 w-4" />
                   {copy.jumpToEnd}
@@ -1303,7 +1301,7 @@ const TalentTree = () => {
         <motion.aside
           variants={motionItem}
           data-testid="talent-tree-focus-panel"
-          className="space-y-4 xl:sticky xl:top-6 xl:max-h-[calc(100vh-1.5rem)] xl:overflow-y-auto xl:pr-1"
+          className="space-y-4 talent-focus-stack xl:sticky xl:top-6 xl:max-h-[calc(100vh-1.5rem)] xl:overflow-y-auto xl:pr-1"
         >
           <Card className="student-cta-card rounded-4xl p-6">
             <div className="flex flex-col gap-4">
