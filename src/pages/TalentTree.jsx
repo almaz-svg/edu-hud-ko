@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -167,20 +167,6 @@ const messages = {
   },
 };
 
-const motionList = {
-  hidden: {},
-  show: {
-    transition: {
-      staggerChildren: 0.03,
-    },
-  },
-};
-
-const motionItem = {
-  hidden: { opacity: 0, y: 10 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.28, ease: 'easeOut' } },
-};
-
 const editableStatuses = ['available', 'in_progress', 'rejected'];
 
 const DEFAULT_FORM_STATE = {
@@ -317,6 +303,246 @@ const getBranchKey = (node, firstStageId) => {
 };
 
 const buildConnectorPath = (source, target) => `M ${source.x} ${source.y} L ${target.x} ${target.y}`;
+
+const TalentTreeCanvas = memo(function TalentTreeCanvas({
+  viewportRef,
+  graphLayout,
+  sectorPlanes,
+  rayDescriptors,
+  branchByKey,
+  branchKeyByNodeId,
+  nodesById,
+  highlightedBranchKey,
+  highlightedNodeId,
+  visibleEdges,
+  orderedNodes,
+  selectedNodeId,
+  coreGradient,
+  isDark,
+  onSelectNode,
+}) {
+  return (
+    <div ref={viewportRef} className="talent-tree-cosmos" data-testid="talent-tree-canvas-panel">
+      <div
+        className="talent-tree-constellation"
+        data-testid="talent-tree-board"
+        style={{ width: `${graphLayout.width}px`, height: `${graphLayout.height}px` }}
+      >
+        {sectorPlanes.map((sectorPlane) => (
+          <div
+            key={`sector-${sectorPlane.sector}`}
+            className="talent-tree-sector-plane"
+            data-testid="talent-tree-sector-plane"
+            data-sector={sectorPlane.sector}
+            style={{
+              left: `${graphLayout.hubPosition.x}px`,
+              top: `${graphLayout.hubPosition.y}px`,
+              '--sector-rgb': sectorPlane.accent,
+              '--sector-angle': sectorPlane.angle,
+              '--sector-length': `${sectorPlane.length}px`,
+              '--sector-width': `${sectorPlane.width}px`,
+            }}
+          />
+        ))}
+
+        {rayDescriptors.map((ray) => (
+          <div
+            key={`ray-${ray.branchKey}`}
+            className={cn('talent-tree-branch-ray', highlightedBranchKey === ray.branchKey && 'is-emphasized')}
+            style={{
+              left: `${graphLayout.hubPosition.x}px`,
+              top: `${graphLayout.hubPosition.y}px`,
+              '--ray-rgb': ray.rgb,
+              '--ray-angle': ray.angle,
+              '--ray-length': ray.length,
+            }}
+          />
+        ))}
+
+        <svg
+          className="talent-tree-constellation-lines"
+          viewBox={`0 0 ${graphLayout.width} ${graphLayout.height}`}
+          aria-hidden="true"
+        >
+          {graphLayout.hubLinks.map((link) => {
+            const target = graphLayout.positionsById[link.target];
+            const branch = branchByKey[link.branchKey];
+            const targetNode = nodesById[link.target];
+            if (!target || !branch || !targetNode) {
+              return null;
+            }
+
+            const lineRgb = resolveAccentRgb(targetNode.status, branch.rgb);
+            const path = buildConnectorPath(graphLayout.hubPosition, target);
+            const isHighlighted = highlightedBranchKey === branch.key;
+            const haloAlpha = targetNode.status === 'locked' ? (isDark ? 0.04 : 0.02) : isDark ? 0.08 : 0.05;
+            const lineAlpha =
+              targetNode.status === 'locked'
+                ? isDark
+                  ? 0.2
+                  : 0.12
+                : isHighlighted
+                  ? isDark
+                    ? 0.86
+                    : 0.52
+                  : isDark
+                    ? 0.46
+                    : 0.28;
+
+            return (
+              <g key={`hub-${link.target}`}>
+                <path
+                  d={path}
+                  stroke={toCssRgb(lineRgb, haloAlpha)}
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+                <path
+                  d={path}
+                  stroke={toCssRgb(lineRgb, lineAlpha)}
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                  strokeDasharray={targetNode.status === 'locked' ? '8 10' : undefined}
+                />
+              </g>
+            );
+          })}
+
+          {visibleEdges.map((edge) => {
+            const source = graphLayout.positionsById[edge.source];
+            const target = graphLayout.positionsById[edge.target];
+            const targetNode = nodesById[edge.target];
+            const sourceBranchKey = branchKeyByNodeId[edge.source];
+            const targetBranchKey = branchKeyByNodeId[edge.target];
+            const branch = branchByKey[targetBranchKey || sourceBranchKey];
+
+            if (!source || !target || !targetNode || !branch) {
+              return null;
+            }
+
+            const isCrossBranch =
+              Boolean(sourceBranchKey) && Boolean(targetBranchKey) && sourceBranchKey !== targetBranchKey;
+            const isHighlighted =
+              highlightedBranchKey && (highlightedBranchKey === sourceBranchKey || highlightedBranchKey === targetBranchKey);
+            const lineRgb = isCrossBranch ? '148 163 184' : resolveAccentRgb(targetNode.status, branch.rgb);
+            const lineWidth = isCrossBranch ? 1.6 : edge.emphasis === 'strong' ? 3.4 : 2.4;
+            const path = buildConnectorPath(source, target);
+            const haloAlpha = isCrossBranch ? (isDark ? 0.02 : 0.015) : isDark ? 0.08 : 0.05;
+            const lineAlpha =
+              targetNode.status === 'locked'
+                ? isDark
+                  ? 0.14
+                  : 0.08
+                : isCrossBranch
+                  ? isDark
+                    ? 0.18
+                    : 0.12
+                  : isHighlighted
+                    ? isDark
+                      ? 0.76
+                      : 0.44
+                    : isDark
+                      ? 0.38
+                      : 0.24;
+
+            return (
+              <g key={`${edge.source}-${edge.target}`}>
+                {!isCrossBranch ? (
+                  <path
+                    d={path}
+                    stroke={toCssRgb(lineRgb, haloAlpha)}
+                    strokeWidth={lineWidth + 5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                  />
+                ) : null}
+                <path
+                  d={path}
+                  stroke={toCssRgb(lineRgb, lineAlpha)}
+                  strokeWidth={lineWidth}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                  strokeDasharray={targetNode.status === 'locked' || isCrossBranch ? '7 10' : undefined}
+                />
+              </g>
+            );
+          })}
+        </svg>
+
+        <div
+          className="talent-tree-core"
+          data-testid="talent-tree-core"
+          style={{
+            left: `${graphLayout.hubPosition.x}px`,
+            top: `${graphLayout.hubPosition.y}px`,
+            '--core-gradient': coreGradient,
+          }}
+        >
+          <div className="talent-tree-core-shell">
+            <div className="talent-tree-core-prism">
+              <div className="talent-tree-core-center">
+                <Network className="h-8 w-8" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          {orderedNodes.map((node) => {
+            const position = graphLayout.positionsById[node.id];
+            const branch = branchByKey[branchKeyByNodeId[node.id]];
+            if (!position || !branch) {
+              return null;
+            }
+
+            const NodeGlyph = nodeGlyphByCategory[node.category] || Network;
+            const pointRgb = resolveAccentRgb(node.status, branch.rgb);
+            const pointGlowRgb = node.status === 'available' ? branch.glow : pointRgb;
+            const isSelected = selectedNodeId === node.id;
+            const isGuided = !selectedNodeId && highlightedNodeId === node.id;
+            const pointSize =
+              node.category === 'goal' ? '5.3rem' : node.category === 'foundation' ? '4.6rem' : '4rem';
+
+            return (
+              <button
+                key={node.id}
+                type="button"
+                data-testid="talent-tree-node-medallion"
+                data-node-status={node.status}
+                aria-pressed={isSelected}
+                aria-label={node.title}
+                aria-haspopup="dialog"
+                onClick={() => onSelectNode(node.id)}
+                className={cn('talent-skill-point', isSelected && 'is-selected', isGuided && 'is-guided')}
+                style={{
+                  left: `${position.x}px`,
+                  top: `${position.y}px`,
+                  '--point-rgb': pointRgb,
+                  '--point-glow-rgb': pointGlowRgb,
+                  '--point-size': pointSize,
+                }}
+              >
+                <span className="talent-skill-node" data-testid="talent-tree-node-ring">
+                  <span className="talent-skill-node-inner" data-testid="talent-tree-node-glyph">
+                    <NodeGlyph className="h-5 w-5" />
+                  </span>
+                  <span className="talent-skill-progress">{node.progress_percentage || 0}%</span>
+                </span>
+                <span className="talent-skill-label">{node.title}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+});
 
 const TalentTree = () => {
   const { language, localizeEntityField, t } = usePageTranslations('talentTree', messages);
@@ -639,6 +865,36 @@ const TalentTree = () => {
       .filter(Boolean);
   }, [branchEntries, graphLayout.hubPosition, graphLayout.positionsById]);
 
+  const rayDescriptors = useMemo(() => {
+    return branchEntries
+      .map((branch) => {
+        const farthestNodeId = [...branch.nodes]
+          .sort(
+            (left, right) =>
+              (stageIndexById[right.stage_id] ?? 0) - (stageIndexById[left.stage_id] ?? 0) ||
+              (nodeCategoryWeight[right.category] ?? 3) - (nodeCategoryWeight[left.category] ?? 3)
+          )
+          .map((node) => node.id)
+          .find((nodeId) => Boolean(graphLayout.positionsById[nodeId]));
+
+        const farthestPosition = farthestNodeId ? graphLayout.positionsById[farthestNodeId] : null;
+        if (!farthestPosition) {
+          return null;
+        }
+
+        const deltaX = farthestPosition.x - graphLayout.hubPosition.x;
+        const deltaY = farthestPosition.y - graphLayout.hubPosition.y;
+
+        return {
+          branchKey: branch.key,
+          rgb: branch.rgb,
+          angle: `${Math.atan2(deltaY, deltaX)}rad`,
+          length: `${Math.hypot(deltaX, deltaY) + 140}px`,
+        };
+      })
+      .filter(Boolean);
+  }, [branchEntries, graphLayout.hubPosition, graphLayout.positionsById, stageIndexById]);
+
   const selectedNode = selectedNodeId && nodesById[selectedNodeId] ? nodesById[selectedNodeId] : null;
   const highlightedNodeId = selectedNode?.id || defaultNode?.id || null;
   const highlightedBranchKey = highlightedNodeId ? branchKeyByNodeId[highlightedNodeId] : null;
@@ -741,6 +997,14 @@ const TalentTree = () => {
       return { nodeId: selectedNode.id, values: nextValues };
     });
   };
+
+  const handleSelectNode = useCallback((nodeId) => {
+    setSelectedNodeId(nodeId);
+  }, []);
+
+  const handleCloseDetail = useCallback(() => {
+    setSelectedNodeId(null);
+  }, []);
 
   const progressMutation = useMutation({
     mutationFn: async ({ submitForReview }) => {
@@ -846,262 +1110,31 @@ const TalentTree = () => {
   }
 
   return (
-    <motion.div
+    <div
       className="talent-tree-page"
       data-testid="talent-tree-page"
       data-tree-theme={theme}
-      initial="hidden"
-      animate="show"
-      variants={motionList}
     >
       <div className="talent-tree-page-shell">
         <div className="talent-tree-page-glow talent-tree-page-glow-top" />
         <div className="talent-tree-page-glow talent-tree-page-glow-bottom" />
-
-        <div ref={viewportRef} className="talent-tree-cosmos" data-testid="talent-tree-canvas-panel">
-          <div
-            className="talent-tree-constellation"
-            data-testid="talent-tree-board"
-            style={{ width: `${graphLayout.width}px`, height: `${graphLayout.height}px` }}
-          >
-            {sectorPlanes.map((sectorPlane) => (
-              <div
-                key={`sector-${sectorPlane.sector}`}
-                className="talent-tree-sector-plane"
-                data-testid="talent-tree-sector-plane"
-                data-sector={sectorPlane.sector}
-                style={{
-                  left: `${graphLayout.hubPosition.x}px`,
-                  top: `${graphLayout.hubPosition.y}px`,
-                  '--sector-rgb': sectorPlane.accent,
-                  '--sector-angle': sectorPlane.angle,
-                  '--sector-length': `${sectorPlane.length}px`,
-                  '--sector-width': `${sectorPlane.width}px`,
-                }}
-              />
-            ))}
-
-            {branchEntries.map((branch) => {
-              const farthestNodeId = [...branch.nodes]
-                .sort(
-                  (left, right) =>
-                    (stageIndexById[right.stage_id] ?? 0) - (stageIndexById[left.stage_id] ?? 0) ||
-                    (nodeCategoryWeight[right.category] ?? 3) - (nodeCategoryWeight[left.category] ?? 3)
-                )
-                .map((node) => node.id)
-                .find((nodeId) => Boolean(graphLayout.positionsById[nodeId]));
-
-              const farthestPosition = farthestNodeId ? graphLayout.positionsById[farthestNodeId] : null;
-              if (!farthestPosition) {
-                return null;
-              }
-
-              const deltaX = farthestPosition.x - graphLayout.hubPosition.x;
-              const deltaY = farthestPosition.y - graphLayout.hubPosition.y;
-              const rayLength = Math.hypot(deltaX, deltaY) + 160;
-
-              return (
-                <div
-                  key={`ray-${branch.key}`}
-                  className={cn(
-                    'talent-tree-branch-ray',
-                    highlightedBranchKey === branch.key && 'is-emphasized'
-                  )}
-                  style={{
-                    left: `${graphLayout.hubPosition.x}px`,
-                    top: `${graphLayout.hubPosition.y}px`,
-                    '--ray-rgb': branch.rgb,
-                    '--ray-angle': `${Math.atan2(deltaY, deltaX)}rad`,
-                    '--ray-length': `${rayLength}px`,
-                  }}
-                />
-              );
-            })}
-
-            <svg
-              className="talent-tree-constellation-lines"
-              viewBox={`0 0 ${graphLayout.width} ${graphLayout.height}`}
-              aria-hidden="true"
-            >
-              {graphLayout.hubLinks.map((link) => {
-                const target = graphLayout.positionsById[link.target];
-                const branch = branchByKey[link.branchKey];
-                const targetNode = nodesById[link.target];
-                if (!target || !branch || !targetNode) {
-                  return null;
-                }
-
-                const lineRgb = resolveAccentRgb(targetNode.status, branch.rgb);
-                const path = buildConnectorPath(graphLayout.hubPosition, target);
-                const isHighlighted = highlightedBranchKey === branch.key;
-                const haloAlpha = targetNode.status === 'locked' ? (isDark ? 0.05 : 0.03) : isDark ? 0.12 : 0.08;
-                const lineAlpha =
-                  targetNode.status === 'locked'
-                    ? isDark
-                      ? 0.22
-                      : 0.12
-                    : isHighlighted
-                      ? isDark
-                        ? 0.88
-                        : 0.56
-                      : isDark
-                        ? 0.52
-                        : 0.34;
-
-                return (
-                  <g key={`hub-${link.target}`}>
-                    <path
-                      d={path}
-                      stroke={toCssRgb(lineRgb, haloAlpha)}
-                      strokeWidth="14"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      fill="none"
-                    />
-                    <path
-                      d={path}
-                      stroke={toCssRgb(lineRgb, lineAlpha)}
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      fill="none"
-                      strokeDasharray={targetNode.status === 'locked' ? '8 10' : undefined}
-                    />
-                  </g>
-                );
-              })}
-
-              {visibleEdges.map((edge) => {
-                const source = graphLayout.positionsById[edge.source];
-                const target = graphLayout.positionsById[edge.target];
-                const targetNode = nodesById[edge.target];
-                const sourceBranchKey = branchKeyByNodeId[edge.source];
-                const targetBranchKey = branchKeyByNodeId[edge.target];
-                const branch = branchByKey[targetBranchKey || sourceBranchKey];
-
-                if (!source || !target || !targetNode || !branch) {
-                  return null;
-                }
-
-                const isCrossBranch =
-                  Boolean(sourceBranchKey) && Boolean(targetBranchKey) && sourceBranchKey !== targetBranchKey;
-                const isHighlighted = highlightedBranchKey && (highlightedBranchKey === sourceBranchKey || highlightedBranchKey === targetBranchKey);
-                const lineRgb = isCrossBranch ? '148 163 184' : resolveAccentRgb(targetNode.status, branch.rgb);
-                const lineWidth = isCrossBranch ? 2 : edge.emphasis === 'strong' ? 4.2 : 3;
-                const path = buildConnectorPath(source, target);
-                const haloAlpha = isCrossBranch ? (isDark ? 0.03 : 0.02) : isDark ? 0.12 : 0.07;
-                const lineAlpha =
-                  targetNode.status === 'locked'
-                    ? isDark
-                      ? 0.16
-                      : 0.1
-                      : isCrossBranch
-                        ? isDark
-                        ? 0.24
-                        : 0.18
-                      : isHighlighted
-                        ? isDark
-                          ? 0.82
-                          : 0.5
-                        : isDark
-                          ? 0.44
-                          : 0.3;
-
-                return (
-                  <g key={`${edge.source}-${edge.target}`}>
-                    <path
-                      d={path}
-                      stroke={toCssRgb(lineRgb, haloAlpha)}
-                      strokeWidth={lineWidth + 8}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      fill="none"
-                    />
-                    <path
-                      d={path}
-                      stroke={toCssRgb(lineRgb, lineAlpha)}
-                      strokeWidth={lineWidth}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      fill="none"
-                      strokeDasharray={targetNode.status === 'locked' || isCrossBranch ? '7 10' : undefined}
-                    />
-                  </g>
-                );
-              })}
-            </svg>
-
-            <div
-              className="talent-tree-core"
-              data-testid="talent-tree-core"
-              style={{
-                left: `${graphLayout.hubPosition.x}px`,
-                top: `${graphLayout.hubPosition.y}px`,
-                '--core-gradient': coreGradient,
-              }}
-            >
-              <div className="talent-tree-core-shell">
-                <div className="talent-tree-core-prism">
-                  <div className="talent-tree-core-center">
-                    <Network className="h-8 w-8" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <motion.div variants={motionList}>
-              {orderedNodes.map((node) => {
-                const position = graphLayout.positionsById[node.id];
-                const branch = branchByKey[branchKeyByNodeId[node.id]];
-                if (!position || !branch) {
-                  return null;
-                }
-
-                const NodeGlyph = nodeGlyphByCategory[node.category] || Network;
-                const pointRgb = resolveAccentRgb(node.status, branch.rgb);
-                const pointGlowRgb = node.status === 'available' ? branch.glow : pointRgb;
-                const isSelected = selectedNode?.id === node.id;
-                const isGuided = !selectedNode && highlightedNodeId === node.id;
-                const pointSize =
-                  node.category === 'goal' ? '5.3rem' : node.category === 'foundation' ? '4.6rem' : '4rem';
-
-                return (
-                  <motion.button
-                    key={node.id}
-                    type="button"
-                    variants={motionItem}
-                    data-testid="talent-tree-node-medallion"
-                    data-node-status={node.status}
-                    aria-pressed={isSelected}
-                    aria-label={node.title}
-                    aria-haspopup="dialog"
-                    onClick={() => setSelectedNodeId(node.id)}
-                    className={cn(
-                      'talent-skill-point',
-                      isSelected && 'is-selected',
-                      isGuided && 'is-guided'
-                    )}
-                    style={{
-                      left: `${position.x}px`,
-                      top: `${position.y}px`,
-                      '--point-rgb': pointRgb,
-                      '--point-glow-rgb': pointGlowRgb,
-                      '--point-size': pointSize,
-                    }}
-                  >
-                    <span className="talent-skill-node" data-testid="talent-tree-node-ring">
-                      <span className="talent-skill-node-inner" data-testid="talent-tree-node-glyph">
-                        <NodeGlyph className="h-5 w-5" />
-                      </span>
-                      <span className="talent-skill-progress">{node.progress_percentage || 0}%</span>
-                    </span>
-                    <span className="talent-skill-label">{node.title}</span>
-                  </motion.button>
-                );
-              })}
-            </motion.div>
-          </div>
-        </div>
+        <TalentTreeCanvas
+          viewportRef={viewportRef}
+          graphLayout={graphLayout}
+          sectorPlanes={sectorPlanes}
+          rayDescriptors={rayDescriptors}
+          branchByKey={branchByKey}
+          branchKeyByNodeId={branchKeyByNodeId}
+          nodesById={nodesById}
+          highlightedBranchKey={highlightedBranchKey}
+          highlightedNodeId={highlightedNodeId}
+          visibleEdges={visibleEdges}
+          orderedNodes={orderedNodes}
+          selectedNodeId={selectedNode?.id || null}
+          coreGradient={coreGradient}
+          isDark={isDark}
+          onSelectNode={handleSelectNode}
+        />
 
         <AnimatePresence>
           {selectedNode ? (
@@ -1115,7 +1148,7 @@ const TalentTree = () => {
                 type="button"
                 className="talent-tree-detail-backdrop"
                 data-testid="talent-tree-detail-backdrop"
-                onClick={() => setSelectedNodeId(null)}
+                onClick={handleCloseDetail}
                 aria-label={copy.closeDetail}
               />
 
@@ -1134,7 +1167,7 @@ const TalentTree = () => {
               >
                 <button
                   type="button"
-                  onClick={() => setSelectedNodeId(null)}
+                  onClick={handleCloseDetail}
                   className="talent-tree-detail-close"
                   data-testid="talent-tree-detail-close"
                   aria-label={copy.closeDetail}
@@ -1393,7 +1426,7 @@ const TalentTree = () => {
           ) : null}
         </AnimatePresence>
       </div>
-    </motion.div>
+    </div>
   );
 };
 
