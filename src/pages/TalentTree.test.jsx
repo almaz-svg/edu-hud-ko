@@ -204,6 +204,24 @@ describe('TalentTree', () => {
     expect(screen.getByTestId('talent-tree-focus-panel')).toBeInTheDocument();
   });
 
+  it('keeps the focus summary in sync with the selected node state', async () => {
+    renderTalentTree();
+
+    expect(await screen.findByRole('heading', { name: /growth from student to strong specialist/i })).toBeInTheDocument();
+
+    const board = screen.getByTestId('talent-tree-board');
+    const focusPanel = screen.getByTestId('talent-tree-focus-panel');
+    const focusSummary = within(focusPanel).getByTestId('talent-tree-focus-summary');
+
+    expect(focusSummary).toHaveAttribute('data-node-status', 'available');
+    expect(within(focusSummary).getByText(/project link/i)).toBeInTheDocument();
+
+    fireEvent.click(within(board).getByRole('button', { name: /software engineer/i }));
+
+    expect(focusSummary).toHaveAttribute('data-node-status', 'goal');
+    expect(within(focusSummary).getByText(/test result/i)).toBeInTheDocument();
+  });
+
   it('switches the focus node when the user selects another stage in the sidebar', async () => {
     renderTalentTree();
 
@@ -211,11 +229,12 @@ describe('TalentTree', () => {
 
     const sidebar = screen.getByTestId('talent-tree-sidebar');
     const focusPanel = screen.getByTestId('talent-tree-focus-panel');
+    const focusSummary = within(focusPanel).getByTestId('talent-tree-focus-summary');
 
     fireEvent.click(within(sidebar).getByRole('button', { name: /specialization/i }));
 
     expect(within(focusPanel).getByText('Software Engineer')).toBeInTheDocument();
-    expect(within(focusPanel).getByText(/^Goal$/i)).toBeInTheDocument();
+    expect(focusSummary).toHaveAttribute('data-node-status', 'goal');
   });
 
   it('shows only proof methods supported by the selected node', async () => {
