@@ -758,31 +758,29 @@
   }
 
   .talent-tree-page-shell {
-    --tree-bg-start: #eef5fc;
-    --tree-bg-mid: #dce8f6;
-    --tree-bg-end: #f5f9fd;
-    --tree-glow-top-color: rgba(56, 189, 248, 0.16);
-    --tree-glow-bottom-color: rgba(251, 146, 60, 0.12);
+    --tree-bg-start: #d8ebff;
+    --tree-bg-mid: #a9d1f4;
+    --tree-bg-end: #f2dfb4;
+    --tree-glow-top-color: rgba(14, 165, 233, 0.26);
+    --tree-glow-bottom-color: rgba(249, 115, 22, 0.2);
     --tree-star-rgb: 15 23 42;
-    --tree-vignette: rgba(255, 255, 255, 0.18);
-    --tree-overlay-start: rgba(255, 255, 255, 0.16);
-    --tree-overlay-end: rgba(226, 232, 240, 0.22);
-    --tree-scroll-thumb: rgba(100, 116, 139, 0.22);
-    --tree-sector-surface: rgba(255, 255, 255, 0.5);
-    --tree-sector-border: rgba(148, 163, 184, 0.22);
-    --tree-sector-shadow: 0 28px 64px -44px rgba(37, 99, 235, 0.18);
-    --tree-sector-highlight: rgba(255, 255, 255, 0.55);
-    --tree-core-halo: rgba(14, 165, 233, 0.16);
+    --tree-vignette: rgba(30, 64, 175, 0.1);
+    --tree-overlay-start: rgba(255, 255, 255, 0.04);
+    --tree-overlay-end: rgba(147, 197, 253, 0.1);
+    --tree-scroll-thumb: rgba(14, 165, 233, 0.26);
+    --tree-ornament-fill: rgba(15, 78, 121, 0.2);
+    --tree-ornament-highlight: rgba(249, 115, 22, 0.12);
+    --tree-core-halo: rgba(14, 165, 233, 0.22);
     --tree-core-ring: rgba(100, 116, 139, 0.24);
     --tree-core-ring-soft: rgba(148, 163, 184, 0.18);
-    --tree-node-surface-top: rgba(255, 255, 255, 0.94);
-    --tree-node-surface-bottom: rgba(231, 239, 248, 0.98);
+    --tree-node-surface-top: rgba(255, 255, 255, 0.98);
+    --tree-node-surface-bottom: rgba(215, 229, 246, 0.98);
     --tree-node-shell-border: rgba(255, 255, 255, 0.84);
-    --tree-node-inner-end: rgba(226, 232, 240, 0.94);
-    --tree-node-progress-bg: rgba(255, 255, 255, 0.94);
-    --tree-node-progress-text: rgba(15, 23, 42, 0.94);
-    --tree-label-color: rgba(51, 65, 85, 0.8);
-    --tree-label-active: rgba(15, 23, 42, 0.96);
+    --tree-node-inner-end: rgba(221, 232, 246, 0.96);
+    --tree-node-progress-bg: rgba(255, 255, 255, 0.98);
+    --tree-node-progress-text: rgba(15, 23, 42, 0.98);
+    --tree-label-color: rgba(15, 23, 42, 0.88);
+    --tree-label-active: rgba(2, 8, 23, 1);
     --tree-label-shadow: 0 14px 32px rgba(255, 255, 255, 0.88);
     --tree-backdrop: rgba(226, 232, 240, 0.54);
     --tree-detail-surface-top: rgba(255, 255, 255, 0.96);
@@ -836,10 +834,8 @@
     --tree-overlay-start: rgba(4, 10, 18, 0.08);
     --tree-overlay-end: rgba(4, 10, 18, 0.34);
     --tree-scroll-thumb: rgba(148, 163, 184, 0.22);
-    --tree-sector-surface: rgba(8, 15, 28, 0.26);
-    --tree-sector-border: rgba(148, 163, 184, 0.14);
-    --tree-sector-shadow: 0 30px 70px -52px rgba(2, 8, 23, 0.78);
-    --tree-sector-highlight: rgba(255, 255, 255, 0.08);
+    --tree-ornament-fill: rgba(125, 211, 252, 0.1);
+    --tree-ornament-highlight: rgba(250, 204, 21, 0.06);
     --tree-core-halo: rgba(56, 189, 248, 0.12);
     --tree-core-ring: rgba(148, 163, 184, 0.18);
     --tree-core-ring-soft: rgba(148, 163, 184, 0.12);
@@ -895,13 +891,10 @@
 
   .talent-tree-page-shell::before {
     background-image:
-      radial-gradient(circle at 12% 18%, rgb(var(--tree-star-rgb) / 0.2) 0 1.2px, transparent 1.4px),
-      radial-gradient(circle at 30% 72%, rgb(var(--tree-star-rgb) / 0.14) 0 1px, transparent 1.2px),
-      radial-gradient(circle at 68% 22%, rgb(var(--tree-star-rgb) / 0.18) 0 1.3px, transparent 1.5px),
-      radial-gradient(circle at 80% 56%, rgb(var(--tree-star-rgb) / 0.12) 0 1px, transparent 1.2px),
-      radial-gradient(circle at 54% 86%, rgb(var(--tree-star-rgb) / 0.16) 0 1.1px, transparent 1.3px),
-      radial-gradient(circle at 88% 14%, rgb(var(--tree-star-rgb) / 0.1) 0 0.9px, transparent 1.1px);
-    opacity: 1;
+      radial-gradient(circle at 18% 20%, rgb(var(--tree-star-rgb) / 0.12) 0 1.1px, transparent 1.3px),
+      radial-gradient(circle at 74% 28%, rgb(var(--tree-star-rgb) / 0.1) 0 1px, transparent 1.2px),
+      radial-gradient(circle at 60% 78%, rgb(var(--tree-star-rgb) / 0.08) 0 1px, transparent 1.2px);
+    opacity: 0.45;
   }
 
   .talent-tree-page-shell::after {
@@ -931,6 +924,42 @@
     bottom: -9rem;
     left: -4rem;
     background: var(--tree-glow-bottom-color);
+  }
+
+  .talent-tree-page-pattern {
+    --tree-ornament-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160' fill='none' stroke='black' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M80 80C80 58 64 44 42 44C30 44 22 52 22 64C22 76 30 84 42 84C52 84 60 78 60 68C60 60 54 54 46 54'/%3E%3Cpath d='M80 80C80 58 96 44 118 44C130 44 138 52 138 64C138 76 130 84 118 84C108 84 100 78 100 68C100 60 106 54 114 54'/%3E%3Cpath d='M80 80C58 80 44 64 44 42C44 30 52 22 64 22C76 22 84 30 84 42C84 52 78 60 68 60C60 60 54 54 54 46'/%3E%3Cpath d='M80 80C58 80 44 96 44 118C44 130 52 138 64 138C76 138 84 130 84 118C84 108 78 100 68 100C60 100 54 106 54 114'/%3E%3Cpath d='M80 80C102 80 116 96 116 118C116 130 108 138 96 138C84 138 76 130 76 118C76 108 82 100 92 100C100 100 106 106 106 114'/%3E%3Cpath d='M80 80C102 80 116 64 116 42C116 30 108 22 96 22C84 22 76 30 76 42C76 52 82 60 92 60C100 60 106 54 106 46'/%3E%3Cpath d='M80 46L114 80L80 114L46 80Z'/%3E%3Ccircle cx='80' cy='80' r='10'/%3E%3C/svg%3E");
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .talent-tree-page-pattern::before,
+  .talent-tree-page-pattern::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .talent-tree-page-pattern::before {
+    background: var(--tree-ornament-fill);
+    opacity: 0.7;
+    -webkit-mask-image: var(--tree-ornament-mask);
+    -webkit-mask-repeat: repeat;
+    -webkit-mask-position: center;
+    -webkit-mask-size: 240px 240px;
+    mask-image: var(--tree-ornament-mask);
+    mask-repeat: repeat;
+    mask-position: center;
+    mask-size: 240px 240px;
+  }
+
+  .talent-tree-page-pattern::after {
+    inset: 4%;
+    background: radial-gradient(circle at center, var(--tree-ornament-highlight), transparent 72%);
+    opacity: 0.8;
   }
 
   .talent-tree-meta-chip {
@@ -994,42 +1023,6 @@
     position: relative;
     isolation: isolate;
     contain: layout paint;
-  }
-
-  .talent-tree-sector-plane {
-    position: absolute;
-    z-index: 0;
-    width: var(--sector-length);
-    height: var(--sector-width);
-    pointer-events: none;
-    transform-origin: 0 50%;
-    transform: translateY(-50%) rotate(var(--sector-angle));
-    filter: saturate(1.03);
-  }
-
-  .talent-tree-sector-plane::before,
-  .talent-tree-sector-plane::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 999px;
-  }
-
-  .talent-tree-sector-plane::before {
-    border: 1px solid var(--tree-sector-border);
-    background:
-      linear-gradient(90deg, rgb(var(--sector-rgb) / 0.08), transparent 72%),
-      linear-gradient(180deg, var(--tree-sector-surface), transparent);
-    clip-path: polygon(10% 50%, 24% 6%, 100% 16%, 100% 84%, 24% 94%);
-    box-shadow: var(--tree-sector-shadow);
-  }
-
-  .talent-tree-sector-plane::after {
-    inset: 12% 8%;
-    background: linear-gradient(90deg, transparent, rgb(var(--sector-rgb) / 0.06) 32%, var(--tree-sector-highlight) 54%, transparent 86%);
-    clip-path: polygon(4% 50%, 22% 10%, 100% 24%, 100% 76%, 22% 90%);
-    filter: blur(8px);
-    opacity: 0.42;
   }
 
   .talent-tree-branch-ray {
