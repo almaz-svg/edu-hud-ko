@@ -190,16 +190,53 @@ const DEFAULT_FORM_STATE = {
   notes: '',
 };
 
-const branchPalette = [
-  { rgb: '255 123 92', glow: '255 191 170' },
-  { rgb: '94 221 255', glow: '198 241 255' },
-  { rgb: '109 134 170', glow: '182 197 218' },
-  { rgb: '255 165 94', glow: '255 210 162' },
-  { rgb: '114 178 255', glow: '205 228 255' },
-  { rgb: '122 140 166', glow: '191 201 216' },
-];
+const branchPaletteBySector = {
+  apex: [
+    { rgb: '255 123 92', glow: '255 191 170' },
+    { rgb: '255 165 94', glow: '255 210 162' },
+    { rgb: '255 98 76', glow: '255 176 160' },
+  ],
+  right: [
+    { rgb: '94 221 255', glow: '198 241 255' },
+    { rgb: '114 178 255', glow: '205 228 255' },
+    { rgb: '76 236 234', glow: '183 250 246' },
+  ],
+  left: [
+    { rgb: '109 134 170', glow: '182 197 218' },
+    { rgb: '122 140 166', glow: '191 201 216' },
+    { rgb: '142 152 176', glow: '212 218 231' },
+  ],
+};
 
-const anglePreset = [-92, 34, 148, -34, -148, 92, 0];
+const sectorProfiles = {
+  apex: {
+    anchor: { x: 0, y: -1 },
+    tangent: { x: 1, y: 0 },
+    baseRadius: 214,
+    depthStep: 150,
+    branchSpread: 126,
+    clusterSpread: 82,
+    depthDrift: { x: 0, y: -10 },
+  },
+  right: {
+    anchor: { x: 0.82, y: 0.57 },
+    tangent: { x: -0.57, y: 0.82 },
+    baseRadius: 198,
+    depthStep: 146,
+    branchSpread: 114,
+    clusterSpread: 76,
+    depthDrift: { x: 16, y: 14 },
+  },
+  left: {
+    anchor: { x: -0.82, y: 0.57 },
+    tangent: { x: -0.57, y: -0.82 },
+    baseRadius: 198,
+    depthStep: 146,
+    branchSpread: 114,
+    clusterSpread: 76,
+    depthDrift: { x: -16, y: 14 },
+  },
+};
 
 const nodeGlyphByCategory = {
   foundation: GraduationCap,
@@ -249,6 +286,14 @@ const resolveAccentRgb = (status, fallbackRgb) => {
     return fallbackRgb;
   }
   return statusRgbMap[status] || fallbackRgb;
+};
+
+const getBranchSector = (branchIndex) => {
+  if (branchIndex === 0) {
+    return 'apex';
+  }
+
+  return branchIndex % 2 === 1 ? 'right' : 'left';
 };
 
 const getBranchKey = (node, firstStageId) => {
@@ -410,7 +455,7 @@ const TalentTree = () => {
       grouped.get(branchKey).push(node);
     });
 
-    return Array.from(grouped.entries())
+    const sortedBranches = Array.from(grouped.entries())
       .sort(([leftKey, leftNodes], [rightKey, rightNodes]) => {
         const leftMinStage = Math.min(...leftNodes.map((node) => stageIndexById[node.stage_id] ?? 0));
         const rightMinStage = Math.min(...rightNodes.map((node) => stageIndexById[node.stage_id] ?? 0));
@@ -425,14 +470,25 @@ const TalentTree = () => {
           return leftMinStage - rightMinStage;
         }
         return leftKey.localeCompare(rightKey);
-      })
-      .map(([key, nodes], index) => ({
+      });
+
+    const sectorCounts = { apex: 0, right: 0, left: 0 };
+
+    return sortedBranches.map(([key, nodes], index) => {
+      const sector = getBranchSector(index);
+      const sectorPalette = branchPaletteBySector[sector];
+      const sectorSlot = sectorCounts[sector];
+      sectorCounts[sector] += 1;
+
+      return {
         key,
         nodes,
-        angle: anglePreset[index] ?? anglePreset[anglePreset.length - 1] + index * 24,
-        ...branchPalette[index % branchPalette.length],
+        sector,
+        sectorSlot,
+        ...sectorPalette[sectorSlot % sectorPalette.length],
         label: professionNameBySlug[key] || stageTitleById[key] || `${copy.lane}: ${key}`,
-      }));
+      };
+    });
   }, [orderedNodes, firstStageId, stageIndexById, professionNameBySlug, stageTitleById, copy.lane]);
 
   const branchByKey = useMemo(
@@ -449,12 +505,21 @@ const TalentTree = () => {
   );
 
   const graphLayout = useMemo(() => {
-    const center = { x: 820, y: 620 };
+    const center = { x: 900, y: 680 };
     const rawPositions = {};
     const hubLinks = [];
+    const branchCountBySector = branchEntries.reduce(
+      (counts, branch) => ({
+        ...counts,
+        [branch.sector]: (counts[branch.sector] || 0) + 1,
+      }),
+      { apex: 0, right: 0, left: 0 }
+    );
 
-    branchEntries.forEach((branch, branchIndex) => {
-      const angleRad = (branch.angle * Math.PI) / 180;
+    branchEntries.forEach((branch) => {
+      const sectorProfile = sectorProfiles[branch.sector] || sectorProfiles.apex;
+      const sectorCount = branchCountBySector[branch.sector] || 1;
+      const branchCenterOffset = (branch.sectorSlot - (sectorCount - 1) / 2) * sectorProfile.branchSpread;
       const depthGroups = new Map();
 
       branch.nodes.forEach((node) => {
@@ -477,11 +542,22 @@ const TalentTree = () => {
           });
 
           sortedCluster.forEach((node, clusterIndex) => {
-            const lateralOffset = (clusterIndex - (sortedCluster.length - 1) / 2) * 90;
-            const radius = 220 + depthIndex * 168 + (branchIndex === 0 ? 0 : 18);
+            const lateralOffset =
+              branchCenterOffset +
+              (clusterIndex - (sortedCluster.length - 1) / 2) * sectorProfile.clusterSpread;
+            const radius = sectorProfile.baseRadius + depthIndex * sectorProfile.depthStep;
+
             rawPositions[node.id] = {
-              x: center.x + Math.cos(angleRad) * radius + Math.cos(angleRad + Math.PI / 2) * lateralOffset,
-              y: center.y + Math.sin(angleRad) * radius + Math.sin(angleRad + Math.PI / 2) * lateralOffset,
+              x:
+                center.x +
+                sectorProfile.anchor.x * radius +
+                sectorProfile.tangent.x * lateralOffset +
+                sectorProfile.depthDrift.x * depthIndex,
+              y:
+                center.y +
+                sectorProfile.anchor.y * radius +
+                sectorProfile.tangent.y * lateralOffset +
+                sectorProfile.depthDrift.y * depthIndex,
               branchKey: branch.key,
             };
           });
@@ -498,7 +574,7 @@ const TalentTree = () => {
     const maxX = Math.max(center.x, ...positions.map((point) => point.x));
     const minY = Math.min(center.y, ...positions.map((point) => point.y));
     const maxY = Math.max(center.y, ...positions.map((point) => point.y));
-    const padding = 260;
+    const padding = 320;
     const offsetX = padding - minX;
     const offsetY = padding - minY;
 
@@ -582,16 +658,11 @@ const TalentTree = () => {
     copy.noData;
   const selectedStageLabel = selectedNode?.stage_id ? stageTitleById[selectedNode.stage_id] : null;
   const coreGradient = useMemo(() => {
-    if (!branchEntries.length) {
-      return 'conic-gradient(from 0deg, #1d4ed8 0deg 120deg, #06b6d4 120deg 240deg, #f97316 240deg 360deg)';
-    }
+    const apexColor = branchEntries.find((branch) => branch.sector === 'apex')?.rgb || '255 123 92';
+    const rightColor = branchEntries.find((branch) => branch.sector === 'right')?.rgb || '94 221 255';
+    const leftColor = branchEntries.find((branch) => branch.sector === 'left')?.rgb || '109 134 170';
 
-    const step = 360 / branchEntries.length;
-    const stops = branchEntries.map(
-      (branch, index) =>
-        `rgb(${branch.rgb}) ${Math.round(index * step)}deg ${Math.round((index + 1) * step)}deg`
-    );
-    return `conic-gradient(from 0deg, ${stops.join(', ')})`;
+    return `conic-gradient(from -24deg, rgb(${apexColor}) 0deg 118deg, rgb(${rightColor}) 118deg 236deg, rgb(${leftColor}) 236deg 360deg)`;
   }, [branchEntries]);
 
   const updateForm = (updater) => {
