@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { skillsAPI } from '../api/axios';
+import { useTheme } from '../context/useTheme';
 import { cn } from '../utils/cn';
 import { usePageTranslations } from '../utils/usePageTranslations';
 
@@ -319,6 +320,7 @@ const buildConnectorPath = (source, target) => `M ${source.x} ${source.y} L ${ta
 
 const TalentTree = () => {
   const { language, localizeEntityField, t } = usePageTranslations('talentTree', messages);
+  const { theme, isDark } = useTheme();
   const queryClient = useQueryClient();
   const viewportRef = useRef(null);
   const hasCenteredRef = useRef(false);
@@ -596,6 +598,47 @@ const TalentTree = () => {
     };
   }, [branchEntries, stageIndexById]);
 
+  const sectorPlanes = useMemo(() => {
+    return ['apex', 'left', 'right']
+      .map((sector) => {
+        const sectorBranches = branchEntries.filter((branch) => branch.sector === sector);
+        const points = sectorBranches.flatMap((branch) =>
+          branch.nodes
+            .map((node) => graphLayout.positionsById[node.id])
+            .filter(Boolean)
+        );
+
+        if (!points.length) {
+          return null;
+        }
+
+        const avgX = points.reduce((sum, point) => sum + point.x, 0) / points.length;
+        const avgY = points.reduce((sum, point) => sum + point.y, 0) / points.length;
+        const maxDistance =
+          Math.max(
+            ...points.map((point) =>
+              Math.hypot(point.x - graphLayout.hubPosition.x, point.y - graphLayout.hubPosition.y)
+            )
+          ) + (sector === 'apex' ? 220 : 260);
+        const spanX = Math.max(...points.map((point) => point.x)) - Math.min(...points.map((point) => point.x));
+        const spanY = Math.max(...points.map((point) => point.y)) - Math.min(...points.map((point) => point.y));
+        const width = Math.max(
+          sector === 'apex' ? 280 : 340,
+          (sector === 'apex' ? spanX : spanY) + (sector === 'apex' ? 260 : 220)
+        );
+        const accent = sectorBranches[0]?.rgb || '148 163 184';
+
+        return {
+          sector,
+          accent,
+          width,
+          length: maxDistance,
+          angle: `${Math.atan2(avgY - graphLayout.hubPosition.y, avgX - graphLayout.hubPosition.x)}rad`,
+        };
+      })
+      .filter(Boolean);
+  }, [branchEntries, graphLayout.hubPosition, graphLayout.positionsById]);
+
   const selectedNode = selectedNodeId && nodesById[selectedNodeId] ? nodesById[selectedNodeId] : null;
   const highlightedNodeId = selectedNode?.id || defaultNode?.id || null;
   const highlightedBranchKey = highlightedNodeId ? branchKeyByNodeId[highlightedNodeId] : null;
@@ -784,6 +827,7 @@ const TalentTree = () => {
     <motion.div
       className="talent-tree-page"
       data-testid="talent-tree-page"
+      data-tree-theme={theme}
       initial="hidden"
       animate="show"
       variants={motionList}
@@ -798,6 +842,23 @@ const TalentTree = () => {
             data-testid="talent-tree-board"
             style={{ width: `${graphLayout.width}px`, height: `${graphLayout.height}px` }}
           >
+            {sectorPlanes.map((sectorPlane) => (
+              <div
+                key={`sector-${sectorPlane.sector}`}
+                className="talent-tree-sector-plane"
+                data-testid="talent-tree-sector-plane"
+                data-sector={sectorPlane.sector}
+                style={{
+                  left: `${graphLayout.hubPosition.x}px`,
+                  top: `${graphLayout.hubPosition.y}px`,
+                  '--sector-rgb': sectorPlane.accent,
+                  '--sector-angle': sectorPlane.angle,
+                  '--sector-length': `${sectorPlane.length}px`,
+                  '--sector-width': `${sectorPlane.width}px`,
+                }}
+              />
+            ))}
+
             {branchEntries.map((branch) => {
               const farthestNodeId = [...branch.nodes]
                 .sort(
@@ -850,12 +911,26 @@ const TalentTree = () => {
 
                 const lineRgb = resolveAccentRgb(targetNode.status, branch.rgb);
                 const path = buildConnectorPath(graphLayout.hubPosition, target);
+                const isHighlighted = highlightedBranchKey === branch.key;
+                const haloAlpha = targetNode.status === 'locked' ? (isDark ? 0.05 : 0.03) : isDark ? 0.12 : 0.08;
+                const lineAlpha =
+                  targetNode.status === 'locked'
+                    ? isDark
+                      ? 0.22
+                      : 0.12
+                    : isHighlighted
+                      ? isDark
+                        ? 0.88
+                        : 0.56
+                      : isDark
+                        ? 0.52
+                        : 0.34;
 
                 return (
                   <g key={`hub-${link.target}`}>
                     <path
                       d={path}
-                      stroke={toCssRgb(lineRgb, 0.14)}
+                      stroke={toCssRgb(lineRgb, haloAlpha)}
                       strokeWidth="14"
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -863,7 +938,7 @@ const TalentTree = () => {
                     />
                     <path
                       d={path}
-                      stroke={toCssRgb(lineRgb, targetNode.status === 'locked' ? 0.24 : 0.88)}
+                      stroke={toCssRgb(lineRgb, lineAlpha)}
                       strokeWidth="4"
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -878,21 +953,43 @@ const TalentTree = () => {
                 const source = graphLayout.positionsById[edge.source];
                 const target = graphLayout.positionsById[edge.target];
                 const targetNode = nodesById[edge.target];
-                const branch = branchByKey[branchKeyByNodeId[edge.target] || branchKeyByNodeId[edge.source]];
+                const sourceBranchKey = branchKeyByNodeId[edge.source];
+                const targetBranchKey = branchKeyByNodeId[edge.target];
+                const branch = branchByKey[targetBranchKey || sourceBranchKey];
 
                 if (!source || !target || !targetNode || !branch) {
                   return null;
                 }
 
-                const lineRgb = resolveAccentRgb(targetNode.status, branch.rgb);
-                const lineWidth = edge.emphasis === 'strong' ? 4.2 : 3;
+                const isCrossBranch =
+                  Boolean(sourceBranchKey) && Boolean(targetBranchKey) && sourceBranchKey !== targetBranchKey;
+                const isHighlighted = highlightedBranchKey && (highlightedBranchKey === sourceBranchKey || highlightedBranchKey === targetBranchKey);
+                const lineRgb = isCrossBranch ? '148 163 184' : resolveAccentRgb(targetNode.status, branch.rgb);
+                const lineWidth = isCrossBranch ? 2 : edge.emphasis === 'strong' ? 4.2 : 3;
                 const path = buildConnectorPath(source, target);
+                const haloAlpha = isCrossBranch ? (isDark ? 0.03 : 0.02) : isDark ? 0.12 : 0.07;
+                const lineAlpha =
+                  targetNode.status === 'locked'
+                    ? isDark
+                      ? 0.16
+                      : 0.1
+                    : isCrossBranch
+                      ? isDark
+                        ? 0.18
+                        : 0.14
+                      : isHighlighted
+                        ? isDark
+                          ? 0.82
+                          : 0.5
+                        : isDark
+                          ? 0.44
+                          : 0.3;
 
                 return (
                   <g key={`${edge.source}-${edge.target}`}>
                     <path
                       d={path}
-                      stroke={toCssRgb(lineRgb, targetNode.status === 'locked' ? 0.08 : 0.14)}
+                      stroke={toCssRgb(lineRgb, haloAlpha)}
                       strokeWidth={lineWidth + 8}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -900,12 +997,12 @@ const TalentTree = () => {
                     />
                     <path
                       d={path}
-                      stroke={toCssRgb(lineRgb, targetNode.status === 'locked' ? 0.24 : 0.84)}
+                      stroke={toCssRgb(lineRgb, lineAlpha)}
                       strokeWidth={lineWidth}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       fill="none"
-                      strokeDasharray={targetNode.status === 'locked' ? '7 10' : undefined}
+                      strokeDasharray={targetNode.status === 'locked' || isCrossBranch ? '7 10' : undefined}
                     />
                   </g>
                 );
@@ -1007,6 +1104,7 @@ const TalentTree = () => {
                 transition={{ duration: 0.22, ease: 'easeOut' }}
                 data-testid="talent-tree-detail-panel"
                 data-node-status={selectedNode.status}
+                data-tree-theme={theme}
                 className="talent-tree-detail-panel"
                 style={{
                   '--detail-rgb': selectedBranch ? resolveAccentRgb(selectedNode.status, selectedBranch.rgb) : '90 214 255',
@@ -1042,8 +1140,8 @@ const TalentTree = () => {
                       ) : null}
                     </div>
 
-                    <h2 className="mt-4 text-2xl font-semibold text-white">{selectedNode.title}</h2>
-                    <p className="mt-3 text-sm leading-7 text-slate-200/78">{focusDescription}</p>
+                    <h2 className="talent-tree-detail-title mt-4 text-2xl font-semibold">{selectedNode.title}</h2>
+                    <p className="talent-tree-detail-copy mt-3 text-sm leading-7">{focusDescription}</p>
 
                     <div className="mt-4 flex flex-wrap items-center gap-2">
                       <span className="talent-tree-detail-chip">
@@ -1159,7 +1257,7 @@ const TalentTree = () => {
                   <label className="block md:col-span-2">
                     <div className="mb-2 flex items-center justify-between gap-3">
                       <span className="talent-tree-detail-label">{copy.progressLabel}</span>
-                      <span className="text-sm font-semibold text-white">{form.progress_percentage}%</span>
+                      <span className="talent-tree-detail-value text-sm font-semibold">{form.progress_percentage}%</span>
                     </div>
                     <input
                       type="range"
@@ -1199,10 +1297,10 @@ const TalentTree = () => {
                 {visibleFeedback ? (
                   <div
                     className={cn(
-                      'mt-5 rounded-3xl px-4 py-3 text-sm',
+                      'talent-tree-feedback mt-5 rounded-3xl px-4 py-3 text-sm',
                       visibleFeedback.type === 'success'
-                        ? 'bg-emerald-500/12 text-emerald-200'
-                        : 'bg-rose-500/12 text-rose-200'
+                        ? 'is-success'
+                        : 'is-error'
                     )}
                   >
                     {visibleFeedback.text}
@@ -1233,7 +1331,7 @@ const TalentTree = () => {
                 </div>
 
                 <div className="mt-6">
-                  <div className="text-sm font-semibold text-white">{copy.proof}</div>
+                  <div className="talent-tree-proof-heading text-sm font-semibold">{copy.proof}</div>
                   <div className="mt-3 grid gap-3 md:grid-cols-2">
                     {visibleProofMethods.length ? (
                       visibleProofMethods.map((method) => (
@@ -1243,28 +1341,28 @@ const TalentTree = () => {
                           data-is-current={method.code === form.proof_method}
                         >
                           <div className="flex items-center justify-between gap-3">
-                            <div className="font-semibold text-white">{method.label}</div>
+                            <div className="talent-tree-proof-title font-semibold">{method.label}</div>
                             <div
                               className={cn(
-                                'rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em]',
+                                'talent-tree-proof-state rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em]',
                                 method.enabled
-                                  ? 'bg-emerald-500/12 text-emerald-200'
-                                  : 'bg-slate-500/12 text-slate-300'
+                                  ? 'is-enabled'
+                                  : 'is-planned'
                               )}
                             >
                               {method.enabled ? copy.activeNow : copy.planned}
                             </div>
                           </div>
-                          <div className="mt-2 text-sm leading-6 text-slate-200/72">{method.description}</div>
+                          <div className="talent-tree-proof-copy mt-2 text-sm leading-6">{method.description}</div>
                           {method.code === form.proof_method || method.default_for_now ? (
-                            <div className="mt-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-200">
+                            <div className="talent-tree-proof-current mt-3 text-[11px] font-semibold uppercase tracking-[0.18em]">
                               {copy.currentProof}
                             </div>
                           ) : null}
                         </div>
                       ))
                     ) : (
-                      <div className="talent-tree-proof-card text-sm text-slate-200/72">{copy.noData}</div>
+                      <div className="talent-tree-proof-card talent-tree-proof-copy text-sm">{copy.noData}</div>
                     )}
                   </div>
                 </div>
