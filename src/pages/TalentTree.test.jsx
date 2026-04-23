@@ -149,19 +149,59 @@ describe('TalentTree', () => {
     cleanup();
   });
 
-  it('renders desktop workspace zones with sidebar, canvas, and focus panel', async () => {
+  it('renders the route board with medallion selectors and state markers', async () => {
+    renderTalentTree();
+
+    expect(await screen.findByRole('heading', { name: /growth from student to strong specialist/i })).toBeInTheDocument();
+
+    const board = screen.getByTestId('talent-tree-board');
+    const medallions = within(board).getAllByTestId('talent-tree-node-medallion');
+
+    expect(medallions).toHaveLength(2);
+    expect(medallions[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(medallions[0]).toHaveAttribute('data-node-status', 'available');
+  });
+
+  it('uses board-oriented copy for the canvas heading and view controls', async () => {
     renderTalentTree();
 
     expect(await screen.findByRole('heading', { name: /growth from student to strong specialist/i })).toBeInTheDocument();
 
     const sidebar = screen.getByTestId('talent-tree-sidebar');
     const canvasPanel = screen.getByTestId('talent-tree-canvas-panel');
-    const focusPanel = screen.getByTestId('talent-tree-focus-panel');
 
-    expect(within(sidebar).getByText(/next steps/i)).toBeInTheDocument();
-    expect(within(canvasPanel).getByRole('heading', { name: /branch map/i })).toBeInTheDocument();
-    expect(within(focusPanel).getByText(/focus node/i)).toBeInTheDocument();
-    expect(within(focusPanel).getByDisplayValue('Project link')).toBeInTheDocument();
+    expect(within(canvasPanel).getByRole('heading', { name: /route board/i })).toBeInTheDocument();
+    expect(within(sidebar).getByRole('button', { name: /^overview$/i })).toBeInTheDocument();
+    expect(within(sidebar).getByRole('button', { name: /^route$/i })).toBeInTheDocument();
+    expect(within(sidebar).getByRole('button', { name: /^detail$/i })).toBeInTheDocument();
+  });
+
+  it('renders medallion internals for ring and glyph and keeps selection in sync', async () => {
+    renderTalentTree();
+
+    expect(await screen.findByTestId('talent-tree-board')).toBeInTheDocument();
+
+    const board = screen.getByTestId('talent-tree-board');
+    const foundationNode = within(board).getByRole('button', { name: /logic and structured thinking/i });
+
+    expect(within(foundationNode).getByTestId('talent-tree-node-ring')).toBeInTheDocument();
+    expect(within(foundationNode).getByTestId('talent-tree-node-glyph')).toBeInTheDocument();
+
+    fireEvent.click(within(board).getByRole('button', { name: /software engineer/i }));
+
+    expect(foundationNode).toHaveAttribute('aria-pressed', 'false');
+    expect(within(board).getByRole('button', { name: /software engineer/i })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('keeps a compact hero above the tactical workspace', async () => {
+    renderTalentTree();
+
+    const hero = await screen.findByTestId('talent-tree-hero');
+
+    expect(within(hero).getByRole('heading', { name: /growth from student to strong specialist/i })).toBeInTheDocument();
+    expect(screen.getByTestId('talent-tree-sidebar')).toBeInTheDocument();
+    expect(screen.getByTestId('talent-tree-canvas-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('talent-tree-focus-panel')).toBeInTheDocument();
   });
 
   it('switches the focus node when the user selects another stage in the sidebar', async () => {
