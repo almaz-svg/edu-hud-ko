@@ -871,6 +871,13 @@ const TalentTree = () => {
   const visibleNextActions = treeData.next_actions?.length ? treeData.next_actions : [copy.noData];
   const visibleSourceNotes = treeData.source_notes?.length ? treeData.source_notes : [copy.noData];
   const selectedStage = stageGroups.find((stage) => stage.id === selectedNode?.stage_id) || null;
+  const SelectedNodeGlyph = selectedNode ? nodeGlyphByCategory[selectedNode.category] || Network : Network;
+  const selectedNodeProgress = Math.max(0, Math.min(100, Number(selectedNode?.progress_percentage) || 0));
+  const selectedNodeStatusLabel =
+    copy.statuses[selectedNode?.status] || selectedNode?.status || copy.selectPlaceholder;
+  const selectedNodeProofLabel =
+    (selectedNode?.proof_type && (proofMethodByCode[selectedNode.proof_type]?.label || selectedNode.proof_type)) ||
+    copy.noData;
 
   if (isLoading) {
     return (
@@ -1301,6 +1308,7 @@ const TalentTree = () => {
         <motion.aside
           variants={motionItem}
           data-testid="talent-tree-focus-panel"
+          data-node-status={selectedNode?.status || 'none'}
           className="space-y-4 talent-focus-stack xl:sticky xl:top-6 xl:max-h-[calc(100vh-1.5rem)] xl:overflow-y-auto xl:pr-1"
         >
           <Card className="student-cta-card rounded-4xl p-6">
@@ -1311,22 +1319,57 @@ const TalentTree = () => {
                   {copy.focusNode}
                 </div>
 
-                <div className="rounded-[1.5rem] border app-border bg-white/65 px-4 py-4">
-                  <div className="text-[11px] uppercase tracking-[0.18em] app-text-muted">
-                    {copy.statuses[selectedNode?.status] || selectedNode?.status || copy.selectPlaceholder}
-                  </div>
-                  <div className="mt-2 text-2xl font-semibold text-(--text)">
-                    {selectedNode?.title || copy.selectPlaceholder}
-                  </div>
-                  <p className="mt-3 text-sm leading-6 app-text-muted">{focusDescription}</p>
-                  {selectedNode ? (
-                    <div className="mt-4 flex flex-wrap items-center gap-3">
-                      <div className="rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">
-                        {selectedNode.progress_percentage}% {copy.progressLabel.toLowerCase()}
+                <div
+                  data-testid="talent-tree-focus-summary"
+                  data-node-status={selectedNode?.status || 'none'}
+                  className="talent-focus-summary rounded-[1.5rem] px-4 py-4"
+                >
+                  <div className="flex items-start gap-4">
+                    <div
+                      className="talent-focus-ring"
+                      style={{ '--node-progress': `${selectedNodeProgress}%` }}
+                    >
+                      <div className="talent-focus-glyph">
+                        <SelectedNodeGlyph className="h-5 w-5" />
                       </div>
-                      {selectedNode.updated_at ? (
-                        <div className="text-xs app-text-muted">{selectedNode.updated_at}</div>
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="talent-focus-status">{selectedNodeStatusLabel}</div>
+                        {selectedNode?.lane ? (
+                          <div className="talent-focus-chip">
+                            {copy.lane}: {selectedNode.lane}
+                          </div>
+                        ) : null}
+                      </div>
+
+                      <div className="mt-3 text-2xl font-semibold text-(--text)">
+                        {selectedNode?.title || copy.selectPlaceholder}
+                      </div>
+                      <p className="mt-3 text-sm leading-6 app-text-muted">{focusDescription}</p>
+
+                      {selectedNode ? (
+                        <div className="mt-4 flex flex-wrap items-center gap-2">
+                          <div className="talent-focus-chip">
+                            {selectedNodeProgress}% {copy.progressLabel.toLowerCase()}
+                          </div>
+                          <div className="talent-focus-chip">{selectedNodeProofLabel}</div>
+                          {selectedNode.updated_at ? (
+                            <div className="talent-focus-chip">{selectedNode.updated_at}</div>
+                          ) : null}
+                        </div>
                       ) : null}
+                    </div>
+                  </div>
+
+                  {selectedNode ? (
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                      {selectedNode.tags?.slice(0, 3).map((tag) => (
+                        <span key={`${selectedNode.id}-focus-${tag}`} className="talent-focus-tag">
+                          {tag}
+                        </span>
+                      ))}
                     </div>
                   ) : null}
                 </div>
@@ -1525,7 +1568,8 @@ const TalentTree = () => {
               {(visibleProofMethods.length ? visibleProofMethods : []).map((method) => (
                 <div
                   key={method.code}
-                  className="rounded-[1.3rem] border app-border bg-white/70 px-4 py-3"
+                  data-is-current={method.code === form.proof_method}
+                  className="talent-proof-method-card rounded-[1.3rem] px-4 py-3"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="font-semibold text-(--text)">{method.label}</div>
@@ -1541,7 +1585,7 @@ const TalentTree = () => {
                     </div>
                   </div>
                   <div className="mt-2 text-sm leading-6 app-text-muted">{method.description}</div>
-                  {method.default_for_now ? (
+                  {method.code === form.proof_method || method.default_for_now ? (
                     <div className="mt-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-700">
                       {copy.currentProof}
                     </div>
