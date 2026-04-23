@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LanguageProvider } from '../context/LanguageContext';
@@ -90,9 +90,7 @@ const talentTreeFixture = {
       tags: ['goal'],
     },
   ],
-  edges: [
-    { source: 'foundation-logic', target: 'software-goal', emphasis: 'strong' },
-  ],
+  edges: [{ source: 'foundation-logic', target: 'software-goal', emphasis: 'strong' }],
   next_actions: [
     'Focus on the shared branch that unlocks several career paths.',
     'Prepare one practical artifact for the selected node.',
@@ -149,108 +147,58 @@ describe('TalentTree', () => {
     cleanup();
   });
 
-  it('renders the route board with medallion selectors and state markers', async () => {
+  it('renders an immersive tree canvas without the old split workspace panels', async () => {
     renderTalentTree();
 
-    expect(await screen.findByRole('heading', { name: /growth from student to strong specialist/i })).toBeInTheDocument();
-
-    const board = screen.getByTestId('talent-tree-board');
-    const medallions = within(board).getAllByTestId('talent-tree-node-medallion');
-
-    expect(medallions).toHaveLength(2);
-    expect(medallions[0]).toHaveAttribute('aria-pressed', 'true');
-    expect(medallions[0]).toHaveAttribute('data-node-status', 'available');
+    expect(await screen.findByTestId('talent-tree-page')).toBeInTheDocument();
+    expect(screen.getByTestId('talent-tree-board')).toBeInTheDocument();
+    expect(within(screen.getByTestId('talent-tree-board')).getAllByTestId('talent-tree-node-medallion')).toHaveLength(2);
+    expect(screen.queryByTestId('talent-tree-sidebar')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('talent-tree-focus-panel')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('talent-tree-secondary-content')).not.toBeInTheDocument();
   });
 
-  it('uses board-oriented copy for the canvas heading and view controls', async () => {
+  it('opens the central detail panel after clicking a skill point', async () => {
     renderTalentTree();
 
-    expect(await screen.findByRole('heading', { name: /growth from student to strong specialist/i })).toBeInTheDocument();
+    const board = await screen.findByTestId('talent-tree-board');
 
-    const sidebar = screen.getByTestId('talent-tree-sidebar');
-    const canvasPanel = screen.getByTestId('talent-tree-canvas-panel');
+    fireEvent.click(within(board).getByRole('button', { name: /logic and structured thinking/i }));
 
-    expect(within(canvasPanel).getByRole('heading', { name: /route board/i })).toBeInTheDocument();
-    expect(within(sidebar).getByRole('button', { name: /^overview$/i })).toBeInTheDocument();
-    expect(within(sidebar).getByRole('button', { name: /^route$/i })).toBeInTheDocument();
-    expect(within(sidebar).getByRole('button', { name: /^detail$/i })).toBeInTheDocument();
+    const detailPanel = screen.getByTestId('talent-tree-detail-panel');
+
+    expect(detailPanel).toHaveAttribute('data-node-status', 'available');
+    expect(within(detailPanel).getByText(/logic and structured thinking/i)).toBeInTheDocument();
+    expect(within(detailPanel).getByLabelText(/proof method/i)).toHaveDisplayValue('Project link');
+    expect(within(detailPanel).getAllByText(/project link/i).length).toBeGreaterThan(0);
   });
 
-  it('renders medallion internals for ring and glyph and keeps selection in sync', async () => {
+  it('filters proof methods for the selected node inside the center detail panel', async () => {
     renderTalentTree();
 
-    expect(await screen.findByTestId('talent-tree-board')).toBeInTheDocument();
-
-    const board = screen.getByTestId('talent-tree-board');
-    const foundationNode = within(board).getByRole('button', { name: /logic and structured thinking/i });
-
-    expect(within(foundationNode).getByTestId('talent-tree-node-ring')).toBeInTheDocument();
-    expect(within(foundationNode).getByTestId('talent-tree-node-glyph')).toBeInTheDocument();
+    const board = await screen.findByTestId('talent-tree-board');
 
     fireEvent.click(within(board).getByRole('button', { name: /software engineer/i }));
 
-    expect(foundationNode).toHaveAttribute('aria-pressed', 'false');
-    expect(within(board).getByRole('button', { name: /software engineer/i })).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  it('keeps a compact hero above the tactical workspace', async () => {
-    renderTalentTree();
-
-    const hero = await screen.findByTestId('talent-tree-hero');
-
-    expect(within(hero).getByRole('heading', { name: /growth from student to strong specialist/i })).toBeInTheDocument();
-    expect(screen.getByTestId('talent-tree-sidebar')).toBeInTheDocument();
-    expect(screen.getByTestId('talent-tree-canvas-panel')).toBeInTheDocument();
-    expect(screen.getByTestId('talent-tree-focus-panel')).toBeInTheDocument();
-  });
-
-  it('keeps the focus summary in sync with the selected node state', async () => {
-    renderTalentTree();
-
-    expect(await screen.findByRole('heading', { name: /growth from student to strong specialist/i })).toBeInTheDocument();
-
-    const board = screen.getByTestId('talent-tree-board');
-    const focusPanel = screen.getByTestId('talent-tree-focus-panel');
-    const focusSummary = within(focusPanel).getByTestId('talent-tree-focus-summary');
-
-    expect(focusSummary).toHaveAttribute('data-node-status', 'available');
-    expect(within(focusSummary).getByText(/project link/i)).toBeInTheDocument();
-
-    fireEvent.click(within(board).getByRole('button', { name: /software engineer/i }));
-
-    expect(focusSummary).toHaveAttribute('data-node-status', 'goal');
-    expect(within(focusSummary).getByText(/test result/i)).toBeInTheDocument();
-  });
-
-  it('switches the focus node when the user selects another stage in the sidebar', async () => {
-    renderTalentTree();
-
-    expect(await screen.findByRole('heading', { name: /growth from student to strong specialist/i })).toBeInTheDocument();
-
-    const sidebar = screen.getByTestId('talent-tree-sidebar');
-    const focusPanel = screen.getByTestId('talent-tree-focus-panel');
-    const focusSummary = within(focusPanel).getByTestId('talent-tree-focus-summary');
-
-    fireEvent.click(within(sidebar).getByRole('button', { name: /specialization/i }));
-
-    expect(within(focusPanel).getByText('Software Engineer')).toBeInTheDocument();
-    expect(focusSummary).toHaveAttribute('data-node-status', 'goal');
-  });
-
-  it('shows only proof methods supported by the selected node', async () => {
-    renderTalentTree();
-
-    expect(await screen.findByRole('heading', { name: /growth from student to strong specialist/i })).toBeInTheDocument();
-
-    const sidebar = screen.getByTestId('talent-tree-sidebar');
-    const focusPanel = screen.getByTestId('talent-tree-focus-panel');
-
-    fireEvent.click(within(sidebar).getByRole('button', { name: /specialization/i }));
-
-    const proofMethodSelect = within(focusPanel).getByLabelText(/proof method/i);
+    const detailPanel = screen.getByTestId('talent-tree-detail-panel');
+    const proofMethodSelect = within(detailPanel).getByLabelText(/proof method/i);
     const proofOptions = within(proofMethodSelect).getAllByRole('option');
 
+    expect(detailPanel).toHaveAttribute('data-node-status', 'goal');
     expect(proofOptions).toHaveLength(1);
     expect(proofOptions[0]).toHaveTextContent('Test result');
+  });
+
+  it('closes the central detail panel when the close button is pressed', async () => {
+    renderTalentTree();
+
+    const board = await screen.findByTestId('talent-tree-board');
+
+    fireEvent.click(within(board).getByRole('button', { name: /logic and structured thinking/i }));
+    fireEvent.click(screen.getByTestId('talent-tree-detail-close'));
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('talent-tree-detail-panel')).not.toBeInTheDocument();
+    });
   });
 });
