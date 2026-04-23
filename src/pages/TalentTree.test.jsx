@@ -139,6 +139,7 @@ const renderTalentTree = () => {
 describe('TalentTree', () => {
   beforeEach(() => {
     window.localStorage.setItem('app_language', 'en');
+    window.localStorage.setItem('eduhub_theme', 'light');
     skillsAPI.getTalentTree.mockResolvedValue({ data: talentTreeFixture });
     skillsAPI.saveTalentTreeProgress.mockResolvedValue({ data: { id: 1 } });
   });
@@ -150,12 +151,27 @@ describe('TalentTree', () => {
   it('renders an immersive tree canvas without the old split workspace panels', async () => {
     renderTalentTree();
 
-    expect(await screen.findByTestId('talent-tree-page')).toBeInTheDocument();
+    expect(await screen.findByTestId('talent-tree-page')).toHaveAttribute('data-tree-theme', 'light');
     expect(screen.getByTestId('talent-tree-board')).toBeInTheDocument();
+    expect(screen.getAllByTestId('talent-tree-sector-plane').length).toBeGreaterThan(0);
     expect(within(screen.getByTestId('talent-tree-board')).getAllByTestId('talent-tree-node-medallion')).toHaveLength(2);
     expect(screen.queryByTestId('talent-tree-sidebar')).not.toBeInTheDocument();
     expect(screen.queryByTestId('talent-tree-focus-panel')).not.toBeInTheDocument();
     expect(screen.queryByTestId('talent-tree-secondary-content')).not.toBeInTheDocument();
+  });
+
+  it('reflects the active dark theme on the canvas and detail overlay', async () => {
+    window.localStorage.setItem('eduhub_theme', 'dark');
+    renderTalentTree();
+
+    const page = await screen.findByTestId('talent-tree-page');
+    const board = screen.getByTestId('talent-tree-board');
+
+    expect(page).toHaveAttribute('data-tree-theme', 'dark');
+
+    fireEvent.click(within(board).getByRole('button', { name: /logic and structured thinking/i }));
+
+    expect(screen.getByTestId('talent-tree-detail-panel')).toHaveAttribute('data-tree-theme', 'dark');
   });
 
   it('opens the central detail panel after clicking a skill point', async () => {
