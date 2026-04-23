@@ -21,6 +21,7 @@ const GraduateAnalyticsPage = lazy(() => import('./pages/GraduateAnalyticsPage')
 const GraduateSpecialtyPage = lazy(() => import('./pages/GraduateSpecialtyPage'));
 const CareerValidator = lazy(() => import('./pages/CareerValidator'));
 const TalentTree = lazy(() => import('./pages/TalentTree'));
+const TalentRecommendations = lazy(() => import('./pages/TalentRecommendations'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AiSyncPage = lazy(() => import('./pages/admin/AiSyncPage'));
 const TalentTreeReviewPage = lazy(() => import('./pages/admin/TalentTreeReviewPage'));
@@ -71,6 +72,7 @@ function App() {
                 <Route path="/graduate-analytics/:slug" element={<GraduateSpecialtyPage />} />
                 <Route path="/career-validator" element={<CareerValidator />} />
                 <Route path="/talent-tree" element={<TalentTree />} />
+                <Route path="/talent-recommendations" element={<TalentRecommendations />} />
                 <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
                 <Route path="/admin/ai-sync" element={<ProtectedRoute requireAdmin><AiSyncPage /></ProtectedRoute>} />
                 <Route path="/admin/talent-tree-review" element={<ProtectedRoute requireAdmin><TalentTreeReviewPage /></ProtectedRoute>} />
