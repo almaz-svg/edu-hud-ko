@@ -307,7 +307,6 @@ const buildConnectorPath = (source, target) => `M ${source.x} ${source.y} L ${ta
 const TalentTreeCanvas = memo(function TalentTreeCanvas({
   viewportRef,
   graphLayout,
-  sectorPlanes,
   rayDescriptors,
   branchByKey,
   branchKeyByNodeId,
@@ -328,23 +327,6 @@ const TalentTreeCanvas = memo(function TalentTreeCanvas({
         data-testid="talent-tree-board"
         style={{ width: `${graphLayout.width}px`, height: `${graphLayout.height}px` }}
       >
-        {sectorPlanes.map((sectorPlane) => (
-          <div
-            key={`sector-${sectorPlane.sector}`}
-            className="talent-tree-sector-plane"
-            data-testid="talent-tree-sector-plane"
-            data-sector={sectorPlane.sector}
-            style={{
-              left: `${graphLayout.hubPosition.x}px`,
-              top: `${graphLayout.hubPosition.y}px`,
-              '--sector-rgb': sectorPlane.accent,
-              '--sector-angle': sectorPlane.angle,
-              '--sector-length': `${sectorPlane.length}px`,
-              '--sector-width': `${sectorPlane.width}px`,
-            }}
-          />
-        ))}
-
         {rayDescriptors.map((ray) => (
           <div
             key={`ray-${ray.branchKey}`}
@@ -824,47 +806,6 @@ const TalentTree = () => {
     };
   }, [branchEntries, stageIndexById]);
 
-  const sectorPlanes = useMemo(() => {
-    return ['apex', 'left', 'right']
-      .map((sector) => {
-        const sectorBranches = branchEntries.filter((branch) => branch.sector === sector);
-        const points = sectorBranches.flatMap((branch) =>
-          branch.nodes
-            .map((node) => graphLayout.positionsById[node.id])
-            .filter(Boolean)
-        );
-
-        if (!points.length) {
-          return null;
-        }
-
-        const avgX = points.reduce((sum, point) => sum + point.x, 0) / points.length;
-        const avgY = points.reduce((sum, point) => sum + point.y, 0) / points.length;
-        const maxDistance =
-          Math.max(
-            ...points.map((point) =>
-              Math.hypot(point.x - graphLayout.hubPosition.x, point.y - graphLayout.hubPosition.y)
-            )
-          ) + (sector === 'apex' ? 220 : 260);
-        const spanX = Math.max(...points.map((point) => point.x)) - Math.min(...points.map((point) => point.x));
-        const spanY = Math.max(...points.map((point) => point.y)) - Math.min(...points.map((point) => point.y));
-        const width = Math.max(
-          sector === 'apex' ? 280 : 340,
-          (sector === 'apex' ? spanX : spanY) + (sector === 'apex' ? 260 : 220)
-        );
-        const accent = sectorBranches[0]?.rgb || '148 163 184';
-
-        return {
-          sector,
-          accent,
-          width,
-          length: maxDistance,
-          angle: `${Math.atan2(avgY - graphLayout.hubPosition.y, avgX - graphLayout.hubPosition.x)}rad`,
-        };
-      })
-      .filter(Boolean);
-  }, [branchEntries, graphLayout.hubPosition, graphLayout.positionsById]);
-
   const rayDescriptors = useMemo(() => {
     return branchEntries
       .map((branch) => {
@@ -1118,10 +1059,10 @@ const TalentTree = () => {
       <div className="talent-tree-page-shell">
         <div className="talent-tree-page-glow talent-tree-page-glow-top" />
         <div className="talent-tree-page-glow talent-tree-page-glow-bottom" />
+        <div className="talent-tree-page-pattern" data-testid="talent-tree-page-pattern" aria-hidden="true" />
         <TalentTreeCanvas
           viewportRef={viewportRef}
           graphLayout={graphLayout}
-          sectorPlanes={sectorPlanes}
           rayDescriptors={rayDescriptors}
           branchByKey={branchByKey}
           branchKeyByNodeId={branchKeyByNodeId}
