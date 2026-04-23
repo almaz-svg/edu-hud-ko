@@ -213,29 +213,29 @@ const sectorProfiles = {
   apex: {
     anchor: { x: 0, y: -1 },
     tangent: { x: 1, y: 0 },
-    baseRadius: 214,
-    depthStep: 150,
-    branchSpread: 126,
-    clusterSpread: 82,
-    depthDrift: { x: 0, y: -10 },
+    baseRadius: 248,
+    depthStep: 172,
+    branchSpread: 188,
+    clusterSpread: 96,
+    depthDrift: { x: 0, y: -16 },
   },
   right: {
-    anchor: { x: 0.82, y: 0.57 },
-    tangent: { x: -0.57, y: 0.82 },
-    baseRadius: 198,
-    depthStep: 146,
-    branchSpread: 114,
-    clusterSpread: 76,
-    depthDrift: { x: 16, y: 14 },
+    anchor: { x: 0.94, y: 0.45 },
+    tangent: { x: -0.45, y: 0.89 },
+    baseRadius: 236,
+    depthStep: 162,
+    branchSpread: 196,
+    clusterSpread: 88,
+    depthDrift: { x: 32, y: 22 },
   },
   left: {
-    anchor: { x: -0.82, y: 0.57 },
-    tangent: { x: -0.57, y: -0.82 },
-    baseRadius: 198,
-    depthStep: 146,
-    branchSpread: 114,
-    clusterSpread: 76,
-    depthDrift: { x: -16, y: 14 },
+    anchor: { x: -0.94, y: 0.45 },
+    tangent: { x: -0.45, y: -0.89 },
+    baseRadius: 236,
+    depthStep: 162,
+    branchSpread: 196,
+    clusterSpread: 88,
+    depthDrift: { x: -32, y: 22 },
   },
 };
 
@@ -507,7 +507,7 @@ const TalentTree = () => {
   );
 
   const graphLayout = useMemo(() => {
-    const center = { x: 900, y: 680 };
+    const center = { x: 1080, y: 860 };
     const rawPositions = {};
     const hubLinks = [];
     const branchCountBySector = branchEntries.reduce(
@@ -576,7 +576,7 @@ const TalentTree = () => {
     const maxX = Math.max(center.x, ...positions.map((point) => point.x));
     const minY = Math.min(center.y, ...positions.map((point) => point.y));
     const maxY = Math.max(center.y, ...positions.map((point) => point.y));
-    const padding = 320;
+    const padding = 420;
     const offsetX = padding - minX;
     const offsetY = padding - minY;
 
@@ -642,6 +642,28 @@ const TalentTree = () => {
   const selectedNode = selectedNodeId && nodesById[selectedNodeId] ? nodesById[selectedNodeId] : null;
   const highlightedNodeId = selectedNode?.id || defaultNode?.id || null;
   const highlightedBranchKey = highlightedNodeId ? branchKeyByNodeId[highlightedNodeId] : null;
+  const visibleEdges = useMemo(() => {
+    return (treeData.edges || []).filter((edge) => {
+      const sourceBranchKey = branchKeyByNodeId[edge.source];
+      const targetBranchKey = branchKeyByNodeId[edge.target];
+      const isCrossBranch =
+        Boolean(sourceBranchKey) && Boolean(targetBranchKey) && sourceBranchKey !== targetBranchKey;
+
+      if (!isCrossBranch) {
+        return true;
+      }
+
+      if (selectedNode?.id) {
+        return edge.source === selectedNode.id || edge.target === selectedNode.id;
+      }
+
+      if (highlightedNodeId) {
+        return edge.source === highlightedNodeId || edge.target === highlightedNodeId;
+      }
+
+      return false;
+    });
+  }, [treeData.edges, branchKeyByNodeId, highlightedNodeId, selectedNode?.id]);
   const form = formState.nodeId === selectedNode?.id ? formState.values : buildFormValues(selectedNode);
   const visibleFeedback = feedback?.nodeId === selectedNode?.id ? feedback : null;
 
@@ -949,7 +971,7 @@ const TalentTree = () => {
                 );
               })}
 
-              {(treeData.edges || []).map((edge) => {
+              {visibleEdges.map((edge) => {
                 const source = graphLayout.positionsById[edge.source];
                 const target = graphLayout.positionsById[edge.target];
                 const targetNode = nodesById[edge.target];
@@ -973,10 +995,10 @@ const TalentTree = () => {
                     ? isDark
                       ? 0.16
                       : 0.1
-                    : isCrossBranch
-                      ? isDark
-                        ? 0.18
-                        : 0.14
+                      : isCrossBranch
+                        ? isDark
+                        ? 0.24
+                        : 0.18
                       : isHighlighted
                         ? isDark
                           ? 0.82
