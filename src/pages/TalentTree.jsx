@@ -179,19 +179,19 @@ const DEFAULT_FORM_STATE = {
 
 const branchPaletteBySector = {
   apex: [
-    { rgb: '255 123 92', glow: '255 191 170' },
-    { rgb: '255 165 94', glow: '255 210 162' },
-    { rgb: '255 98 76', glow: '255 176 160' },
+    { rgb: '255 110 76', glow: '255 193 162' },
+    { rgb: '255 158 32', glow: '255 221 148' },
+    { rgb: '239 68 68', glow: '252 165 165' },
   ],
   right: [
-    { rgb: '94 221 255', glow: '198 241 255' },
-    { rgb: '114 178 255', glow: '205 228 255' },
-    { rgb: '76 236 234', glow: '183 250 246' },
+    { rgb: '34 211 238', glow: '165 243 252' },
+    { rgb: '59 130 246', glow: '147 197 253' },
+    { rgb: '6 182 212', glow: '103 232 249' },
   ],
   left: [
-    { rgb: '109 134 170', glow: '182 197 218' },
-    { rgb: '122 140 166', glow: '191 201 216' },
-    { rgb: '142 152 176', glow: '212 218 231' },
+    { rgb: '29 78 216', glow: '147 197 253' },
+    { rgb: '99 102 241', glow: '165 180 252' },
+    { rgb: '139 92 246', glow: '196 181 253' },
   ],
 };
 
@@ -484,8 +484,9 @@ const TalentTreeCanvas = memo(function TalentTreeCanvas({
             }
 
             const NodeGlyph = nodeGlyphByCategory[node.category] || Network;
-            const pointRgb = resolveAccentRgb(node.status, branch.rgb);
-            const pointGlowRgb = node.status === 'available' ? branch.glow : pointRgb;
+            const pointRgb = branch.rgb;
+            const pointGlowRgb = branch.glow;
+            const pointStatusRgb = statusRgbMap[node.status] || pointRgb;
             const isSelected = selectedNodeId === node.id;
             const isGuided = !selectedNodeId && highlightedNodeId === node.id;
             const pointSize =
@@ -507,6 +508,7 @@ const TalentTreeCanvas = memo(function TalentTreeCanvas({
                   top: `${position.y}px`,
                   '--point-rgb': pointRgb,
                   '--point-glow-rgb': pointGlowRgb,
+                  '--point-status-rgb': pointStatusRgb,
                   '--point-size': pointSize,
                 }}
               >
