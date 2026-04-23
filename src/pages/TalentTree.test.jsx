@@ -152,8 +152,8 @@ describe('TalentTree', () => {
     renderTalentTree();
 
     expect(await screen.findByTestId('talent-tree-page')).toHaveAttribute('data-tree-theme', 'light');
+    expect(screen.getByTestId('talent-tree-page-pattern')).toBeInTheDocument();
     expect(screen.getByTestId('talent-tree-board')).toBeInTheDocument();
-    expect(screen.getAllByTestId('talent-tree-sector-plane').length).toBeGreaterThan(0);
     expect(within(screen.getByTestId('talent-tree-board')).getAllByTestId('talent-tree-node-medallion')).toHaveLength(2);
     expect(screen.queryByTestId('talent-tree-sidebar')).not.toBeInTheDocument();
     expect(screen.queryByTestId('talent-tree-focus-panel')).not.toBeInTheDocument();
