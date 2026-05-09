@@ -9,6 +9,9 @@ from typing import Any
 from app.core.config import settings
 from app.services.resume_analysis_service import ResumeAnalysisService
 from app.services.text_normalization_service import TextNormalizationService
+from app.services.ocr_service import OCRService
+from app.services.document_classifier_service import DocumentClassifierService
+from app.services.document_verification_service import DocumentVerificationService
 
 
 class DocumentIngestionService:
@@ -36,37 +39,54 @@ class DocumentIngestionService:
         if len(file_data) > max_size_bytes:
             raise ValueError(f'File exceeds limit of {settings.AI_OCR_MAX_FILE_MB} MB')
 
+        ocr_used = False
+        ocr_confidence = None
+
         if file_ext in cls.TEXT_EXTENSIONS:
             extracted_text = cls._parse_text_file(file_data)
             pages = [{'page_number': 1, 'char_count': len(extracted_text)}]
         elif file_ext in cls.PDF_EXTENSIONS:
             extracted_text, pages = cls._parse_pdf_file(file_data)
+            # Fallback to OCR if enabled and text is empty
             if not extracted_text.strip():
-                raise ValueError('PDF does not contain extractable text. OCR phase is not enabled in this iteration.')
+                if settings.AI_OCR_ENABLED:
+                    extracted_text, pages, ocr_confidence = OCRService.run_ocr_on_pdf(file_data, settings.AI_OCR_MAX_PAGES)
+                    ocr_used = True
+                else:
+                    raise ValueError('PDF does not contain extractable text. OCR phase is not enabled in this iteration.')
         elif file_ext in cls.IMAGE_EXTENSIONS:
-            raise ValueError('Image parsing requires OCR and is not enabled in the current iteration.')
+            if settings.AI_OCR_ENABLED:
+                extracted_text, pages, ocr_confidence = OCRService.run_ocr_on_image(file_data)
+                ocr_used = True
+            else:
+                raise ValueError('Image parsing requires OCR and is not enabled in the current iteration.')
         else:
-            raise ValueError('Unsupported file type. Supported types: .txt, .pdf')
+            raise ValueError('Unsupported file type. Supported types: .txt, .pdf, .png, .jpg, .jpeg, .webp')
 
         normalized_text = TextNormalizationService.normalize_text(extracted_text)
-        document_type = cls._detect_document_type(normalized_text)
-        detected_fields = cls._detect_fields(normalized_text)
-        resume_preview = cls._build_resume_preview(normalized_text, document_type)
-        warnings: list[str] = []
+        document_type = DocumentClassifierService.classify(normalized_text)
+        verification_result = DocumentVerificationService.verify(normalized_text, document_type, ocr_confidence)
+        
+        detected_fields = verification_result.get('fields', {})
+        status = verification_result.get('status', 'parsed')
+        warnings = verification_result.get('reasons', [])
+        
         if len(normalized_text.split()) < 30:
             warnings.append('Extracted text is short and may be incomplete.')
+
+        resume_preview = cls._build_resume_preview(normalized_text, document_type)
 
         return {
             'document_type': document_type,
             'extracted_text': extracted_text,
             'normalized_text': normalized_text,
-            'ocr_used': False,
-            'ocr_confidence': None,
+            'ocr_used': ocr_used,
+            'ocr_confidence': ocr_confidence,
             'pages': pages,
             'detected_fields': detected_fields,
             'resume_preview': resume_preview,
             'warnings': warnings,
-            'status': 'parsed',
+            'status': status,
             'mime_type': resolved_content_type,
             'pages_count': len(pages),
         }
@@ -99,41 +119,6 @@ class DocumentIngestionService:
                 text_parts.append(page_text)
 
         return '\n\n'.join(text_parts).strip(), page_payloads
-
-    @staticmethod
-    def _detect_document_type(text: str) -> str:
-        lowered = text.lower()
-        resume_tokens = ['experience', 'skills', 'education', 'опыт', 'навыки', 'образование', 'резюме']
-        certificate_tokens = ['certificate', 'certification', 'сертификат', 'issued by', 'completion']
-        if any(token in lowered for token in resume_tokens):
-            return 'resume'
-        if any(token in lowered for token in certificate_tokens):
-            return 'certificate'
-        return 'unknown'
-
-    @staticmethod
-    def _detect_fields(text: str) -> dict[str, Any]:
-        lowered = text.lower()
-        sections = []
-        for section_name, keywords in {
-            'experience': ['experience', 'опыт', 'тәжірибе'],
-            'education': ['education', 'образование', 'оқу'],
-            'skills': ['skills', 'навыки', 'дағдылар'],
-            'projects': ['projects', 'проекты', 'жоба'],
-        }.items():
-            if any(keyword in lowered for keyword in keywords):
-                sections.append(section_name)
-
-        email_match = re.search(r'[\w\.-]+@[\w\.-]+\.\w+', text)
-        phone_match = re.search(r'(\+?\d[\d\-\(\) ]{7,}\d)', text)
-        url_matches = re.findall(r'https?://\S+', text)
-
-        return {
-            'sections': sections,
-            'email': email_match.group(0) if email_match else None,
-            'phone': phone_match.group(1) if phone_match else None,
-            'urls': url_matches[:5],
-        }
 
     @staticmethod
     def _build_resume_preview(text: str, document_type: str) -> dict[str, Any] | None:
