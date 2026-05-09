@@ -1,0 +1,15 @@
+{"text": "I am a software engineer with 5 years of experience in Python and Django.", "label": "software_engineering", "language": "en"}
+{"text": "Full stack developer using React and Node.js for scalable web applications.", "label": "software_engineering", "language": "en"}
+{"text": "Data scientist with expertise in machine learning, Python, and SQL.", "label": "data", "language": "en"}
+{"text": "Data Analyst skilled in Tableau, Excel, and SQL for reporting.", "label": "data", "language": "en"}
+{"text": "Product manager leading cross-functional teams to deliver SaaS products.", "label": "product", "language": "en"}
+{"text": "Experienced QA engineer with focus on automated testing using Selenium.", "label": "qa", "language": "en"}
+{"text": "DevOps engineer building CI/CD pipelines with Jenkins, Docker, and Kubernetes.", "label": "devops", "language": "en"}
+{"text": "UI/UX designer creating user-centric mobile applications in Figma.", "label": "design", "language": "en"}
+{"text": "Digital marketing specialist focusing on SEO and social media campaigns.", "label": "marketing", "language": "en"}
+{"text": "Sales manager with 10 years of B2B SaaS experience.", "label": "business", "language": "en"}
+{"text": "Разработчик Python с опытом создания микросервисов на FastAPI.", "label": "software_engineering", "language": "ru"}
+{"text": "Специалист по анализу данных, знаю SQL, Pandas, Scikit-Learn.", "label": "data", "language": "ru"}
+{"text": "Менеджер по продукту, опыт управления Agile командами.", "label": "product", "language": "ru"}
+{"text": "QA тестировщик, ручное и автоматизированное тестирование.", "label": "qa", "language": "ru"}
+{"text": "DevOps инженер, опыт работы с AWS, Terraform и CI/CD.", "label": "devops", "language": "ru"}
