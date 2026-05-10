@@ -54,6 +54,12 @@ class ChallengeValidatorService:
                 challenge,
                 db
             )
+        elif challenge.verification_type == "document_ocr_review":
+            result = await ChallengeValidatorService._validate_with_document_ocr(
+                submission,
+                challenge,
+                db
+            )
         elif challenge.verification_type == "auto_test":
             result = await ChallengeValidatorService._validate_with_auto_test(
                 submission,
@@ -164,6 +170,103 @@ class ChallengeValidatorService:
             submission.status = "error"
             submission.feedback = f"Ошибка AI проверки: {str(e)}"
             
+            return {
+                "status": "error",
+                "error": str(e),
+                "needs_manual_review": True
+            }
+
+    @staticmethod
+    async def _fetch_file_bytes(file_url: str) -> bytes:
+        if file_url.startswith("data:"):
+            _, encoded = file_url.split(",", 1)
+            return base64.b64decode(encoded)
+        
+        import httpx
+        async with httpx.AsyncClient() as client:
+            response = await client.get(file_url)
+            response.raise_for_status()
+            return response.content
+
+    @staticmethod
+    async def _validate_with_document_ocr(
+        submission: ChallengeSubmission,
+        challenge: EmployerChallenge,
+        db: AsyncSession
+    ) -> Dict[str, Any]:
+        """
+        Проверка документа через OCR и NLP
+        """
+        from app.services.ocr_service import OCRService
+        
+        try:
+            file_data = await ChallengeValidatorService._fetch_file_bytes(submission.submission_file)
+            
+            # Определяем тип файла по URL или магии
+            if submission.submission_file.split('?')[0].lower().endswith('.pdf'):
+                extracted_text, _, ocr_conf = OCRService.run_ocr_on_pdf(file_data, 5)
+            else:
+                extracted_text, _, ocr_conf = OCRService.run_ocr_on_image(file_data)
+                
+            if not extracted_text.strip():
+                return {
+                    "status": "error",
+                    "error": "Не удалось извлечь текст из документа",
+                    "needs_manual_review": True
+                }
+
+            client = AIComponents.get_openai()
+            prompt = challenge.ai_validation_prompt or f"Проверь документ на соответствие требованиям:\n\nЗадача: {challenge.task_description}\nТребования: {json.dumps(challenge.requirements, ensure_ascii=False)}"
+            
+            system_prompt = f"""
+{prompt}
+
+Текст документа, полученный через OCR:
+{extracted_text}
+
+Верни JSON:
+{{
+    "approved": true/false,
+    "score": 0-100,
+    "feedback": "детальный комментарий",
+    "extracted_fields": {{"название_поля": "значение"}},
+    "missing_requirements": ["что отсутствует"]
+}}
+"""
+            response = await client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[{"role": "user", "content": system_prompt}],
+                temperature=0.2,
+                response_format={"type": "json_object"}
+            )
+            
+            ai_result = json.loads(response.choices[0].message.content)
+            ai_result['ocr_confidence'] = ocr_conf
+            
+            submission.ai_check_result = ai_result
+            submission.status = "approved" if ai_result.get("approved") else "rejected"
+            submission.score = ai_result.get("score")
+            submission.feedback = ai_result.get("feedback")
+            submission.checked_at = await ChallengeValidatorService._get_current_time()
+            
+            if ai_result.get("approved"):
+                await ChallengeValidatorService._update_user_progress(
+                    submission.user_id,
+                    challenge.skill_id,
+                    submission.submission_file,
+                    ai_result.get("score", 100),
+                    db
+                )
+            
+            return {
+                "status": submission.status,
+                "ai_result": ai_result,
+                "needs_manual_review": False
+            }
+            
+        except Exception as e:
+            submission.status = "error"
+            submission.feedback = f"Ошибка OCR проверки: {str(e)}"
             return {
                 "status": "error",
                 "error": str(e),
