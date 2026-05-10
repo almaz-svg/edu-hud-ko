@@ -63,6 +63,7 @@ class VerificationType(str, enum.Enum):
     AI_VISION = "ai_vision"
     MANUAL_EMPLOYER = "manual_employer"
     AUTO_TEST = "auto_test"
+    DOCUMENT_OCR_REVIEW = "document_ocr_review"
 
 
 # ============= МОДЕЛИ =============
