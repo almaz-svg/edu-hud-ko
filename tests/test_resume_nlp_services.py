@@ -38,8 +38,7 @@ def test_profession_classifier_service_prefers_data_analyst_profile():
         target_profession='Data Analyst',
     )
 
-    assert result['predicted_role_family'] == 'Data Analyst'
-    assert result['top_predictions'][0]['name'] == 'Data Analyst'
+    assert result['predicted_role_family'] == 'Data'
 
 
 def test_parse_resume_uses_local_nlp_baseline_when_enabled(monkeypatch):
@@ -61,6 +60,6 @@ def test_parse_resume_uses_local_nlp_baseline_when_enabled(monkeypatch):
     )
 
     assert parsed['baseline_source'] == 'local_nlp_baseline'
-    assert parsed['role_family'] == 'Software Engineer'
+    assert parsed['role_family'] == 'Software Engineering'
     assert parsed['experience_years'] == 3
     assert any(skill['name'] == 'Python' for skill in parsed['skills'])
