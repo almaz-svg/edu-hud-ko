@@ -1,4 +1,6 @@
 ﻿import io
+import asyncio
+from functools import partial
 import textwrap
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from fastapi.responses import Response
@@ -53,11 +55,16 @@ async def parse_resume_file(
 
     file_data = await file.read()
     try:
-        parsed = DocumentIngestionService.parse_resume_file(
+        import asyncio
+        from functools import partial
+        loop = asyncio.get_running_loop()
+        func = partial(
+            DocumentIngestionService.parse_resume_file,
             file_data=file_data,
             filename=file.filename or '',
             content_type=file.content_type,
         )
+        parsed = await loop.run_in_executor(None, func)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
 

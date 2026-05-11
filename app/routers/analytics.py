@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi_cache.decorator import cache
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import get_db
@@ -9,11 +10,13 @@ router = APIRouter(prefix='/analytics', tags=['Market Analytics'])
 
 
 @router.get('/filters', response_model=AnalyticsFiltersResponse)
+@cache(expire=300)
 async def get_analytics_filters(db: AsyncSession = Depends(get_db)):
     return await AnalyticsService.get_filters(db)
 
 
 @router.get('/forecast', response_model=AnalyticsForecastResponse)
+@cache(expire=300)
 async def get_analytics_forecast(
     profession_id: int = Query(..., ge=1),
     city_id: int | None = Query(None, ge=1),

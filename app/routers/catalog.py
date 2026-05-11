@@ -1,6 +1,7 @@
 ﻿from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Query
+from fastapi_cache.decorator import cache
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -330,6 +331,7 @@ async def get_available_cities(db: AsyncSession = Depends(get_db)):
 
 
 @router.get('/map', response_model=MapResponse)
+@cache(expire=300)
 async def get_catalog_map(db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(University).order_by(University.city.asc(), University.name_ru.asc()))
     universities = result.scalars().all()
