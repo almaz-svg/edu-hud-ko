@@ -71,6 +71,8 @@ class Settings(BaseSettings):
     SUPER_ADMIN_EMAIL: str | None = None
     SUPER_ADMIN_PASSWORD: str | None = None
     SUPER_ADMIN_FULL_NAME: str = 'Platform Super Admin'
+    
+    REDIS_URL: str = 'redis://localhost:6379'
 
     model_config = SettingsConfigDict(
         env_file=ENV_PATH,
