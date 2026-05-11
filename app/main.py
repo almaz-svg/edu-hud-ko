@@ -6,6 +6,9 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.redis import RedisBackend
+from redis import asyncio as aioredis
 
 if sys.platform == 'win32':
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -83,9 +86,21 @@ async def _refresh_loop() -> None:
         await asyncio.sleep(interval_minutes * 60)
 
 
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.redis import RedisBackend
+from redis import asyncio as aioredis
+from app.core.config import settings
+
 @app.on_event('startup')
 async def startup_tasks() -> None:
     global refresh_task
+
+    try:
+        redis = aioredis.from_url(settings.REDIS_URL, encoding="utf8", decode_responses=True)
+        FastAPICache.init(RedisBackend(redis), prefix="fastapi-cache")
+        print(f"Redis Cache initialized at {settings.REDIS_URL}")
+    except Exception as exc:
+        print(f"Redis Cache initialization failed: {exc}")
 
     try:
         async with AsyncSessionLocal() as db:
