@@ -1,5 +1,7 @@
 ﻿import json
 import re
+import asyncio
+from functools import partial
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,7 +35,7 @@ class ResumeValidatorService:
     ) -> Dict[str, Any]:
         language = normalize_language(language)
         priority_skills = priority_skills or []
-        baseline_result = ResumeValidatorService._build_local_baseline(
+        baseline_result = await ResumeValidatorService._build_local_baseline(
             resume_text=resume_text,
             target_profession=target_profession,
             candidate_context=candidate_context,
@@ -310,7 +312,7 @@ Return JSON:
         }
 
     @staticmethod
-    def _build_local_baseline(
+    async def _build_local_baseline(
         resume_text: str,
         target_profession: str,
         candidate_context: Optional[str],
@@ -320,13 +322,18 @@ Return JSON:
         if not settings.AI_NLP_BASELINE_ENABLED:
             return None
         try:
-            return ResumeAnalysisService.analyze_resume_text(
+            import asyncio
+            from functools import partial
+            loop = asyncio.get_running_loop()
+            func = partial(
+                ResumeAnalysisService.analyze_resume_text,
                 resume_text=resume_text,
                 target_profession=target_profession,
                 candidate_context=candidate_context,
                 priority_skills=priority_skills,
                 language=language,
             )
+            return await loop.run_in_executor(None, func)
         except Exception:
             return None
 

@@ -4,6 +4,8 @@ app/services/challenge_validator_service.py
 """
 import json
 import base64
+import asyncio
+from functools import partial
 from typing import Dict, Any, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -198,15 +200,20 @@ class ChallengeValidatorService:
         Проверка документа через OCR и NLP
         """
         from app.services.ocr_service import OCRService
+        import asyncio
+        from functools import partial
         
         try:
             file_data = await ChallengeValidatorService._fetch_file_bytes(submission.submission_file)
+            loop = asyncio.get_running_loop()
             
             # Определяем тип файла по URL или магии
             if submission.submission_file.split('?')[0].lower().endswith('.pdf'):
-                extracted_text, _, ocr_conf = OCRService.run_ocr_on_pdf(file_data, 5)
+                func = partial(OCRService.run_ocr_on_pdf, file_data, 5)
+                extracted_text, _, ocr_conf = await loop.run_in_executor(None, func)
             else:
-                extracted_text, _, ocr_conf = OCRService.run_ocr_on_image(file_data)
+                func = partial(OCRService.run_ocr_on_image, file_data)
+                extracted_text, _, ocr_conf = await loop.run_in_executor(None, func)
                 
             if not extracted_text.strip():
                 return {
