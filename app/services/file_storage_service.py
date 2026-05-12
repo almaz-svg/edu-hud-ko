@@ -204,6 +204,51 @@ class FileStorageService:
         except ClientError as e:
             raise Exception(f"Ошибка генерации presigned URL: {e}")
     
+    async def generate_presigned_upload_url(
+        self,
+        folder: str = "general",
+        filename: str = "",
+        content_type: str = "application/octet-stream",
+        expiration: int = 3600
+    ) -> Dict[str, Any]:
+        """
+        Генерировать временную ссылку для загрузки (S3 only)
+        Возвращает параметры для POST-запроса на загрузку.
+        """
+        if self.storage_type not in ["s3", "minio"]:
+            raise Exception("Presigned URLs доступны только для S3/MinIO")
+            
+        file_ext = Path(filename).suffix if filename else ""
+        unique_filename = f"{uuid.uuid4()}{file_ext}"
+        file_path = f"{folder}/{unique_filename}"
+        
+        try:
+            presigned_data = self.s3_client.generate_presigned_post(
+                self.bucket_name,
+                file_path,
+                Fields={"Content-Type": content_type, "acl": "public-read"},
+                Conditions=[
+                    {"Content-Type": content_type},
+                    {"acl": "public-read"},
+                    ["content-length-range", 0, 104857600] # max 100MB
+                ],
+                ExpiresIn=expiration
+            )
+            
+            # Для MinIO URL может быть кривым без endpoint
+            if self.storage_type == "minio":
+                endpoint = os.getenv("S3_ENDPOINT_URL", "http://localhost:9000")
+                presigned_data["url"] = f"{endpoint}/{self.bucket_name}"
+                
+            return {
+                "upload_data": presigned_data,
+                "file_path": file_path,
+                "file_url": f"{presigned_data['url']}/{file_path}",
+                "expires_in": expiration
+            }
+        except ClientError as e:
+            raise Exception(f"Ошибка генерации presigned upload URL: {e}")
+
     def validate_file(
         self,
         filename: str,
