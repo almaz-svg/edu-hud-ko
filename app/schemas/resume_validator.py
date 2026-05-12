@@ -25,6 +25,18 @@ class ResumeFilePage(BaseModel):
     char_count: int
 
 
+class ResumeTaskResponse(BaseModel):
+    task_id: str
+    status: str
+    analysis_id: int
+
+
+class ResumeTaskStatusResponse(BaseModel):
+    task_id: str
+    status: str
+    analysis: Optional[dict] = None
+
+
 class ResumeFileParseResponse(BaseModel):
     analysis_id: int
     document_type: str

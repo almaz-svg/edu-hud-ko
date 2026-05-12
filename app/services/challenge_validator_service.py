@@ -200,8 +200,6 @@ class ChallengeValidatorService:
         Проверка документа через OCR и NLP
         """
         from app.services.ocr_service import OCRService
-        import asyncio
-        from functools import partial
         
         try:
             file_data = await ChallengeValidatorService._fetch_file_bytes(submission.submission_file)
