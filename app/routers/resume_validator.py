@@ -2,6 +2,7 @@
 import asyncio
 from functools import partial
 import textwrap
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Request
 from fastapi.responses import Response
 from reportlab.lib.pagesizes import A4  # type: ignore
