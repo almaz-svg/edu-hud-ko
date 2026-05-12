@@ -41,6 +41,7 @@ Pillow>=10.0.0      # Обработка изображений (для AI Visio
 
 # Для кэширования
 fastapi-cache2[redis]>=0.2.1
+arq>=0.25.0
 
 boto3>=1.34.0 
 pytest>=8.3.0
