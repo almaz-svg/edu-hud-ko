@@ -14,14 +14,21 @@ async def parse_resume_task(
     ctx: Dict[Any, Any],
     user_id: int,
     analysis_id: int,
-    file_data: bytes,
+    file_data: bytes | None,
     filename: str,
-    content_type: str
+    content_type: str,
+    file_url: str | None = None
 ) -> Dict[str, Any]:
     """
     Background task to parse a resume file.
     """
     try:
+        if not file_data and file_url:
+            file_data = await ChallengeValidatorService._fetch_file_bytes(file_url)
+
+        if not file_data:
+            raise ValueError("No file data provided to task.")
+
         loop = asyncio.get_running_loop()
         func = partial(
             DocumentIngestionService.parse_resume_file,
