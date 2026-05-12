@@ -430,10 +430,38 @@ const CareerValidator = () => {
   }, [normalizeResumeText, parsePdf]);
 
   const parseFileWithBackend = useCallback(async (file) => {
-    const formData = new FormData();
-    formData.append('file', file);
+    // 1. Get presigned URL
+    const presignedResponse = await filesAPI.getPresignedUploadUrl({
+      filename: file.name,
+      folder: 'documents',
+      content_type: file.type || 'application/octet-stream',
+    });
+    
+    const { upload_data, file_url } = presignedResponse.data;
+    
+    // 2. Upload file directly to S3
+    const uploadFormData = new FormData();
+    Object.entries(upload_data.fields).forEach(([key, value]) => {
+      uploadFormData.append(key, value);
+    });
+    uploadFormData.append('file', file);
+    
+    const uploadResult = await fetch(upload_data.url, {
+      method: 'POST',
+      body: uploadFormData,
+    });
+    
+    if (!uploadResult.ok) {
+      throw new Error('Failed to upload file to storage.');
+    }
 
-    const initialResponse = await careerValidatorAPI.parseFile(formData);
+    // 3. Trigger background parsing task
+    const parseFormData = new FormData();
+    parseFormData.append('file_url', file_url);
+    parseFormData.append('filename', file.name);
+    parseFormData.append('content_type', file.type || 'application/octet-stream');
+
+    const initialResponse = await careerValidatorAPI.parseFile(parseFormData);
     const taskId = initialResponse.data?.task_id;
     let analysisId = initialResponse.data?.analysis_id;
 

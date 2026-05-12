@@ -117,6 +117,11 @@ export const skillsAPI = {
   saveTalentTreeProgress: (data) => apiClient.post('/skills/talent-tree/progress', data),
 };
 
+export const filesAPI = {
+  getPresignedUploadUrl: (params) => apiClient.get('/files/presigned-upload-url', { params }),
+  deleteFile: (data) => apiClient.delete('/files/delete', { data }),
+};
+
 export const adminAPI = {
   syncOfficialData: (params = {}) => apiClient.post('/admin/sync-official-data', null, { params, timeout: 0 }),
   enrichOfficialData: (params = {}) => apiClient.post('/admin/enrich-official-data', null, { params, timeout: 0 }),
