@@ -48,7 +48,10 @@ class Settings(BaseSettings):
     DB_PORT: str | None = None
     DB_NAME: str | None = None
     DB_POOL_SIZE: int = 20
-    DB_MAX_OVERFLOW: int = 20
+    DB_MAX_OVERFLOW: int = 10
+
+    # Read Replica (For scaling GET requests)
+    READ_REPLICA_URL: str | None = None
     DB_POOL_TIMEOUT: int = 30
     DB_POOL_RECYCLE: int = 1800
 
