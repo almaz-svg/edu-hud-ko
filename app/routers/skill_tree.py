@@ -2,7 +2,7 @@
 API СЌРЅРґРїРѕРёРЅС‚С‹ РґР»СЏ Skill Tree СЃРёСЃС‚РµРјС‹
 app/routers/skill_tree.py
 """
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, and_, or_
 from sqlalchemy.orm import selectinload
@@ -487,21 +487,22 @@ async def create_challenge(
 
 @router.post("/challenges/{challenge_id}/submit", response_model=SubmissionResponse)
 async def submit_challenge(
+    request: Request,
     challenge_id: int,
     submission: SubmissionCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """РћС‚РїСЂР°РІРёС‚СЊ СЂРµС€РµРЅРёРµ С‡РµР»Р»РµРЅРґР¶Р°"""
+    """Отправить решение челленджа"""
     
     challenge = await db.get(EmployerChallenge, challenge_id)
     if not challenge:
-        raise HTTPException(404, "Р§РµР»Р»РµРЅРґР¶ РЅРµ РЅР°Р№РґРµРЅ")
+        raise HTTPException(404, "Челлендж не найден")
     
     if not challenge.is_active:
-        raise HTTPException(400, "Р§РµР»Р»РµРЅРґР¶ РЅРµР°РєС‚РёРІРµРЅ")
+        raise HTTPException(400, "Челлендж неактивен")
     
-    # РџСЂРѕРІРµСЂСЏРµРј РєРѕР»РёС‡РµСЃС‚РІРѕ РїРѕРїС‹С‚РѕРє
+    # Проверяем количество попыток
     attempts = await db.scalar(
         select(func.count(ChallengeSubmission.id)).where(
             and_(
@@ -512,9 +513,9 @@ async def submit_challenge(
     )
     
     if attempts >= challenge.max_attempts:
-        raise HTTPException(400, f"РџСЂРµРІС‹С€РµРЅ Р»РёРјРёС‚ РїРѕРїС‹С‚РѕРє ({challenge.max_attempts})")
+        raise HTTPException(400, f"Превышен лимит попыток ({challenge.max_attempts})")
     
-    # РЎРѕР·РґР°С‘Рј submission
+    # Создаём submission
     new_submission = ChallengeSubmission(
         challenge_id=challenge_id,
         user_id=current_user.id,
@@ -529,13 +530,15 @@ async def submit_challenge(
     await db.commit()
     await db.refresh(new_submission)
     
-    # Р—Р°РїСѓСЃРєР°РµРј РІР°Р»РёРґР°С†РёСЋ РІ С„РѕРЅРµ
-    validation_result = await ChallengeValidatorService.validate_submission(
-        new_submission.id,
-        db
+    # Запускаем валидацию в фоне
+    redis_pool = getattr(request.app.state, 'redis_pool', None)
+    if not redis_pool:
+        raise HTTPException(500, "Очередь задач недоступна")
+        
+    await redis_pool.enqueue_job(
+        'validate_challenge_submission_task',
+        submission_id=new_submission.id
     )
-    
-    await db.refresh(new_submission)
     
     return SubmissionResponse.model_validate(new_submission)
 

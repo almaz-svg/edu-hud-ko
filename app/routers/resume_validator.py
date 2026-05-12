@@ -2,12 +2,13 @@
 import asyncio
 from functools import partial
 import textwrap
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Request
 from fastapi.responses import Response
 from reportlab.lib.pagesizes import A4  # type: ignore
 from reportlab.pdfgen import canvas  # type: ignore
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from arq.jobs import Job
 
 from app.core.config import settings
 from app.core.language import normalize_language, pick_text
@@ -19,6 +20,8 @@ from app.schemas.resume_validator import (
     InterviewAnswerRequest,
     InterviewAnswerResponse,
     ResumeFileParseResponse,
+    ResumeTaskResponse,
+    ResumeTaskStatusResponse,
     ResumeUploadResponse,
     StartInterviewRequest,
 )
@@ -44,8 +47,9 @@ def require_analysis_owner(analysis: DocumentAIAnalysis | None, current_user: Us
     return analysis
 
 
-@router.post('/parse-file', response_model=ResumeFileParseResponse)
+@router.post('/parse-file', response_model=ResumeTaskResponse)
 async def parse_resume_file(
+    request: Request,
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -54,56 +58,72 @@ async def parse_resume_file(
         raise HTTPException(404, 'Endpoint is not enabled')
 
     file_data = await file.read()
-    try:
-        import asyncio
-        from functools import partial
-        loop = asyncio.get_running_loop()
-        func = partial(
-            DocumentIngestionService.parse_resume_file,
-            file_data=file_data,
-            filename=file.filename or '',
-            content_type=file.content_type,
-        )
-        parsed = await loop.run_in_executor(None, func)
-    except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
-
+    
+    # Сначала создаем пустой анализ
     analysis = DocumentAIAnalysis(
         user_id=current_user.id,
         original_filename=file.filename,
-        mime_type=parsed['mime_type'],
-        document_type=parsed['document_type'],
-        status=parsed['status'],
-        extracted_text=parsed['extracted_text'],
-        normalized_text=parsed['normalized_text'],
-        pages_count=parsed['pages_count'],
-        ocr_engine='none',
-        ocr_confidence=parsed['ocr_confidence'],
-        fields_json=parsed['detected_fields'],
-        verification_result_json={
-            'warnings': parsed['warnings'],
-            'pages': parsed['pages'],
-            'ocr_used': parsed['ocr_used'],
-            'resume_preview': parsed['resume_preview'],
-        },
+        mime_type=file.content_type or 'application/octet-stream',
+        document_type='unknown',
+        status='processing',
+        extracted_text='',
     )
     db.add(analysis)
     await db.commit()
     await db.refresh(analysis)
 
+    redis_pool = getattr(request.app.state, 'redis_pool', None)
+    if not redis_pool:
+        raise HTTPException(500, "Очередь задач недоступна")
+        
+    job = await redis_pool.enqueue_job(
+        'parse_resume_task',
+        user_id=current_user.id,
+        analysis_id=analysis.id,
+        file_data=file_data,
+        filename=file.filename or '',
+        content_type=file.content_type,
+    )
+    
     return {
-        'analysis_id': analysis.id,
-        'document_type': parsed['document_type'],
-        'extracted_text': parsed['extracted_text'],
-        'normalized_text': parsed['normalized_text'],
-        'ocr_used': parsed['ocr_used'],
-        'ocr_confidence': parsed['ocr_confidence'],
-        'pages': parsed['pages'],
-        'detected_fields': parsed['detected_fields'],
-        'resume_preview': parsed['resume_preview'],
-        'warnings': parsed['warnings'],
-        'status': parsed['status'],
+        'task_id': job.job_id,
+        'status': 'processing',
+        'analysis_id': analysis.id
     }
+
+
+@router.get('/tasks/{task_id}', response_model=ResumeTaskStatusResponse)
+async def get_task_status(
+    request: Request,
+    task_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    redis_pool = getattr(request.app.state, 'redis_pool', None)
+    if not redis_pool:
+        raise HTTPException(500, "Очередь задач недоступна")
+        
+    job = Job(task_id, redis_pool)
+    status = await job.status()
+    
+    if status == arq.jobs.JobStatus.complete:
+        info = await job.info()
+        result = await job.result()
+        return {
+            'task_id': task_id,
+            'status': 'complete',
+            'analysis': result
+        }
+    elif status == arq.jobs.JobStatus.in_progress:
+        return {
+            'task_id': task_id,
+            'status': 'processing'
+        }
+    else:
+        return {
+            'task_id': task_id,
+            'status': 'failed'
+        }
 
 
 @router.post('/start', response_model=ResumeUploadResponse)
