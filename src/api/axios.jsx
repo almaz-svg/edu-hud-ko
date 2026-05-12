@@ -103,6 +103,7 @@ export const graduateAnalyticsAPI = {
 
 export const careerValidatorAPI = {
   parseFile: (formData) => apiClient.post('/resume-validator/parse-file', formData, { timeout: 30000 }),
+  getTaskStatus: (taskId) => apiClient.get(`/resume-validator/tasks/${taskId}`),
   start: (data) => apiClient.post('/resume-validator/start', data),
   answer: (data) => apiClient.post('/resume-validator/answer', data),
   getVerdict: (sessionId) => apiClient.get(`/resume-validator/verdict/${sessionId}`),

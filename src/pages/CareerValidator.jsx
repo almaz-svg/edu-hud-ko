@@ -433,13 +433,41 @@ const CareerValidator = () => {
     const formData = new FormData();
     formData.append('file', file);
 
-    const response = await careerValidatorAPI.parseFile(formData);
-    const preparedText = response.data?.normalized_text || response.data?.extracted_text || '';
+    const initialResponse = await careerValidatorAPI.parseFile(formData);
+    const taskId = initialResponse.data?.task_id;
+    let analysisId = initialResponse.data?.analysis_id;
+
+    if (!taskId) {
+       throw new Error('Failed to start document parsing task.');
+    }
+
+    // Polling logic
+    let taskResult = null;
+    let attempts = 0;
+    while (attempts < 30) { // Max 30 seconds wait
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      const statusResponse = await careerValidatorAPI.getTaskStatus(taskId);
+      const status = statusResponse.data?.status;
+
+      if (status === 'complete') {
+        taskResult = statusResponse.data?.analysis;
+        break;
+      } else if (status === 'failed') {
+        throw new Error('Document parsing task failed.');
+      }
+      attempts++;
+    }
+
+    if (!taskResult) {
+       throw new Error('Document parsing timed out.');
+    }
+
+    const preparedText = taskResult?.normalized_text || taskResult?.extracted_text || '';
 
     return {
-      analysisId: response.data?.analysis_id ?? null,
+      analysisId: analysisId ?? null,
       text: normalizeResumeText(preparedText),
-      meta: response.data || null,
+      meta: taskResult || null,
     };
   }, [normalizeResumeText]);
 
