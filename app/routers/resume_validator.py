@@ -2,7 +2,7 @@
 import asyncio
 from functools import partial
 import textwrap
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Request
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Request
 from fastapi.responses import Response
 from reportlab.lib.pagesizes import A4  # type: ignore
 from reportlab.pdfgen import canvas  # type: ignore
@@ -50,20 +50,33 @@ def require_analysis_owner(analysis: DocumentAIAnalysis | None, current_user: Us
 @router.post('/parse-file', response_model=ResumeTaskResponse)
 async def parse_resume_file(
     request: Request,
-    file: UploadFile = File(...),
+    file: Optional[UploadFile] = File(None),
+    file_url: Optional[str] = Form(None),
+    filename: Optional[str] = Form(None),
+    content_type: Optional[str] = Form(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     if not settings.AI_RESUME_FILE_PARSE_ENABLED:
         raise HTTPException(404, 'Endpoint is not enabled')
 
-    file_data = await file.read()
-    
+    if not file and not file_url:
+        raise HTTPException(400, 'Either file or file_url must be provided')
+
+    if file:
+        file_data = await file.read()
+        target_filename = file.filename or ''
+        target_content_type = file.content_type or 'application/octet-stream'
+    else:
+        file_data = None
+        target_filename = filename or 'document.pdf'
+        target_content_type = content_type or 'application/octet-stream'
+        
     # Сначала создаем пустой анализ
     analysis = DocumentAIAnalysis(
         user_id=current_user.id,
-        original_filename=file.filename,
-        mime_type=file.content_type or 'application/octet-stream',
+        original_filename=target_filename,
+        mime_type=target_content_type,
         document_type='unknown',
         status='processing',
         extracted_text='',
@@ -81,8 +94,9 @@ async def parse_resume_file(
         user_id=current_user.id,
         analysis_id=analysis.id,
         file_data=file_data,
-        filename=file.filename or '',
-        content_type=file.content_type,
+        filename=target_filename,
+        content_type=target_content_type,
+        file_url=file_url
     )
     
     return {

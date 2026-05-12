@@ -372,6 +372,38 @@ async def get_presigned_url(
         raise HTTPException(500, f"Ошибка генерации ссылки: {str(e)}")
 
 
+@router.get("/presigned-upload-url")
+async def get_presigned_upload_url(
+    filename: str = Query(..., description="Оригинальное имя файла"),
+    folder: str = Query("general", regex="^(general|challenges|materials|avatars|documents)$"),
+    content_type: str = Query("application/octet-stream", description="MIME тип файла"),
+    expiration: int = Query(3600, ge=60, le=604800, description="Время жизни ссылки в секундах"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Получить временную ссылку для прямой загрузки файла (S3/MinIO)
+    
+    Используется для загрузки файлов напрямую с клиента в S3, минуя backend.
+    """
+    
+    storage = FileStorageService()
+    
+    if storage.storage_type == "local":
+        raise HTTPException(400, "Presigned URLs доступны только для S3/MinIO")
+    
+    try:
+        data = await storage.generate_presigned_upload_url(
+            folder=folder,
+            filename=filename,
+            content_type=content_type,
+            expiration=expiration
+        )
+        return data
+    except Exception as e:
+        raise HTTPException(500, f"Ошибка генерации ссылки на загрузку: {str(e)}")
+
+
 # ============= ИНФОРМАЦИЯ О ХРАНИЛИЩЕ =============
 
 @router.get("/storage-info")
