@@ -89,6 +89,8 @@ async def _refresh_loop() -> None:
 from fastapi_cache import FastAPICache
 from fastapi_cache.backends.redis import RedisBackend
 from redis import asyncio as aioredis
+from arq import create_pool
+from arq.connections import RedisSettings
 from app.core.config import settings
 
 @app.on_event('startup')
@@ -101,6 +103,12 @@ async def startup_tasks() -> None:
         print(f"Redis Cache initialized at {settings.REDIS_URL}")
     except Exception as exc:
         print(f"Redis Cache initialization failed: {exc}")
+
+    try:
+        app.state.redis_pool = await create_pool(RedisSettings.from_dsn(settings.REDIS_URL))
+        print("ARQ Redis pool initialized")
+    except Exception as exc:
+        print(f"ARQ Redis pool initialization failed: {exc}")
 
     try:
         async with AsyncSessionLocal() as db:
