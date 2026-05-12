@@ -1,5 +1,6 @@
 ﻿import json
 import re
+import uuid
 from typing import Any, Dict, List
 
 import aiohttp
@@ -21,6 +22,7 @@ class AIComponents:
     _openai_client = None
     _chroma_client = None
     _collection = None
+    _cache_collection = None
 
     @classmethod
     def get_openai(cls):
@@ -37,6 +39,18 @@ class AIComponents:
                 metadata={'hnsw:space': 'cosine'},
             )
         return cls._collection
+
+    @classmethod
+    def get_cache_collection(cls):
+        if cls._chroma_client is None:
+            # Initialize client if not initialized
+            cls.get_collection()
+        if cls._cache_collection is None:
+            cls._cache_collection = cls._chroma_client.get_or_create_collection(
+                name='semantic_cache',
+                metadata={'hnsw:space': 'cosine'},
+            )
+        return cls._cache_collection
 
 
 class AIService:
@@ -354,12 +368,31 @@ class AIService:
     async def chat_rag(question: str, db: AsyncSession, language: str = 'ru'):
         language = normalize_language(language)
         collection = AIComponents.get_collection()
+        cache_collection = AIComponents.get_cache_collection()
         results = {'documents': [[]], 'metadatas': [[]]}
         openai_available = bool(settings.OPENAI_API_KEY)
+        query_vec = None
 
         if openai_available:
             try:
                 query_vec = await AIService._get_embedding(question)
+                
+                # Semantic Cache check
+                try:
+                    cache_results = cache_collection.query(query_embeddings=[query_vec], n_results=1)
+                    if cache_results and cache_results.get('distances') and cache_results['distances'][0]:
+                        distance = cache_results['distances'][0][0]
+                        if distance < 0.05: # High similarity threshold
+                            meta = cache_results['metadatas'][0][0]
+                            return {
+                                'answer': meta.get('answer', ''),
+                                'sources': json.loads(meta.get('sources', '[]')),
+                                'used_web_search': meta.get('used_web_search', False),
+                                'cached': True
+                            }
+                except Exception as cache_err:
+                    print(f'Semantic cache read error: {cache_err}')
+                    
                 results = collection.query(query_embeddings=[query_vec], n_results=5)
             except Exception as exc:
                 openai_available = False
@@ -387,7 +420,9 @@ class AIService:
         used_web_search = bool(web_context)
 
         if not openai_available:
-            return AIService._chat_fallback(question, full_context, language, used_web_search, fallback_sources)
+            fallback_res = AIService._chat_fallback(question, full_context, language, used_web_search, fallback_sources)
+            fallback_res['cached'] = False
+            return fallback_res
 
         client = AIComponents.get_openai()
         system_msg = (
@@ -405,14 +440,37 @@ class AIService:
                 ],
                 temperature=0.4,
             )
+            answer_text = response.choices[0].message.content
+            sources = [AIService._source_label(meta, language) for meta in ((metadatas[0] if metadatas else []) or fallback_sources)[:3]]
+            
+            # Save to semantic cache
+            if query_vec:
+                try:
+                    import uuid
+                    cache_collection.add(
+                        ids=[str(uuid.uuid4())],
+                        embeddings=[query_vec],
+                        documents=[question],
+                        metadatas=[{
+                            'answer': answer_text,
+                            'sources': json.dumps(sources),
+                            'used_web_search': used_web_search
+                        }]
+                    )
+                except Exception as cache_exc:
+                    print(f'Semantic cache save error: {cache_exc}')
+
             return {
-                'answer': response.choices[0].message.content,
-                'sources': [AIService._source_label(meta, language) for meta in ((metadatas[0] if metadatas else []) or fallback_sources)[:3]],
+                'answer': answer_text,
+                'sources': sources,
                 'used_web_search': used_web_search,
+                'cached': False
             }
         except Exception as exc:
             print(f'AI chat completion fallback triggered: {exc}')
-            return AIService._chat_fallback(question, full_context, language, used_web_search, fallback_sources)
+            fallback_res = AIService._chat_fallback(question, full_context, language, used_web_search, fallback_sources)
+            fallback_res['cached'] = False
+            return fallback_res
 
     @staticmethod
     def _recommendation_fallback(user_prefs: dict[str, Any], uni_details: list[dict[str, Any]], language: str) -> dict[str, Any]:
