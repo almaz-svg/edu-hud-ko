@@ -1,6 +1,8 @@
 ﻿import json
 import re
 import uuid
+import asyncio
+from functools import partial
 from typing import Any, Dict, List
 
 import aiohttp
@@ -180,7 +182,9 @@ class AIService:
             batch_ids = ids[index:index + batch_size]
             batch_meta = metadatas[index:index + batch_size]
             embeddings = await AIService._get_embeddings_batch(batch_docs)
-            collection.add(ids=batch_ids, embeddings=embeddings, documents=batch_docs, metadatas=batch_meta)
+            loop = asyncio.get_running_loop()
+            func_add = partial(collection.add, ids=batch_ids, embeddings=embeddings, documents=batch_docs, metadatas=batch_meta)
+            await loop.run_in_executor(None, func_add)
             total_processed += len(batch_docs)
 
         return {
@@ -379,7 +383,9 @@ class AIService:
                 
                 # Semantic Cache check
                 try:
-                    cache_results = cache_collection.query(query_embeddings=[query_vec], n_results=1)
+                    loop = asyncio.get_running_loop()
+                    func_cache_query = partial(cache_collection.query, query_embeddings=[query_vec], n_results=1)
+                    cache_results = await loop.run_in_executor(None, func_cache_query)
                     if cache_results and cache_results.get('distances') and cache_results['distances'][0]:
                         distance = cache_results['distances'][0][0]
                         if distance < 0.05: # High similarity threshold
@@ -393,7 +399,8 @@ class AIService:
                 except Exception as cache_err:
                     print(f'Semantic cache read error: {cache_err}')
                     
-                results = collection.query(query_embeddings=[query_vec], n_results=5)
+                func_query = partial(collection.query, query_embeddings=[query_vec], n_results=5)
+                results = await loop.run_in_executor(None, func_query)
             except Exception as exc:
                 openai_available = False
                 print(f'AI chat embedding fallback triggered: {exc}')
@@ -446,8 +453,9 @@ class AIService:
             # Save to semantic cache
             if query_vec:
                 try:
-                    import uuid
-                    cache_collection.add(
+                    loop = asyncio.get_running_loop()
+                    func_add = partial(
+                        cache_collection.add,
                         ids=[str(uuid.uuid4())],
                         embeddings=[query_vec],
                         documents=[question],
@@ -457,6 +465,7 @@ class AIService:
                             'used_web_search': used_web_search
                         }]
                     )
+                    await loop.run_in_executor(None, func_add)
                 except Exception as cache_exc:
                     print(f'Semantic cache save error: {cache_exc}')
 
