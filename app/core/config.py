@@ -92,6 +92,10 @@ class Settings(BaseSettings):
 
         if self.DATABASE_URL:
             self.DATABASE_URL = normalize_database_url(self.DATABASE_URL)
+        if self.READ_REPLICA_URL:
+            self.READ_REPLICA_URL = normalize_database_url(self.READ_REPLICA_URL)
+
+        if self.DATABASE_URL:
             return self
 
         required_parts = [self.DB_USER, self.DB_PASSWORD, self.DB_HOST, self.DB_PORT, self.DB_NAME]
