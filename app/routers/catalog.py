@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.database import get_db
+from app.db.database import get_db, get_readonly_db
 from app.db.models import DegreeType, Favorite, Grant, Program, University, User
 from app.dependencies import get_current_user_optional
 
@@ -174,7 +174,7 @@ async def get_catalog(
     sort_order: str = Query('desc', pattern='^(asc|desc)$'),
     page: int = Query(1, ge=1),
     per_page: int = Query(20, ge=1, le=100),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_readonly_db),
     current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     stmt = select(University)
@@ -320,7 +320,7 @@ async def get_catalog(
 
 
 @router.get('/cities')
-async def get_available_cities(db: AsyncSession = Depends(get_db)):
+async def get_available_cities(db: AsyncSession = Depends(get_readonly_db)):
     result = await db.execute(
         select(University.city, func.count(University.id).label('count'))
         .group_by(University.city)
@@ -332,7 +332,7 @@ async def get_available_cities(db: AsyncSession = Depends(get_db)):
 
 @router.get('/map', response_model=MapResponse)
 @cache(expire=300)
-async def get_catalog_map(db: AsyncSession = Depends(get_db)):
+async def get_catalog_map(db: AsyncSession = Depends(get_readonly_db)):
     result = await db.execute(select(University).order_by(University.city.asc(), University.name_ru.asc()))
     universities = result.scalars().all()
 
@@ -378,7 +378,7 @@ async def get_catalog_map(db: AsyncSession = Depends(get_db)):
 
 
 @router.get('/stats')
-async def get_catalog_stats(db: AsyncSession = Depends(get_db)):
+async def get_catalog_stats(db: AsyncSession = Depends(get_readonly_db)):
     total_unis = await db.scalar(select(func.count(University.id)))
     total_progs = await db.scalar(select(func.count(Program.id)))
     total_students = await db.scalar(select(func.coalesce(func.sum(University.total_students), 0)))

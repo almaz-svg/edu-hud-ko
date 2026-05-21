@@ -5,7 +5,7 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy import func, or_, and_, text
 from typing import List
 
-from app.db.database import get_db
+from app.db.database import get_db, get_readonly_db
 from app.db.models import (
     DegreeType, University, Program, User, Faculty, Grant,
     Dormitory, Partnership, Favorite, Admission
@@ -91,7 +91,7 @@ async def _ensure_university_exists(university_id: int, db: AsyncSession) -> Uni
 # ============= СТАТИСТИКА =============
 
 @router.get("/stats", response_model=UniversityStatsResponse)
-async def get_statistics(db: AsyncSession = Depends(get_db)):
+async def get_statistics(db: AsyncSession = Depends(get_readonly_db)):
     """Получить общую статистику по платформе"""
 
     # Количество университетов
@@ -149,7 +149,7 @@ async def get_universities(
         sort_order: str = Query("desc"),
         limit: int = Query(20, ge=1, le=100),
         offset: int = Query(0, ge=0),
-        db: AsyncSession = Depends(get_db)
+        db: AsyncSession = Depends(get_readonly_db)
 ):
     """Получить список университетов с фильтрацией и умным поиском"""
     stmt = select(University)
@@ -244,7 +244,7 @@ async def get_universities(
 @router.get("/{university_id}", response_model=UniversityDetailResponse)
 async def get_university(
         university_id: int,
-        db: AsyncSession = Depends(get_db)
+        db: AsyncSession = Depends(get_readonly_db)
 ):
     """Получить детальную информацию о университете"""
     stmt = select(University).where(University.id == university_id).options(
@@ -365,7 +365,7 @@ async def search_programs(
         university_id: int | None = None,
         query: str | None = None,
         limit: int = Query(50, ge=1, le=200),
-        db: AsyncSession = Depends(get_db)
+        db: AsyncSession = Depends(get_readonly_db)
 ):
     """Поиск программ по фильтрам"""
     stmt = select(Program).join(University)
@@ -457,7 +457,7 @@ async def add_grant(
 @router.get("/{university_id}/grants", response_model=List[GrantResponse])
 async def get_university_grants(
         university_id: int,
-        db: AsyncSession = Depends(get_db)
+        db: AsyncSession = Depends(get_readonly_db)
 ):
     """Получить гранты университета"""
     stmt = select(Grant).where(Grant.university_id == university_id)
@@ -520,7 +520,7 @@ async def add_admission_info(
 @router.get("/{university_id}/admissions", response_model=List[AdmissionResponse])
 async def get_admission_info(
         university_id: int,
-        db: AsyncSession = Depends(get_db)
+        db: AsyncSession = Depends(get_readonly_db)
 ):
     """Получить информацию о поступлении"""
     stmt = select(Admission).where(Admission.university_id == university_id)

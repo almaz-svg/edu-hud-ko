@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.database import get_db
+from app.db.database import get_db, get_readonly_db
 from app.schemas.graduate_analytics import (
     GraduateAnalyticsFiltersResponse,
     GraduateSpecialtyDetailResponse,
@@ -13,7 +13,7 @@ router = APIRouter(prefix='/graduate-analytics', tags=['Graduate Analytics'])
 
 
 @router.get('/filters', response_model=GraduateAnalyticsFiltersResponse)
-async def get_graduate_analytics_filters(db: AsyncSession = Depends(get_db)):
+async def get_graduate_analytics_filters(db: AsyncSession = Depends(get_readonly_db)):
     return await GraduateAnalyticsService.get_filters(db)
 
 
@@ -24,7 +24,7 @@ async def list_graduate_specialties(
     direction_key: str | None = Query(None),
     page: int = Query(1, ge=1),
     per_page: int = Query(24, ge=1, le=100),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_readonly_db),
 ):
     return await GraduateAnalyticsService.list_specialties(
         db,
@@ -39,7 +39,7 @@ async def list_graduate_specialties(
 @router.get('/specialties/{slug}', response_model=GraduateSpecialtyDetailResponse)
 async def get_graduate_specialty_detail(
     slug: str,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_readonly_db),
 ):
     try:
         return await GraduateAnalyticsService.get_specialty_detail(db, slug)
